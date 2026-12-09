@@ -43,12 +43,9 @@
     padding: 0;
     background: var(--bg);
     color: var(--text);
-    /* 웹폰트(Pretendard Variable)를 먼저 쓰고, 인터넷이 없으면 맑은 고딕으로 깔끔하게 떨어진다. */
-    font-family: 'Pretendard Variable', 'Pretendard', 'Malgun Gothic', '맑은 고딕', -apple-system, BlinkMacSystemFont, sans-serif;
+    /* 윈도우 ClearType 선명도를 살리기 위해 맑은 고딕을 우선 적용하고 font-smoothing 강제 옵션을 끈다. */
+    font-family: 'Malgun Gothic', '맑은 고딕', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.45;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
   }
   ::selection { background: #F6E3A4; color: #2C2721; }
   * { scrollbar-width: thin; scrollbar-color: var(--border-2) transparent; }
