@@ -137,6 +137,29 @@ test('덮어쓰기: 개발용(test/·tools/)은 건너뛰고, 개인 데이터 �
   assert.equal(fs.existsSync(path.join(root, '..', 'evil.txt')), false);
 });
 
+test('덮어쓰기: 무설치 판의 실행 엔진(runtime/)·데이터(data/)는 건드리지 않는다', () => {
+  const root = tmpDir('laratalk-portable-root-');
+  const home = path.join(root, 'data'); // 무설치 판은 개인 데이터를 프로그램 폴더 안 data\ 에 둔다
+  fs.mkdirSync(path.join(root, 'runtime'), { recursive: true });
+  fs.mkdirSync(home, { recursive: true });
+  fs.writeFileSync(path.join(root, 'runtime', 'node.exe'), 'MZ-실행엔진', 'utf8');
+  fs.writeFileSync(path.join(root, 'runtime', 'node-version.txt'), 'v22.0.0 win-x64\n', 'utf8');
+  fs.writeFileSync(path.join(home, 'session.json'), '{"kakao":"내 로그인"}', 'utf8');
+  fs.writeFileSync(path.join(root, 'server.mjs'), '// 옛 서버\n', 'utf8');
+
+  const files = update.parseTarGz(TAR);
+  // 저장소에 runtime/ 이나 data/ 가 잘못 올라가도 실행 엔진·개인 데이터를 덮지 않는다
+  files.push({ path: 'ssongbin58-laratalk-pc-abcdef1/runtime/node.exe', data: Buffer.from('다른 엔진') });
+  files.push({ path: 'ssongbin58-laratalk-pc-abcdef1/data/session.json', data: Buffer.from('{"kakao":"남의 로그인"}') });
+
+  const res = update.applyArchive(files, { root, home });
+  assert.ok(res.written.includes('server.mjs'));
+  assert.equal(fs.readFileSync(path.join(root, 'runtime', 'node.exe'), 'utf8'), 'MZ-실행엔진');
+  assert.equal(fs.readFileSync(path.join(home, 'session.json'), 'utf8'), '{"kakao":"내 로그인"}');
+  assert.ok(res.skipped.includes('runtime/node.exe'));
+  assert.ok(res.skipped.includes('data/session.json'));
+});
+
 test('업데이트: 새 커밋을 받아 덮어쓰고 version.txt 를 남긴다 → 다음엔 304 로 조용히 넘어간다', async () => {
   const root = tmpDir('laratalk-upd-app-');
   const home = tmpDir('laratalk-upd-home-');

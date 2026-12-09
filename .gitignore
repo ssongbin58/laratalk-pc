@@ -6,3 +6,9 @@ server.out
 .laratalk-pc/
 *.zip
 .DS_Store
+
+# 포터블 빌드 산출물·실행 엔진·휴대용 데이터(개인정보)는 올리지 않는다
+dist/
+build/
+/runtime/
+/data/

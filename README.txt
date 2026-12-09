@@ -47,6 +47,18 @@
   2. 다음부터는 같은 파일을 누르면 창만 바로 열립니다.
   3. 끝낼 때는 창을 닫아도 되고, 서버까지 끄려면 "종료.bat" 을 눌러 주세요.
 
+▶ 무설치(포터블) 판 — Node.js 설치 없이 (PC방·다른 PC)
+  · 아래 고정 주소에서 zip 하나만 받으면 됩니다. (main 브랜치에 올릴 때마다 GitHub Actions 가 자동으로 만들어 둡니다)
+      https://github.com/ssongbin58/laratalk-pc/releases/download/portable-latest/laratalk-pc-portable-win-x64.zip
+  · zip 을 풀고 폴더 안의 "라라톡PC.bat"(또는 "라라톡_실행.bat")을 두 번 누르면 바로 켜집니다.
+      · 폴더 안 runtime\node.exe (공식 Node.js LTS) 로 실행합니다. Node.js 를 설치하지 않아도 됩니다.
+      · 이미 Node.js 를 설치한 PC 라도 폴더 안 엔진을 먼저 씁니다(엔진이 없을 때만 설치된 Node.js 사용).
+  · 로그인·오늘 일정·명함은 zip 을 푼 폴더 안 data\ 에 저장됩니다. USB 에 담아 다니면 그대로 이어집니다.
+      · data 폴더를 지우면 지금까지처럼 %USERPROFILE%\.laratalk-pc 를 씁니다(그 PC 에만 저장).
+      · 남에게 주거나 다시 올리기 전에는 data 폴더를 꼭 비워 주세요(카카오 로그인 정보가 들어 있습니다).
+  · 자동 업데이트는 그대로 됩니다 — 프로그램 파일만 바뀌고 runtime\ · data\ 는 건드리지 않습니다.
+      · 실행 엔진(runtime\node.exe)은 zip 을 다시 받을 때만 새로 바뀝니다.
+
 ▶ 자동 업데이트 (이제 zip 다시 받지 마세요)
   · "라라톡PC.bat" 을 누를 때마다 GitHub(ssongbin58/laratalk-pc)의 새 버전을 조용히 확인합니다.
       · 새 버전이 있으면 내려받아 이 폴더의 프로그램 파일만 바꾸고, 켜져 있던 서버를 새 코드로 다시 띄웁니다.

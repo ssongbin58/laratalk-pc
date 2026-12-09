@@ -32,8 +32,13 @@ export const CHECK_EVERY_MS = Number(process.env.LARATALK_UPDATE_EVERY || 5 * 60
 /** 확인이 연달아 실패하면(오프라인) 이 시간 동안은 조용히 넘어간다. */
 export const RETRY_AFTER_FAIL_MS = Number(process.env.LARATALK_UPDATE_RETRY || 10 * 60 * 1000);
 
-/** 배포본에 넣지 않는 개발용 폴더·파일(저장소에는 있어도 PC 프로그램 폴더에는 안 둔다). */
-const SKIP_PREFIX = ['test/', 'tools/', '.github/', '.git/'];
+/**
+ * 덮어쓰지 않는 폴더.
+ *  · test/ tools/ .github/ .git/ … 배포본에 넣지 않는 개발용
+ *  · runtime/ … 무설치 판의 실행 엔진(runtime\node.exe). zip 을 다시 받을 때만 바뀐다.
+ *  · data/ … 무설치 판의 개인 데이터(로그인·일정·명함). 프로그램 파일과 함께 지워지면 안 된다.
+ */
+const SKIP_PREFIX = ['test/', 'tools/', '.github/', '.git/', 'runtime/', 'data/'];
 const SKIP_FILES = new Set(['.gitignore', '.gitattributes']);
 
 /* ── 작은 도구 ─────────────────────────────────────────────────────────────── */
@@ -408,17 +413,45 @@ function writeState(home, prev, patch) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
+/** 무설치(포터블) 판인가 — 폴더 안에 실행 엔진(runtime\node.exe)이 함께 들어 있는가. */
+export function portableEngine(root = HERE) {
+  for (const rel of ['runtime/node.exe', 'runtime/node']) {
+    const p = path.join(root, rel);
+    try {
+      if (fs.existsSync(p)) {
+        let version = '';
+        try {
+          version = fs.readFileSync(path.join(root, 'runtime', 'node-version.txt'), 'utf8').trim();
+        } catch {}
+        return { path: p, version };
+      }
+    } catch {}
+  }
+  return null;
+}
+
 if (isMain) {
   const argv = process.argv.slice(2);
   const quiet = argv.includes('--quiet');
   const force = argv.includes('--force');
   const checkOnly = argv.includes('--check');
+  const portable = portableEngine();
+  const major = Number(String(process.versions.node).split('.')[0]);
+  if (!quiet && portable) {
+    console.log(`무설치 판 — 폴더 안 실행 엔진으로 돌고 있습니다. (Node.js ${process.versions.node}${portable.version ? ` / 포터블 ${portable.version}` : ''})`);
+    if (Number.isFinite(major) && major < 22) {
+      console.log('(알림) 실행 엔진이 조금 옛 버전입니다. 포터블 zip 을 다시 받으면 새 엔진으로 바뀝니다.');
+    }
+  }
   runUpdate({ quiet, force, checkOnly })
     .then((r) => {
       if (quiet) return;
       const home = store.homeDir();
       const now = readVersion(home) || '(없음)';
-      if (r.status === 'updated') console.log(`\n라라톡 PC 를 최신 버전으로 바꿨어요. (${now.slice(0, 7)})`);
+      if (r.status === 'updated') {
+        console.log(`\n라라톡 PC 를 최신 버전으로 바꿨어요. (${now.slice(0, 7)})`);
+        if (portable) console.log('실행 엔진(runtime)과 개인 데이터(data)는 그대로 두었습니다. 새 엔진이 필요하면 포터블 zip 을 다시 받아 주세요.');
+      }
       else if (r.status === 'current') console.log(`\n이미 최신 버전이에요. (${now.slice(0, 7)})`);
       else if (r.status === 'available') console.log(`\n새 버전이 있어요. --check 없이 실행하면 받아요.`);
       else if (r.status === 'skipped') console.log(`\n방금 확인했어요. (${now.slice(0, 7)}) --force 로 다시 확인할 수 있어요.`);

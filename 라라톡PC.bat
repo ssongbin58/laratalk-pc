@@ -3,27 +3,48 @@ chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 
+rem ── 실행 엔진 고르기 ─────────────────────────────────────────────────
+rem  무설치(포터블) 판은 이 폴더의 runtime\node.exe 로 켠다. 없으면 설치된 Node.js 를 쓴다.
+set "LARA_NODE=%~dp0runtime\node.exe"
+if exist "%LARA_NODE%" goto engine_ready
+set "LARA_NODE="
 where node >nul 2>nul
-if errorlevel 1 (
-  echo.
-  echo  Node.js 가 설치되어 있지 않습니다.
-  echo  https://nodejs.org 에서 LTS 버전을 설치한 뒤 다시 실행해 주세요.
-  echo.
-  pause
-  exit /b 1
-)
+if errorlevel 1 goto no_engine
+set "LARA_NODE=node"
+:engine_ready
+
+rem ── 개인 데이터 폴더 고르기 ────────────────────────────────────────
+rem  이 폴더에 data 폴더가 있고 쓸 수 있으면 그 안에 로그인·일정·명함을 둔다(USB 에 담아 다녀도 그대로).
+rem  data 폴더가 없으면 지금까지처럼 %USERPROFILE%\.laratalk-pc 를 쓴다.
+set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
+if not exist "%~dp0data\" goto home_ready
+echo.>"%~dp0data\.write-test" 2>nul
+if not exist "%~dp0data\.write-test" goto home_ready
+del "%~dp0data\.write-test" >nul 2>nul
+set "LARATALK_HOME=%~dp0data"
+:home_ready
 
 rem 시작할 때마다 GitHub 의 새 버전을 조용히 확인한다(인터넷이 없으면 그냥 넘어간다).
-node "%~dp0update.mjs" --quiet
+"%LARA_NODE%" "%~dp0update.mjs" --quiet
 
-node "%~dp0launch.mjs"
+"%LARA_NODE%" "%~dp0launch.mjs"
 
 if errorlevel 1 (
   echo.
   echo  라라톡 PC 를 시작하지 못했습니다.
-  echo  로그: %USERPROFILE%\.laratalk-pc\laratalk.log
+  echo  로그: %LARATALK_HOME%\laratalk.log
   echo.
   pause
 )
-
 exit /b 0
+
+:no_engine
+echo.
+echo  실행할 Node.js 를 찾지 못했습니다.
+echo.
+echo  · 무설치(포터블) 판:  runtime\node.exe 가 들어 있는 폴더째로 압축을 풀었는지 확인해 주세요.
+echo      (zip 을 풀면 runtime 폴더와 라라톡PC.bat 이 같은 폴더에 있어야 합니다.)
+echo  · 직접 설치한 Node.js 로 쓰는 경우:  https://nodejs.org 의 LTS(22 이상)를 설치해 주세요.
+echo.
+pause
+exit /b 1

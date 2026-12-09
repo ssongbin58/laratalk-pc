@@ -1,0 +1,27 @@
+라라톡 PC — 무설치(포터블) 판
+(이 파일은 GitHub Actions 가 main 브랜치에서 자동으로 만들어 올립니다.)
+
+▶ 받기 (늘 같은 주소)
+  https://github.com/ssongbin58/laratalk-pc/releases/download/portable-latest/laratalk-pc-portable-win-x64.zip
+
+▶ 쓰기
+  1. zip 을 아무 폴더에나 푼다. (예: 바탕 화면\라라톡PC, USB 메모리)
+  2. 폴더 안의 "라라톡PC.bat" 을 두 번 누른다. ("라라톡_실행.bat" 도 같은 단추)
+  3. 끝낼 때 서버까지 끄려면 "종료.bat".
+
+▶ 들어 있는 것
+  · 공식 Node.js LTS 실행 파일(runtime\node.exe) — PC 에 Node.js 를 설치하지 않아도 됩니다.
+  · 프로그램 파일(server.mjs · launch.mjs · update.mjs · lib\ · public\ · *.bat)
+  · data\ — 로그인(카카오)·오늘 일정·명함이 저장되는 폴더.
+
+▶ 알아 둘 것
+  · Windows 64비트(10/11)용입니다.
+  · 로그인·일정은 폴더 안 data\ 에 저장되어 USB 에 담아 다니면 그대로 이어집니다.
+    남에게 주거나 다시 올리기 전에는 data\ 를 비우세요.
+  · "라라톡PC.bat" 을 누를 때마다 새 버전을 조용히 확인합니다(프로그램 파일만 바뀌고
+    runtime\ · data\ 는 건드리지 않습니다). 실행 엔진은 이 zip 을 다시 받을 때만 바뀝니다.
+  · 윈도우가 "알 수 없는 앱" 경고를 띄우면 [추가 정보] → [실행].
+
+▶ 직접 빌드하기
+  python .github/portable/build_portable.py --target win-x64 --out dist
+  python .github/portable/verify_portable.py dist/laratalk-pc-portable-win-x64.zip --repo .
