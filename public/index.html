@@ -1252,8 +1252,13 @@
   /* ===== 사진·파일 확대 팝업(라이트박스) =====
      말풍선 사진은 눌러서 화면에 꽉 차게(비율 그대로 contain),
      텍스트·코드·로그 파일은 누르면 내용을 보여 준다. */
-  .bubble.md .md-img { cursor: zoom-in; }
-  .bubble.md .md-img:hover { filter: brightness(.95); }
+  /* 내가 보낸 사진은 말풍선 밖(.col)에 놓인다 — 폭을 넘지 않게 해야 잘리지 않는다. */
+  .msg .col > .md-img {
+    max-width: 100%; display: block; margin: 4px 0;
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .chat-body .md-img { cursor: zoom-in; }
+  .chat-body .md-img:hover { filter: brightness(.95); }
   .file-chip { cursor: pointer; }
   .file-chip:hover, .file-chip:focus-visible { border-color: #D9B443; background: var(--gold-soft); }
   .msg.me .file-chip:hover { background: rgba(255, 255, 255, .2); }
