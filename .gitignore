@@ -1,0 +1,8 @@
+# 개발 도구·검증 산출물은 저장소에 올리지 않는다
+node_modules/
+test/artifacts/
+*.log
+server.out
+.laratalk-pc/
+*.zip
+.DS_Store

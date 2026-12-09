@@ -1,0 +1,212 @@
+// 라라톡 PC 실행 도우미.
+//   node launch.mjs          … 서버가 없으면 백그라운드로 띄우고, 주소창 없는 전용 창을 연다 (라라톡PC.bat 이 부른다)
+//   node launch.mjs --stop   … 실행 중인 라라톡 PC 서버를 깔끔히 끝낸다 (종료.bat 이 부른다)
+//   node launch.mjs --status … 지금 상태만 보여 준다
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import * as store from './lib/store.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PORT_START = Number(process.env.LARATALK_PORT || 48700);
+const PORT_TRIES = 20;
+const HOST = '127.0.0.1';
+const paths = store.filePaths();
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function health(port, timeoutMs = 900) {
+  try {
+    const res = await fetch(`http://${HOST}:${port}/api/health`, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json && json.app === 'laratalk-pc' ? json : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 이미 떠 있는 서버의 포트. 런타임 파일 → 흔한 포트 순서로 확인한다. */
+async function findRunning() {
+  const rt = store.readJson(paths.runtime);
+  if (rt && Number(rt.port)) {
+    const h = await health(Number(rt.port));
+    if (h) return Number(rt.port);
+  }
+  for (let i = 0; i < PORT_TRIES; i++) {
+    const port = PORT_START + i;
+    if (rt && Number(rt.port) === port) continue;
+    const h = await health(port, 400);
+    if (h) return port;
+  }
+  return 0;
+}
+
+function browserCandidates() {
+  const env = process.env;
+  const list = [];
+  const add = (base, rest) => {
+    if (base) list.push(path.join(base, rest));
+  };
+  add(env['ProgramFiles(x86)'], 'Microsoft\\Edge\\Application\\msedge.exe');
+  add(env.ProgramFiles, 'Microsoft\\Edge\\Application\\msedge.exe');
+  add(env.LOCALAPPDATA, 'Microsoft\\Edge\\Application\\msedge.exe');
+  add(env.ProgramFiles, 'Google\\Chrome\\Application\\chrome.exe');
+  add(env['ProgramFiles(x86)'], 'Google\\Chrome\\Application\\chrome.exe');
+  add(env.LOCALAPPDATA, 'Google\\Chrome\\Application\\chrome.exe');
+  return list;
+}
+
+function findBrowser() {
+  for (const p of browserCandidates()) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch {}
+  }
+  return '';
+}
+
+/** 주소창 없는 전용 창(--app). 열 수 없으면 기본 브라우저로 연다. */
+function openWindow(port) {
+  const url = `http://${HOST}:${port}/`;
+  if (process.env.LARATALK_NO_BROWSER === '1') return false;
+  const exe = findBrowser();
+  if (exe) {
+    try {
+      const child = spawn(exe, [`--app=${url}`, '--window-size=1280,900', '--no-first-run', '--no-default-browser-check'], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false,
+      });
+      child.on('error', () => openDefault(url));
+      child.unref();
+      return true;
+    } catch {}
+  }
+  return openDefault(url);
+}
+
+function openDefault(url) {
+  try {
+    if (process.platform === 'win32') {
+      const child = spawn('cmd.exe', ['/d', '/s', '/c', `start "" "${url}"`], {
+        windowsVerbatimArguments: true,
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      child.on('error', () => {});
+      child.unref();
+      return true;
+    }
+    const bin = process.platform === 'darwin' ? 'open' : 'xdg-open';
+    spawn(bin, [url], { detached: true, stdio: 'ignore' }).unref();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function startServer() {
+  store.ensureDir(paths.home);
+  const out = fs.openSync(path.join(paths.home, 'server.out'), 'a');
+  const child = spawn(process.execPath, [path.join(HERE, 'server.mjs')], {
+    detached: true,
+    stdio: ['ignore', out, out],
+    windowsHide: true,
+    cwd: HERE,
+  });
+  child.on('error', (e) => {
+    store.log('서버 실행 실패', e && e.message ? e.message : String(e));
+  });
+  child.unref();
+  for (let i = 0; i < 60; i++) {
+    await sleep(250);
+    const rt = store.readJson(paths.runtime);
+    if (rt && Number(rt.pid) === child.pid && Number(rt.port)) {
+      const h = await health(Number(rt.port), 500);
+      if (h) return Number(rt.port);
+    }
+    const found = await findRunning();
+    if (found) return found;
+  }
+  return 0;
+}
+
+async function stop() {
+  const port = await findRunning();
+  if (!port) {
+    console.log('라라톡 PC가 실행 중이 아닙니다.');
+    return 0;
+  }
+  try {
+    await fetch(`http://${HOST}:${port}/api/local/shutdown`, {
+      method: 'POST',
+      headers: { 'x-laratalk': '1' },
+      signal: AbortSignal.timeout(2000),
+    });
+  } catch {}
+  for (let i = 0; i < 20; i++) {
+    await sleep(200);
+    if (!(await health(port, 300))) {
+      console.log('라라톡 PC를 종료했습니다.');
+      return 0;
+    }
+  }
+  const rt = store.readJson(paths.runtime);
+  if (rt && Number(rt.pid)) {
+    try {
+      process.kill(Number(rt.pid));
+    } catch {}
+    console.log('라라톡 PC 서버를 종료했습니다.');
+    return 0;
+  }
+  console.log('라라톡 PC를 종료하지 못했습니다.');
+  return 1;
+}
+
+async function status() {
+  const port = await findRunning();
+  if (!port) {
+    console.log('라라톡 PC: 실행 중 아님');
+    return 0;
+  }
+  const h = await health(port);
+  console.log(`라라톡 PC: 실행 중 — http://${HOST}:${port} (pid ${h ? h.pid : '?'}, ${h ? h.phase : '?'})`);
+  console.log(`로그: ${paths.log}`);
+  return 0;
+}
+
+async function main() {
+  const arg = process.argv[2];
+  const major = Number(String(process.versions.node).split('.')[0]);
+  if (!Number.isFinite(major) || major < 18) {
+    console.error(`Node.js ${process.versions.node} 에서는 실행되지 않습니다. https://nodejs.org 의 LTS(22 이상)를 설치해 주세요.`);
+    return 1;
+  }
+  if (major < 22 && arg !== '--status' && arg !== '--stop') {
+    console.log(`(알림) Node.js ${process.versions.node} — 22 이상을 권장합니다. 계속 실행합니다.`);
+  }
+  if (arg === '--stop') return stop();
+  if (arg === '--status') return status();
+
+  let port = await findRunning();
+  if (!port) port = await startServer();
+  if (!port) {
+    console.error('라라톡 PC 서버를 시작하지 못했습니다. 로그를 확인해 주세요: ' + paths.log);
+    return 1;
+  }
+  openWindow(port);
+  return 0;
+}
+
+main()
+  .then((code) => setTimeout(() => process.exit(code), 250))
+  .catch((e) => {
+    console.error('실행 실패:', e && e.message ? e.message : e);
+    setTimeout(() => process.exit(1), 250);
+  });

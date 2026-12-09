@@ -1,0 +1,886 @@
+// 브라우저 E2E 검증(Chromium headless)
+//   3단(1440×900) · 2단(1024×768) · 좁은 창 4탭(760×800) · 실시간 수신 · 한글 IME Enter
+//   · 카드 답변 · 첨부(파일 선택/붙여넣기/끌어놓기/전송) · 사이드바 오늘 일정 · 콘솔 오류 0건
+//   node test/e2e.browser.mjs
+// 실행 전에 서버·가짜 피클 서버를 스스로 띄운다.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { startMockPickle } from './mock-pickle.mjs';
+
+// playwright-core 는 검증 환경에만 있는 도구다(배포본에는 필요 없다).
+const PW_PATH = process.env.PLAYWRIGHT_CORE || 'playwright-core';
+const pwMod = await import(PW_PATH);
+const chromium = pwMod.chromium || (pwMod.default && pwMod.default.chromium);
+if (!chromium) throw new Error('playwright-core 를 불러오지 못했습니다: ' + PW_PATH);
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.resolve(HERE, '..');
+const ART = path.join(HERE, 'artifacts');
+const EXE = process.env.CHROMIUM_PATH || '/workspace/.toolchain/browsers/chromium_headless_shell-1148/chrome-linux/headless_shell';
+
+let failures = 0;
+function check(name, ok, detail) {
+  if (ok) console.log('  ✓ ' + name);
+  else {
+    failures++;
+    console.log('  ✗ ' + name + (detail ? ' — ' + detail : ''));
+  }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 화면 확인용 진짜 그림(320×200 PNG)
+const PNG_B64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAUAAAADICAIAAAAWZq/8AAADVklEQVR42u3TsQ0AMQwDsew/7ddfZYhUOtALEJBx53+47+G4XO67ewzN5QrY0FyugLlcroC5XAEbmssVsKG5XAFzuVwBc7kCNjSXK2AulytgLlfAhuZyBWxoLlfAXC5XwFyugA3N5QrYg7lcAXO5XAFzuZGAjcXl7roC5nIFbGguV8BcLlfAXK6ADc3lCtjQXK6AuVyugLlcARuayxUwl8sVMJcrYENzuQI2NJcrYC6XK2AuV8CG5nIF7MFcroC5XK6AudxKwMbicnddAXO5AjY0lytgLpcrYC5XwIbmcgVsaC5XwFwuV8BcroANzeUKmMvlCpjLFbChuVwBG5rLFTCXyxUwlytgQ3O5AvZgLlfAXC5XwFxuJWBjcbm7roC5XAEbmssVMJfLFTCXK2BDc7kCNjSXK2AulytgLlfAhuZyBczlcgXM5QrY0FyugA3N5QqYy+UKmMsVsKG5XAF7MJcrYC6XK2AutxKwsbjcXVfAXK6ADc3lCpjL5QqYyxWwoblcARuayxUwl8sVMJcrYENzuQLmcrkC5nIFbGguV8CG5nIFzOVyBczlCtjQXK6APZjLFTCXyxUwl1sJ2Fhc7q4rYC5XwIbmcgXM5XIFzOUK2NBcroANzeUKmMvlCpjLFbChuVwBc7lcAXO5AjY0lytgQ3O5AuZyuQLmcgVsaC5XwB7M5QqYy+UKmMutBGwsLnfXFTCXK2BDc7kC5nK5AuZyBWxoLlfAhuZyBczlcgXM5QrY0FyugLlcroC5XAEbmssVsKG5XAFzuVwBc7kCNjSXK2AP5nIFzOVyBczlVgI2Fpe76wqYyxWwoblcAXO5XAFzuQI2NJcrYENzuQLmcrkC5nIFbGguV8BcLlfAXK6ADc3lCtjQXK6AuVyugLlcARuayxWwB3O5AuZyuQLmcisBG4vL3XUFzOUK2NBcroC5XK6AuVwBG5rLFbChuVwBc7lcAXO5AjY0lytgLpcrYC5XwIbmcgVsaC5XwFwuV8BcroANzeUK2IO5XAFzuVwBc7mVgI3F5e66AuZyBWxoLlfAXC5XwFyugA3N5QrY0FyugLlcroC5XAEbmssVMJfLFTCXK2BDc7kCNjSXK2AulytgLlfAhuZyBezBXK6AuVyugLnciHsBtXvwBGBDumQAAAAASUVORK5CYII=';
+const PNG = Buffer.from(PNG_B64, 'base64');
+
+async function startApp({ home, port, baseUrl, seed }) {
+  if (seed) {
+    fs.mkdirSync(home, { recursive: true });
+    fs.writeFileSync(path.join(home, 'session.json'), JSON.stringify(seed), 'utf8');
+  }
+  const child = spawn(process.execPath, [path.join(APP, 'server.mjs')], {
+    cwd: APP,
+    env: {
+      ...process.env,
+      LARATALK_HOME: home,
+      LARATALK_PORT: String(port),
+      LARATALK_BASE_URL: baseUrl,
+      LARATALK_NO_BROWSER: '1',
+      LARATALK_VERBOSE: '1',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let log = '';
+  child.stdout.on('data', (d) => (log += d));
+  child.stderr.on('data', (d) => (log += d));
+  for (let i = 0; i < 80; i++) {
+    await sleep(150);
+    for (let p = port; p < port + 4; p++) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${p}/api/health`, { signal: AbortSignal.timeout(300) });
+        if (res.ok) return { port: p, base: `http://127.0.0.1:${p}`, child, log: () => log };
+      } catch {}
+    }
+  }
+  throw new Error('서버 기동 실패: ' + log.slice(-800));
+}
+
+async function stopApp(app) {
+  try {
+    await fetch(app.base + '/api/local/shutdown', { method: 'POST', headers: { 'x-laratalk': '1' } });
+  } catch {}
+  await sleep(300);
+  try {
+    app.child.kill('SIGKILL');
+  } catch {}
+}
+
+async function watchErrors(page, list) {
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    // 웹폰트(Pretendard) CDN 이 막힌 PC(오프라인)에서는 그 요청만 실패한다.
+    // 화면은 맑은 고딕으로 정상이므로 이 소리만 걸러 낸다.
+    const url = (m.location && m.location().url) || '';
+    if (/cdn\.jsdelivr\.net/i.test(url)) return;
+    list.push(m.text() + (url ? ' (' + url + ')' : ''));
+  });
+  page.on('pageerror', (e) => list.push('pageerror: ' + e.message));
+}
+
+async function main() {
+  fs.mkdirSync(ART, { recursive: true });
+  const samplePng = path.join(ART, 'attach-sample.png');
+  fs.writeFileSync(samplePng, PNG);
+
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-browser-'));
+  const app = await startApp({
+    home,
+    port: 48960,
+    baseUrl: mock.baseUrl,
+    seed: { login_session_token: 'ls_mock_1', room_id: 'mock-room', user_id: 'user-live-test' },
+  });
+
+  const browser = await chromium.launch({
+    executablePath: EXE,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const consoleErrors = [];
+  await watchErrors(page, consoleErrors);
+
+  console.log('\n[1] 1440×900 — 사이드바 · 라라 대화 · 작업판 3단');
+  await page.goto(app.base + '/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate((b64) => {
+    window.__PNG_B64 = b64;
+  }, PNG_B64);
+  await page.waitForSelector('#chatBody', { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelectorAll('#chatBody .msg').length > 0, null, { timeout: 8000 });
+  check('왼쪽 사이드바가 보인다', await page.locator('#sidebar').isVisible());
+  check('가운데 대화와 오른쪽 작업판이 함께 보인다', (await page.locator('#chatView').isVisible()) && (await page.locator('#paneDoc').isVisible()));
+  const cols = await page.evaluate(() => {
+    const r = (id) => document.getElementById(id).getBoundingClientRect();
+    return { ws: r('workspace').width, side: r('sidebar').width, chat: r('chatView'), doc: r('paneDoc') };
+  });
+  check('사이드바 폭이 250~275px', cols.side >= 250 && cols.side <= 275, String(cols.side));
+  check('가운데:오른쪽이 28:72~58:42 안쪽', cols.chat.width / cols.ws > 0.28 && cols.chat.width / cols.ws < 0.58, `${Math.round((cols.chat.width / cols.ws) * 100)}%`);
+  check('대화와 작업판이 겹치지 않는다', cols.doc.left >= cols.chat.right - 1, JSON.stringify({ chatRight: cols.chat.right, docLeft: cols.doc.left }));
+  check('사이드바 머리에 라라톡 · 카마스터', (await page.locator('.sb-brand').innerText()).includes('라라톡') && (await page.locator('.sb-brand').innerText()).includes('카마스터'));
+  check('노란 원형 아바타가 있다', (await page.locator('#sbAva').innerText()).trim().length > 0);
+  check('사이드바 아래에 연결 배지·설정·로그아웃·소속', (await page.locator('.sb-foot').innerText()).includes('연결됨') && (await page.locator('.sb-foot').innerText()).includes('피클 연결') && (await page.locator('.sb-foot').innerText()).includes('로그아웃') && (await page.locator('.sb-foot').innerText()).includes('어등대리점'));
+  check('연결 배지가 연결됨', (await page.locator('#connText').textContent()).includes('연결됨'));
+  check('대화 머리에 💬 라라 실시간 대화', (await page.locator('#chatName').textContent()).includes('라라 실시간 대화'));
+  check('대화 머리에 연결 배지·새로고침', (await page.locator('#chatConnBadge').isVisible()) && (await page.locator('#chatRefreshBtn').isVisible()));
+  check('오른쪽은 기본이 📄 단일 안내', await page.locator('#singleView').isVisible());
+  check('비교·답문의는 이때 숨는다', !(await page.locator('#compareView').isVisible()) && !(await page.locator('#replyView').isVisible()));
+  check('작업판 탭 3개가 보인다', (await page.locator('.doc-tabs button').count()) === 3 && (await page.locator('#dtabSingle').isVisible()));
+  check('위의 4개 탭은 넓은 창에서 숨는다', !(await page.locator('#tabSingle').isVisible()));
+  check('가운데 폭 조절 손잡이가 있다', await page.locator('#paneResizer').isVisible());
+  check('4개 탭이 DOM에는 그대로 있다(기존 기능 보존)', (await page.locator('.view-tabs button').count()) === 4);
+  const seedText = await page.locator('#chatBody').innerText();
+  check('불러온 대화가 보인다', seedText.includes('오후 2시에 상담'));
+  check('마크다운 굵게가 렌더된다', (await page.locator('#chatBody .bubble strong').count()) >= 1);
+  check('선택 카드가 그려진다', (await page.locator('.pcard-opt').count()) === 2);
+  check('내 말풍선과 라라 말풍선이 구분된다', (await page.locator('.msg.me').count()) >= 1 && (await page.locator('.msg.her').count()) >= 2);
+  const bubbleColor = await page.evaluate(() => {
+    const me = document.querySelector('.msg.me .bubble');
+    const her = document.querySelector('.msg.her .bubble');
+    return { me: me ? getComputedStyle(me).backgroundColor : '', her: her ? getComputedStyle(her).backgroundColor : '' };
+  });
+  check('내 말풍선은 짙은 웜차콜', bubbleColor.me === 'rgb(44, 39, 33)', bubbleColor.me);
+  check('라라 말풍선은 흰색', bubbleColor.her === 'rgb(255, 255, 255)', bubbleColor.her);
+  const sideColor = await page.evaluate(() => getComputedStyle(document.getElementById('sidebar')).backgroundColor);
+  check('사이드바는 웜 샌드/베이지', sideColor === 'rgb(239, 233, 219)', sideColor);
+  const docColor = await page.evaluate(() => getComputedStyle(document.getElementById('paneDoc')).backgroundColor);
+  check('작업판은 웜 크림/아이보리', docColor === 'rgb(251, 249, 244)', docColor);
+  await page.screenshot({ path: path.join(ART, '01-wide-3col.png') });
+
+  console.log('\n[1b] 사이드바 접기/열기');
+  await page.click('#sideCollapseBtn');
+  await sleep(350);
+  check('접으면 사이드바가 숨는다', !(await page.locator('#sidebar').isVisible()));
+  check('대화 머리에 여는 버튼이 생긴다', await page.locator('#sideOpenBtn').isVisible());
+  check('접어도 대화·작업판은 그대로', (await page.locator('#chatView').isVisible()) && (await page.locator('#paneDoc').isVisible()));
+  await page.click('#sideOpenBtn');
+  await sleep(350);
+  check('다시 열린다', await page.locator('#sidebar').isVisible());
+
+  console.log('\n[1c] 가운데 폭 조절 손잡이');
+  const chatW0 = await page.evaluate(() => Math.round(document.getElementById('chatView').getBoundingClientRect().width));
+  const rz = await page.locator('#paneResizer').boundingBox();
+  await page.mouse.move(rz.x + rz.width / 2, rz.y + 240);
+  await page.mouse.down();
+  await page.mouse.move(rz.x + rz.width / 2 + 90, rz.y + 240, { steps: 8 });
+  await page.mouse.up();
+  await sleep(350);
+  const chatW1 = await page.evaluate(() => Math.round(document.getElementById('chatView').getBoundingClientRect().width));
+  check('끌면 대화 칸 폭이 바뀐다', Math.abs(chatW1 - chatW0) > 40, `${chatW0} → ${chatW1}`);
+  check('바꾼 폭이 이 PC에 저장된다', (await page.evaluate(() => localStorage.getItem('lara_split'))) !== null);
+  const docStill = await page.locator('#paneDoc').isVisible();
+  check('폭을 바꿔도 작업판은 그대로 보인다', docStill);
+  await page.locator('#paneResizer').dblclick();
+  await sleep(350);
+  const chatW2 = await page.evaluate(() => Math.round(document.getElementById('chatView').getBoundingClientRect().width));
+  check('두 번 누르면 기본 폭으로 돌아온다', Math.abs(chatW2 - chatW0) < 12, `${chatW2} vs ${chatW0}`);
+
+  console.log('\n[2] 실시간 수신 (1초 안쪽)');
+  const before = await page.locator('#chatBody .msg').count();
+  const t0 = Date.now();
+  await fetch(mock.baseUrl + '/__mock/emit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'assistant', id: 'live-browser-1', text: '<bubble>방금 도착한 실시간 답장입니다.</bubble>' }),
+  });
+  let live = false;
+  for (let i = 0; i < 30; i++) {
+    await sleep(100);
+    const txt = await page.locator('#chatBody').innerText();
+    if (txt.includes('방금 도착한 실시간 답장')) {
+      live = true;
+      break;
+    }
+  }
+  check('새 메시지가 2초 안에 화면에 뜬다', live, `${Date.now() - t0}ms`);
+  check('메시지 수가 늘었다', (await page.locator('#chatBody .msg').count()) > before);
+  await page.screenshot({ path: path.join(ART, '02-live.png') });
+
+  console.log('\n[2b] 줄기가 끊겼다가 다시 붙을 때 배지');
+  await fetch(mock.baseUrl + '/__mock/drop', { method: 'POST' });
+  let sawReconnect = false;
+  for (let i = 0; i < 25; i++) {
+    await sleep(120);
+    const txt = await page.locator('#connText').textContent();
+    if (txt.includes('재연결')) {
+      sawReconnect = true;
+      break;
+    }
+  }
+  check('끊기면 재연결 중으로 표시', sawReconnect);
+  let backOnline = false;
+  for (let i = 0; i < 60; i++) {
+    await sleep(200);
+    if ((await page.locator('#connText').textContent()).includes('연결됨')) {
+      backOnline = true;
+      break;
+    }
+  }
+  check('다시 붙으면 연결됨으로 돌아온다', backOnline);
+
+  console.log('\n[3] 한글 IME — 조합 중 Enter 한 번으로 전송');
+  // 윈도우 크롬·엣지의 한글 IME 순서를 그대로 흉내 낸다:
+  //   keydown(key=Enter, keyCode=229, isComposing) → 조합 확정(compositionend) → input
+  await page.evaluate(() => {
+    window.__imeKey = (ta, opts) => {
+      const o = opts || {};
+      const ev = new KeyboardEvent('keydown', {
+        key: o.key || 'Enter',
+        code: o.code || 'Enter',
+        bubbles: true,
+        cancelable: true,
+        isComposing: !!o.isComposing,
+        shiftKey: !!o.shiftKey,
+      });
+      Object.defineProperty(ev, 'keyCode', { get: () => (o.keyCode == null ? 13 : o.keyCode) });
+      Object.defineProperty(ev, 'which', { get: () => (o.keyCode == null ? 13 : o.keyCode) });
+      ta.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+  });
+  const waitSent = async (n, ms = 4000) => {
+    const started = Date.now();
+    while (Date.now() - started < ms) {
+      if (mock.state.sent.length >= n) return true;
+      await sleep(50);
+    }
+    return false;
+  };
+
+  // ① 조합 중 Enter 한 번 (마지막 글자 '합' 이 아직 조합 안에 있는 상태)
+  let sentBefore = mock.state.sent.length;
+  await page.click('#chatInput');
+  await page.fill('#chatInput', '');
+  await page.evaluate(() => {
+    const ta = document.getElementById('chatInput');
+    ta.value = '한글조';
+    ta.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '합' }));
+    window.__imeKey(ta, { keyCode: 229, isComposing: true });
+    // 브라우저(IME)가 조합을 확정한다 — Enter 의 기본 동작
+    ta.value = '한글조합';
+    ta.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '합' }));
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  let got = await waitSent(sentBefore + 1);
+  check('조합 중 Enter 한 번이면 바로 전송된다', got, `보낸 수 ${mock.state.sent.length - sentBefore}`);
+  check(
+    '마지막 조합 글자까지 그대로 실려 간다',
+    got && mock.state.sent[sentBefore].text === '한글조합',
+    got ? JSON.stringify(mock.state.sent[sentBefore].text) : '',
+  );
+  check('보낸 뒤 입력창이 깨끗이 비워진다', (await page.inputValue('#chatInput')) === '');
+  await sleep(400);
+  check('Enter 한 번에 한 번만 전송된다', mock.state.sent.length === sentBefore + 1, `보낸 수 ${mock.state.sent.length - sentBefore}`);
+  check('내 말풍선에 마지막 글자까지 보인다', (await page.locator('#chatBody').innerText()).includes('한글조합'));
+
+  // ② 조합 중 Enter 연타 — 두 번 가면 안 된다
+  sentBefore = mock.state.sent.length;
+  await page.evaluate(() => {
+    const ta = document.getElementById('chatInput');
+    ta.focus();
+    ta.value = '연타확인';
+    ta.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '인' }));
+    window.__imeKey(ta, { keyCode: 229, isComposing: true });
+    window.__imeKey(ta, { keyCode: 229, isComposing: true });
+    ta.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '인' }));
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  got = await waitSent(sentBefore + 1);
+  await sleep(400);
+  check('조합 중 Enter 를 연타해도 한 번만 간다', got && mock.state.sent.length === sentBefore + 1, `보낸 수 ${mock.state.sent.length - sentBefore}`);
+  check('연타한 글도 그대로 전송된다', got && mock.state.sent[sentBefore].text === '연타확인', got ? JSON.stringify(mock.state.sent[sentBefore].text) : '');
+
+  // ③ 조합이 먼저 끝나고 Enter 가 keyCode 229 로 오는 경로
+  sentBefore = mock.state.sent.length;
+  await page.evaluate(() => {
+    const ta = document.getElementById('chatInput');
+    ta.focus();
+    ta.value = '확정먼저';
+    ta.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    ta.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '먼저' }));
+    window.__imeKey(ta, { keyCode: 229 });
+  });
+  got = await waitSent(sentBefore + 1);
+  check('keyCode 229 Enter 도 한 번에 전송한다', got, `보낸 수 ${mock.state.sent.length - sentBefore}`);
+  check(
+    '그때도 글자가 그대로다',
+    got && mock.state.sent[sentBefore].text === '확정먼저',
+    got ? JSON.stringify(mock.state.sent[sentBefore].text) : '',
+  );
+  check('입력창이 비워진다', (await page.inputValue('#chatInput')) === '');
+
+  // ④ 조합 확정 뒤 Enter 가 남긴 줄바꿈은 지우고 보낸다
+  sentBefore = mock.state.sent.length;
+  await page.evaluate(() => {
+    const ta = document.getElementById('chatInput');
+    ta.focus();
+    ta.value = '줄바꿈확인';
+    ta.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '인' }));
+    window.__imeKey(ta, { keyCode: 229, isComposing: true });
+    ta.value = '줄바꿈확인\n';
+    ta.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '인' }));
+  });
+  got = await waitSent(sentBefore + 1);
+  check(
+    '조합 확정 뒤 남은 줄바꿈은 지우고 보낸다',
+    got && mock.state.sent[sentBefore].text === '줄바꿈확인',
+    got ? JSON.stringify(mock.state.sent[sentBefore].text) : '',
+  );
+  check('그때도 입력창이 비워진다', (await page.inputValue('#chatInput')) === '');
+
+  // ⑤ 조합 없는 일반 Enter
+  sentBefore = mock.state.sent.length;
+  await page.fill('#chatInput', '일반전송');
+  await page.keyboard.press('Enter');
+  got = await waitSent(sentBefore + 1);
+  check('조합이 없는 Enter 도 한 번에 전송한다', got && mock.state.sent[sentBefore].text === '일반전송', `보낸 수 ${mock.state.sent.length - sentBefore}`);
+  const afterSend = await page.locator('#chatBody').innerText();
+  check('라라 답장이 도착한다', afterSend.includes('확인했어요'));
+
+  // ⑥ 조합 중 Shift+Enter 는 전송하지 않고 줄바꿈
+  sentBefore = mock.state.sent.length;
+  await page.evaluate(() => {
+    const ta = document.getElementById('chatInput');
+    ta.focus();
+    ta.value = '첫줄';
+    ta.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '줄' }));
+    window.__imeKey(ta, { keyCode: 229, isComposing: true, shiftKey: true });
+    ta.value = '첫줄\n';
+    ta.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '줄' }));
+  });
+  await sleep(700);
+  const afterShift = await page.inputValue('#chatInput');
+  check('조합 중 Shift+Enter 는 전송하지 않는다', mock.state.sent.length === sentBefore, `보낸 수 ${mock.state.sent.length - sentBefore}`);
+  check('조합 중 Shift+Enter 는 줄바꿈으로 남는다', afterShift === '첫줄\n', JSON.stringify(afterShift));
+
+  // ⑦ 조합을 마친 뒤의 Shift+Enter 도 줄바꿈
+  await page.fill('#chatInput', '');
+  await page.click('#chatInput');
+  await page.keyboard.type('첫줄');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('둘째줄');
+  const multi = await page.inputValue('#chatInput');
+  check('Shift+Enter 는 줄바꿈', multi.includes('\n') && mock.state.sent.length === sentBefore, JSON.stringify(multi));
+  await page.fill('#chatInput', '');
+  await page.screenshot({ path: path.join(ART, '03-send.png') });
+
+  // ⑧ 진짜 크로미움 IME 조합(CDP)으로도 확인 — 합성 이벤트가 아닌 브라우저 기본 동작
+  console.log('  · 크로미움 IME 조합(CDP) 확인');
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await page.click('#chatInput');
+    await page.fill('#chatInput', '');
+    sentBefore = mock.state.sent.length;
+    await cdp.send('Input.imeSetComposition', { text: '조합확정', selectionStart: 4, selectionEnd: 4 });
+    await sleep(150);
+    await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'char', key: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+    got = await waitSent(sentBefore + 1, 3000);
+    check('브라우저 IME 조합 중 Enter 한 번에 전송된다', got, `보낸 수 ${mock.state.sent.length - sentBefore}`);
+    check(
+      '조합하던 글자가 그대로 실린다',
+      got && mock.state.sent[sentBefore].text === '조합확정',
+      got ? JSON.stringify(mock.state.sent[sentBefore].text) : '',
+    );
+    check('브라우저 IME 경로도 입력창이 비워진다', (await page.inputValue('#chatInput')) === '');
+    await sleep(300);
+    check('브라우저 IME 경로도 한 번만 전송된다', mock.state.sent.length === sentBefore + 1, `보낸 수 ${mock.state.sent.length - sentBefore}`);
+    // 이어서 타이핑해도 조합 잔여가 되살아나지 않는다
+    sentBefore = mock.state.sent.length;
+    await page.keyboard.type('이어쓰기');
+    await page.keyboard.press('Enter');
+    got = await waitSent(sentBefore + 1);
+    check('전송 뒤 이어서 써도 깨끗하다', got && mock.state.sent[sentBefore].text === '이어쓰기', got ? JSON.stringify(mock.state.sent[sentBefore].text) : '');
+    check('이어쓰기 뒤 입력창도 비워진다', (await page.inputValue('#chatInput')) === '');
+    await cdp.detach().catch(() => {});
+  } catch (e) {
+    console.log('  · CDP IME 확인을 건너뛰었습니다: ' + (e && e.message ? e.message : e));
+  }
+
+  console.log('\n[4] 카드 답변');
+  await page.locator('.pcard-opt').first().click();
+  await sleep(600);
+  check('카드 답변이 서버로 간다', mock.state.answers.length === 1);
+  check('고른 항목이 option_id 로 간다', mock.state.answers[0] && mock.state.answers[0].body.option_id === 'opt-1');
+  check('답한 카드는 다시 못 누른다', await page.locator('.pcard-opt').first().isDisabled());
+  check('답변 표시가 남는다', (await page.locator('#chatBody').innerText()).includes('답변함'));
+
+  console.log('\n[5] 오른쪽 작업판 3탭 (기존 기능·디자인)');
+  await page.click('#dtabSingle');
+  await sleep(300);
+  check('단일 안내 화면이 보인다', await page.locator('#singleView').isVisible());
+  check('단일 안내에서도 대화는 그대로 보인다', await page.locator('#chatView').isVisible());
+  check('작업판 탭이 활성 표시된다', await page.locator('#dtabSingle').evaluate((el) => el.classList.contains('active')));
+  check('차종 카드가 보인다', await page.locator('#carCard').isVisible());
+  check('요약표에 줄이 있다', (await page.locator('#prevTable tbody tr').count()) >= 4);
+  const msg1 = await page.locator('#singleMsgPreview').innerText();
+  check('카톡 멘트가 만들어진다', msg1.includes('어등대리점') && msg1.includes('총 납입'));
+
+  // 금액을 바꾸면 미리보기가 따라 바뀐다
+  await page.fill('#fDiscount', '500000');
+  await page.locator('#fDiscount').dispatchEvent('input');
+  await sleep(250);
+  const msg2 = await page.locator('#singleMsgPreview').innerText();
+  check('입력하면 미리보기가 갱신된다', msg2 !== msg1 && msg2.includes('500,000원'));
+
+  await page.click('#dtabCompare');
+  await sleep(250);
+  check('차종 비교 표가 그려진다', (await page.locator('#compareTable tbody tr').count()) >= 6);
+  check('비교 멘트가 있다', (await page.locator('#compareMsgPreview').innerText()).includes('차종'));
+  check('단일 안내는 숨는다', !(await page.locator('#singleView').isVisible()));
+  check('비교에서도 대화는 보인다', await page.locator('#chatView').isVisible());
+  await page.screenshot({ path: path.join(ART, '04-compare-3col.png') });
+
+  await page.click('#dtabReply');
+  await sleep(250);
+  check('답문의 화면이 보인다', await page.locator('#replyView').isVisible());
+  check('답문의는 차종 카드를 숨긴다', !(await page.locator('#carCard').isVisible()));
+  check('답문의 중에도 대화는 보인다', await page.locator('#chatView').isVisible());
+  await page.fill('#rName', '김철수');
+  await page.locator('#rName').dispatchEvent('input');
+  await page.locator('#rPathChips .chip').first().click();
+  await page.locator('#rDetailChips .chip').first().click();
+  await sleep(250);
+  const reply = await page.locator('#replyMsgPreview').innerText();
+  check('답문의 멘트가 고객 이름·경로를 반영한다', reply.includes('김철수') && reply.includes('방문'));
+  await page.screenshot({ path: path.join(ART, '05-reply-3col.png') });
+
+  console.log('\n[5b] 폰트 · 타이핑 렉 · ```card 말풍선');
+  const style = await page.evaluate(() => {
+    const link = [...document.querySelectorAll('link[rel="stylesheet"]')]
+      .map((l) => l.getAttribute('href') || '')
+      .find((h) => h.includes('pretendardvariable'));
+    const head = document.querySelector('.sb-brand b');
+    return {
+      link: link || '',
+      fam: getComputedStyle(document.body).fontFamily,
+      weight: getComputedStyle(head).fontWeight,
+      smooth: getComputedStyle(document.body).webkitFontSmoothing,
+      chatContain: getComputedStyle(document.getElementById('chatBody')).contain,
+      paneContain: getComputedStyle(document.getElementById('chatView')).contain,
+      side: getComputedStyle(document.getElementById('sidebar')).contain,
+    };
+  });
+  check('Pretendard 웹폰트를 불러온다', /pretendardvariable.*\.css/.test(style.link), style.link);
+  check('본문 글꼴이 Pretendard Variable 부터', /^"?Pretendard Variable/.test(style.fam), style.fam);
+  check('굵기는 700 까지(맑은 고딕 뭉개짐 방지)', style.weight === '700', style.weight);
+  check('글자 다듬기(antialiased) 적용', style.smooth === 'antialiased', style.smooth);
+  check('채팅 칸·작업판·사이드바 레이아웃 격리(contain)', style.chatContain.includes('layout') && style.paneContain.includes('layout') && style.side.includes('layout'), JSON.stringify({ c: style.chatContain, p: style.paneContain, s: style.side }));
+
+  const grow = await page.evaluate(async () => {
+    const ta = document.getElementById('chatInput');
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const set = (v) => {
+      ta.value = v;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    set('한 줄');
+    await frame();
+    const one = ta.getBoundingClientRect().height;
+    let writes = 0;
+    const mo = new MutationObserver((recs) => {
+      writes += recs.length;
+    });
+    mo.observe(ta, { attributes: true, attributeFilter: ['style'] });
+    for (let i = 0; i < 6; i++) set(ta.value + '가');
+    await frame();
+    mo.disconnect();
+    const typedWrites = writes;
+    set('가\n나\n다\n라\n마\n바');
+    await frame();
+    const many = ta.getBoundingClientRect().height;
+    set('');
+    await frame();
+    const back = ta.getBoundingClientRect().height;
+    return { one, many, back, typedWrites };
+  });
+  check('한 줄은 42px', Math.abs(grow.one - 42) <= 1, String(grow.one));
+  check('여러 줄이면 입력창이 늘어난다', grow.many > grow.one + 20, `${grow.one} → ${grow.many}`);
+  check('지우면 다시 한 줄로 돌아온다', Math.abs(grow.back - 42) <= 1, String(grow.back));
+  check('연속 입력은 한 프레임에 한 번만 계산한다', grow.typedWrites <= 2, `${grow.typedWrites}회`);
+
+  const idleWrites = await page.evaluate(async () => {
+    const body = document.getElementById('chatBody');
+    let n = 0;
+    const mo = new MutationObserver((recs) => {
+      n += recs.length;
+    });
+    mo.observe(body, { childList: true, subtree: true });
+    await new Promise((r) => setTimeout(r, 2500));
+    mo.disconnect();
+    return n;
+  });
+  check('가만히 있을 때는 대화창을 다시 그리지 않는다', idleWrites === 0, `${idleWrites}회`);
+
+  // ```card 블록 — 코드 상자가 아니라 카드로
+  await fetch(mock.baseUrl + '/__mock/emit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      role: 'assistant',
+      id: 'card-msg-1',
+      text: '```card\n## 🔎 로그 분석 결과\n### 538ms 까지는 요청입니다\n- **창 열린 시각** `16:11:16.532`\n- **결과** 9번 모두 너무 빠름\n\n> 한 번만 눌러 주세요\n\n[다시 분석](prompt: 로그 다시 분석해줘)\n```',
+    }),
+  });
+  await page.waitForSelector('#chatBody .msg-card', { timeout: 5000 });
+  check('```card 가 카드로 그려진다', (await page.locator('#chatBody .msg-card').count()) >= 1);
+  check('카드에 마크다운 기호가 남지 않는다', !(await page.locator('#chatBody .msg-card').first().innerText()).includes('##'));
+  check('카드에 검은 코드 상자가 없다', (await page.locator('#chatBody .msg-card pre').count()) === 0);
+  check('카드 링크·라벨 행이 그려진다', (await page.locator('#chatBody .msg-card .mc-row').count()) >= 2);
+  const cardWidth = await page.evaluate(() => {
+    const card = document.querySelector('#chatBody .msg-card');
+    const body = document.getElementById('chatBody');
+    return { cw: card.scrollWidth, bw: body.clientWidth, ch: card.clientHeight };
+  });
+  check('카드가 가로로 넘치지 않는다', cardWidth.cw <= cardWidth.bw, JSON.stringify(cardWidth));
+  await page.locator('#chatBody .msg-card .mc-btn').first().click();
+  await sleep(250);
+  check('카드 버튼이 입력창에 prompt 를 넣는다', (await page.inputValue('#chatInput')).includes('로그 다시 분석해줘'));
+  await page.fill('#chatInput', '');
+  await page.screenshot({ path: path.join(ART, '05b-card-font.png') });
+
+  console.log('\n[6] 첨부 — 파일 선택 · 붙여넣기 · 끌어놓기 · 전송');
+  await page.setInputFiles('#attachInput', samplePng);
+  await page.waitForFunction(() => {
+    const chip = document.querySelector('.att-chip');
+    return chip && !chip.querySelector('small').textContent.includes('올리는 중');
+  }, null, { timeout: 8000 });
+  check('첨부 버튼과 대기 줄이 있다', (await page.locator('#attachBtn').isVisible()) && (await page.locator('#attachTray').isVisible()));
+  check('고른 파일이 대기 줄에 뜬다', (await page.locator('.att-chip').count()) === 1);
+  check('미리보기 썸네일이 있다', (await page.locator('.att-chip .att-thumb img').count()) === 1);
+  check('서버가 파일을 올렸다', mock.state.uploads.length === 1, JSON.stringify(mock.state.uploads));
+  check('파일 이름·형식이 그대로 갔다', mock.state.uploads[0] && mock.state.uploads[0].filename === 'attach-sample.png' && mock.state.uploads[0].mime === 'image/png');
+  check('업로드는 앱 식별 헤더 없이 토큰만 쓴다', mock.state.uploads[0] && mock.state.uploads[0].app_headers === false);
+  check('입력창에 대기 등록됐다', mock.state.pending.size === 1);
+
+  // 올리는 중 상태 표시 (천천히 올라오는 파일)
+  const slow = await page.evaluate(() => {
+    const chip = document.querySelector('.att-chip');
+    return { status: chip ? chip.getAttribute('data-status') : '', text: chip ? chip.querySelector('small').textContent : '' };
+  });
+  check('첨부 칩이 상태를 들고 있다(올리는 중/준비됨)', ['ready', 'uploading'].includes(slow.status), JSON.stringify(slow));
+
+  // Ctrl+V 붙여넣기 (클립보드 이미지)
+  await page.evaluate((b64) => {
+    const ta = document.getElementById('chatInput');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], 'clipboard.png', { type: 'image/png' }));
+    ta.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, PNG_B64);
+  await page.waitForFunction(() => {
+    const chips = document.querySelectorAll('.att-chip');
+    return chips.length === 2 && !chips[1].querySelector('small').textContent.includes('올리는 중');
+  }, null, { timeout: 8000 });
+  check('Ctrl+V 로 붙인 그림도 첨부된다', (await page.locator('.att-chip').count()) === 2);
+  check('붙여넣은 그림이 서버까지 갔다', mock.state.uploads.length === 2 && mock.state.uploads[1].filename.endsWith('.png'));
+
+  // 끌어놓기
+  await page.evaluate((b64) => {
+    const shell = document.getElementById('chatShell');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+    shell.dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    shell.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    shell.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, PNG_B64);
+  await page.waitForFunction(
+    () => {
+      const chips = [...document.querySelectorAll('.att-chip')];
+      return chips.length === 3 && chips.every((c) => !c.querySelector('small').textContent.includes('올리는 중'));
+    },
+    null,
+    { timeout: 8000 },
+  );
+  check('끌어놓은 파일도 첨부된다', (await page.locator('.att-chip').count()) === 3);
+  check('세 파일 모두 서버에 올라갔다', mock.state.uploads.length === 3 && mock.state.pending.size === 3);
+
+  // 하나는 X 로 빼기 → 서버 대기도 풀린다
+  const pendingBefore = mock.state.pending.size;
+  await page.locator('.att-chip [data-att-remove]').last().click();
+  await sleep(600);
+  check('X 로 첨부를 뺀다', (await page.locator('.att-chip').count()) === 2);
+  check('뺀 첨부는 서버 대기에서도 풀린다', mock.state.pending.size === pendingBefore - 1 && mock.state.released.length >= 1, `${mock.state.pending.size} / ${mock.state.released.length}`);
+  await page.screenshot({ path: path.join(ART, '06-attach.png') });
+
+  // 그림만(글 없이) 전송
+  const attSentBefore = mock.state.sent.length;
+  await page.click('#chatSendBtn');
+  await page.waitForFunction(() => document.querySelectorAll('#chatBody .msg.me .md-img').length > 0, null, { timeout: 8000 });
+  let sentDone = false;
+  for (let i = 0; i < 60; i++) {
+    await sleep(100);
+    if (mock.state.sent.length >= attSentBefore + 1) {
+      sentDone = true;
+      break;
+    }
+  }
+  check('글 없이 첨부만 보낼 수 있다', sentDone, `보낸 수 ${mock.state.sent.length - attSentBefore}`);
+  check('첨부 전송은 한 번만 간다', mock.state.sent.length === attSentBefore + 1, `보낸 수 ${mock.state.sent.length - attSentBefore}`);
+  const sentAtts = (mock.state.sent[attSentBefore] || {}).attachments || [];
+  check('보낸 메시지에 첨부 경로가 실린다', sentAtts.length === 2 && sentAtts.every((a) => typeof a === 'string' ? /^attachments\//.test(a) : /^attachments\//.test(a.ref)), JSON.stringify(sentAtts));
+  check('보내기 직전 대기 등록을 풀었다', mock.state.pending.size === 0, JSON.stringify([...mock.state.pending.keys()]));
+  check('내 말풍선에 사진이 보인다', (await page.locator('#chatBody .msg.me .md-img').count()) >= 2);
+  check('보낸 뒤 대기 줄이 비워진다', (await page.locator('.att-chip').count()) === 0);
+  await page.screenshot({ path: path.join(ART, '07-attach-sent.png') });
+
+  console.log('\n[6b] 압축·코드 파일 첨부');
+  const zipPath = path.join(ART, 'code-sample.zip');
+  const pyPath = path.join(ART, 'code-sample.py');
+  const jsonlPath = path.join(ART, 'rc.jsonl');
+  fs.writeFileSync(zipPath, Buffer.from('PK\u0003\u0004' + 'lara'.repeat(8)));
+  fs.writeFileSync(pyPath, 'print("laratalk")\n', 'utf8');
+  fs.writeFileSync(jsonlPath, '{"t":1,"ms":12}\n{"t":2,"ms":538}\n', 'utf8');
+  const upBefore = mock.state.uploads.length;
+  await page.setInputFiles('#attachInput', [zipPath, pyPath, jsonlPath]);
+  await page.waitForFunction(
+    () => {
+      const chips = [...document.querySelectorAll('.att-chip')];
+      return chips.length === 3 && chips.every((c) => !c.querySelector('small').textContent.includes('올리는 중'));
+    },
+    null,
+    { timeout: 8000 },
+  );
+  check('zip·py·jsonl 파일이 대기 줄에 붙는다', (await page.locator('.att-chip').count()) === 3);
+  check('압축·코드 파일도 서버까지 올라간다', mock.state.uploads.length === upBefore + 3, `${mock.state.uploads.length - upBefore}개`);
+  const upZip = mock.state.uploads[upBefore] || {};
+  const upPy = mock.state.uploads[upBefore + 1] || {};
+  const upJsonl = mock.state.uploads[upBefore + 2] || {};
+  check('zip 은 application/zip 으로 올라간다', upZip.mime === 'application/zip', upZip.mime);
+  check('py 는 text/plain 으로 올라간다', upPy.mime === 'text/plain', upPy.mime);
+  check('jsonl 로그는 text/plain 으로 올라간다', upJsonl.mime === 'text/plain', upJsonl.mime);
+  check('코드 파일 칩이 파일로 표시된다', (await page.locator('.att-chip').nth(1).getAttribute('data-status')) === 'ready');
+  for (let i = 0; i < 3; i++) {
+    await page.locator('.att-chip [data-att-remove]').first().click();
+    await sleep(300);
+  }
+  await sleep(500);
+  check('압축·코드 첨부도 ✕ 로 뺄 수 있다', (await page.locator('.att-chip').count()) === 0);
+  fs.rmSync(zipPath, { force: true });
+  fs.rmSync(pyPath, { force: true });
+  fs.rmSync(jsonlPath, { force: true });
+
+  console.log('\n[7] 사이드바 — 오늘 일정·할 일·스레드 리드·메모');
+  check('요약판이 늘 펼쳐져 있다', await page.locator('#dashBody').isVisible());
+  const dashText = await page.locator('#dashBody').innerText();
+  check('처음에는 개인 일정이 비어 있다(시드 0건)', dashText.includes('오늘 일정이 없어요') && dashText.includes('할 일이 없어요') && dashText.includes('챙길 리드가 없어요'), dashText.slice(0, 200));
+  check('메모 칸이 있다', await page.locator('#dashNote').isVisible());
+  const dashFile = path.join(home, 'dashboard.json');
+  check('dashboard.json 이 만들어졌다', fs.existsSync(dashFile));
+  const empty = JSON.parse(fs.readFileSync(dashFile, 'utf8'));
+  check('저장된 요약판도 빈 배열이다', empty.events.length === 0 && empty.tasks.length === 0 && empty.leads.length === 0, JSON.stringify(empty));
+
+  check('입력 폼은 평소에 접혀 있다', (await page.locator('#dashTaskText').count()) === 0 && (await page.locator('#dashEvTitle').count()) === 0);
+  await page.locator('#dashBody [data-act="form-task"]').first().click();
+  await sleep(250);
+  check('＋ 를 누르면 할 일 입력 폼이 펼쳐진다', await page.locator('#dashTaskText').isVisible());
+  await page.fill('#dashTaskText', '전단지 200장 사무실에 쌓아두기');
+  await page.locator('#dashBody [data-act="add-task"]').click();
+  await sleep(700);
+  const saved2 = JSON.parse(fs.readFileSync(dashFile, 'utf8'));
+  check('사이드바에서 할 일을 추가할 수 있다', saved2.tasks.length === 1 && saved2.tasks.some((t) => t.text.includes('전단지 200장')), JSON.stringify(saved2.tasks.map((t) => t.text)));
+
+  await page.locator('#dashBody input[data-toggle="task"]').first().click();
+  await sleep(700);
+  const saved = JSON.parse(fs.readFileSync(dashFile, 'utf8'));
+  check('사이드바에서 체크하면 dashboard.json 에 저장된다', saved.tasks[0] && saved.tasks[0].done === true, JSON.stringify(saved.tasks[0]));
+
+  await page.locator('#dashBody [data-act="form-event"]').first().click();
+  await sleep(250);
+  check('＋ 를 누르면 일정 입력 폼이 펼쳐진다', (await page.locator('#dashEvTitle').isVisible()) && (await page.locator('#dashEvDate').isVisible()) && (await page.locator('#dashEvTime').isVisible()));
+  const dateBox = await page.evaluate(() => {
+    const d = document.getElementById('dashEvDate').getBoundingClientRect();
+    const t = document.getElementById('dashEvTime').getBoundingClientRect();
+    const s = document.getElementById('sidebar');
+    return { dw: d.width, tw: t.width, sw: s.getBoundingClientRect().width, right: t.right <= s.getBoundingClientRect().right + 1, grow: t.bottom - d.top };
+  });
+  check('날짜·시각 칸이 찌그러지지 않는다', dateBox.dw >= 90 && dateBox.tw >= 74 && dateBox.right && dateBox.grow < 40, JSON.stringify(dateBox));
+  await page.fill('#dashEvTitle', '광산구 현수막 설치 확인');
+  await page.locator('#dashBody [data-act="add-event"]').click();
+  await sleep(700);
+  const savedEv = JSON.parse(fs.readFileSync(dashFile, 'utf8'));
+  check('사이드바에서 일정도 추가할 수 있다', savedEv.events.some((e) => e.title.includes('현수막 설치')), JSON.stringify(savedEv.events.map((e) => e.title)));
+  const sumText = await page.locator('#dashSum').innerText();
+  check('추가한 일정이 요약에 뜬다', /현수막/.test(sumText), sumText);
+  check('추가하면 입력 폼은 다시 접힌다', (await page.locator('#dashEvTitle').count()) === 0);
+
+  await page.locator('#dashBody [data-act="form-lead"]').first().click();
+  await sleep(250);
+  check('＋ 를 누르면 리드 입력 폼이 펼쳐진다', await page.locator('#dashLeadHandle').isVisible());
+  await page.fill('#dashLeadHandle', '@sample_lead');
+  await page.fill('#dashLeadNote', '그랜저 문의');
+  await page.locator('#dashBody [data-act="add-lead"]').click();
+  await sleep(700);
+  const savedLead = JSON.parse(fs.readFileSync(dashFile, 'utf8'));
+  check('스레드 리드도 직접 추가할 수 있다', savedLead.leads.length === 1 && savedLead.leads[0].handle === '@sample_lead', JSON.stringify(savedLead.leads));
+
+  await page.fill('#dashNote', '오후 5시 인도 전 세차 확인');
+  await sleep(1200);
+  const saved3 = JSON.parse(fs.readFileSync(dashFile, 'utf8'));
+  check('메모도 저장된다', saved3.note.includes('세차 확인'), saved3.note);
+  await page.screenshot({ path: path.join(ART, '08-sidebar-dashboard.png') });
+
+  // 다시 열어도 그대로 (서버가 파일에서 읽는다)
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#chatBody', { timeout: 5000 });
+  await sleep(1200);
+  const dashAfterReload = await page.locator('#dashBody').innerText();
+  const noteAfterReload = await page.locator('#dashNote').inputValue();
+  check('새로 열어도 사이드바 요약이 유지된다', dashAfterReload.includes('전단지 200장') && dashAfterReload.includes('@sample_lead') && noteAfterReload.includes('세차 확인'), JSON.stringify({ task: dashAfterReload.includes('전단지 200장'), note: noteAfterReload }));
+  check('새로 열어도 대화가 그대로 있다', (await page.locator('#chatBody .msg').count()) > 0);
+
+  console.log('\n[8] 1024×768 — 2단 + 사이드바 접힘(서랍)');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await sleep(500);
+  const sideOnScreen = async () => {
+    const b = await page.locator('#sidebar').boundingBox();
+    return !!b && b.x > -40 && b.width > 100;
+  };
+  check('중간 화면에서는 사이드바가 접혀 있다', !(await sideOnScreen()));
+  check('대화와 작업판은 나란히 보인다', (await page.locator('#chatView').isVisible()) && (await page.locator('#paneDoc').isVisible()));
+  check('☰ 로 사이드바를 열 수 있다', await page.locator('#sideOpenBtn').isVisible());
+  check('작업판 탭은 그대로 3개', (await page.locator('#dtabSingle').isVisible()) && !(await page.locator('#tabSingle').isVisible()));
+  const midGrid = await page.evaluate(() => {
+    const kids = [...document.getElementById('singleView').children].map((el) => Math.round(el.getBoundingClientRect().left));
+    return { cols: getComputedStyle(document.getElementById('singleView')).gridTemplateColumns, kids };
+  });
+  check('중간 화면 단일 안내는 한 줄로 쌓인다', midGrid.kids.length === 2 && midGrid.kids[0] === midGrid.kids[1], JSON.stringify(midGrid));
+  await page.click('#sideOpenBtn');
+  await sleep(400);
+  check('☰ 를 누르면 사이드바 서랍이 열린다', await page.locator('#sidebar').isVisible());
+  check('서랍 뒤에 가림막이 있다', await page.locator('#sideScrim').evaluate((el) => el.classList.contains('on')));
+  const sbBox = await page.locator('#sidebar').boundingBox();
+  check('서랍이 화면 안에 들어온다', sbBox && sbBox.x >= 0 && sbBox.width > 200, JSON.stringify(sbBox));
+  await page.screenshot({ path: path.join(ART, '09-mid-drawer.png') });
+  await page.click('#sideScrim');
+  await sleep(400);
+  check('가림막을 누르면 서랍이 닫힌다', !(await sideOnScreen()) && !(await page.locator('#sideScrim').evaluate((el) => el.classList.contains('on'))));
+  await page.screenshot({ path: path.join(ART, '10-mid-2col.png') });
+
+  console.log('\n[9] 760×800 — 위 4탭 전환');
+  await page.setViewportSize({ width: 760, height: 800 });
+  await sleep(500);
+  check('좁은 창에서는 위 4개 탭이 보인다', await page.locator('#tabChat').isVisible());
+  check('오른쪽 전용 탭은 숨는다', !(await page.locator('#dtabSingle').isVisible()));
+  check('폭 조절 손잡이도 숨는다', !(await page.locator('#paneResizer').isVisible()));
+  await page.click('#tabChat');
+  await sleep(300);
+  check('대화 탭이 먼저 보인다', (await page.locator('#chatView').isVisible()) && !(await page.locator('#paneDoc').isVisible()));
+  check('좁은 창 대화 머리에 ☰ 가 있다', await page.locator('#sideOpenBtn').isVisible());
+  await page.click('#tabSingle');
+  await sleep(350);
+  check('좁은 창 단일 안내: 대화는 숨는다', (await page.locator('#singleView').isVisible()) && !(await page.locator('#chatView').isVisible()));
+  check('차종 카드가 보인다', await page.locator('#carCard').isVisible());
+  await page.click('#tabReply');
+  await sleep(300);
+  check('좁은 창 답문의: 차종 카드는 숨는다', (await page.locator('#replyView').isVisible()) && !(await page.locator('#carCard').isVisible()));
+  await page.screenshot({ path: path.join(ART, '11-narrow.png') });
+  await page.click('#tabChat');
+  await sleep(300);
+  check('좁은 창 대화 탭으로 돌아온다', await page.locator('#chatView').isVisible());
+  await page.click('#sideOpenBtn');
+  await sleep(400);
+  check('좁은 창에서도 ☰ 로 오늘 일정을 연다', (await page.locator('#sidebar').isVisible()) && (await page.locator('#dashBody').isVisible()));
+  await page.click('#sideScrim');
+  await sleep(400);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await sleep(500);
+  check('다시 넓히면 3단으로 돌아온다', (await page.locator('#sidebar').isVisible()) && (await page.locator('#chatView').isVisible()) && (await page.locator('#paneDoc').isVisible()));
+
+  check('콘솔 오류 0건', consoleErrors.length === 0, consoleErrors.slice(0, 5).join(' | '));
+
+  console.log('\n[10] 로그인 안 된 상태');
+  const home2 = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-browser2-'));
+  const app2 = await startApp({ home: home2, port: 48970, baseUrl: mock.baseUrl });
+  const page2 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errs2 = [];
+  await watchErrors(page2, errs2);
+  await page2.goto(app2.base + '/', { waitUntil: 'domcontentloaded' });
+  await page2.waitForSelector('#connBadge', { timeout: 5000 });
+  await sleep(1200);
+  check('배지가 로그인 필요', (await page2.locator('#connText').textContent()).includes('로그인 필요'));
+  check('연결 설정 창이 펼쳐진다', await page2.locator('#connPanel').evaluate((el) => el.classList.contains('open')));
+  check('카카오 연결 버튼이 보인다', (await page2.locator('#connBody').innerText()).includes('카카오로 피클 연결'));
+  check('대화창에 연결 안내가 뜬다', (await page2.locator('#chatBody').innerText()).includes('카카오로 피클 연결'));
+  check('입력창 전송 버튼이 잠긴다', await page2.locator('#chatSendBtn').isDisabled());
+  check('첨부 버튼도 잠긴다', await page2.locator('#attachBtn').isDisabled());
+  check('로그아웃 버튼도 잠긴다', await page2.locator('#logoutBtn').isDisabled());
+  await page2.screenshot({ path: path.join(ART, '12-signed-out.png') });
+
+  check('로그인 안 된 화면도 콘솔 오류 0건', errs2.length === 0, errs2.slice(0, 5).join(' | '));
+
+  await page2.close();
+  await stopApp(app2);
+  fs.rmSync(home2, { recursive: true, force: true });
+
+  console.log('\n[11] 서버에 닿지 않을 때 (로그인은 남아 있음)');
+  const deadMock = await startMockPickle();
+  const deadUrl = deadMock.baseUrl;
+  await deadMock.close();
+  const home3 = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-browser3-'));
+  const app3 = await startApp({
+    home: home3,
+    port: 48975,
+    baseUrl: deadUrl,
+    seed: { login_session_token: 'ls_mock_1', room_id: 'mock-room' },
+  });
+  const page3 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errs3 = [];
+  await watchErrors(page3, errs3);
+  try {
+    await page3.goto(app3.base + '/', { waitUntil: 'domcontentloaded' });
+    await page3.waitForSelector('#connBadge', { timeout: 5000 });
+    let errored = false;
+    for (let i = 0; i < 50; i++) {
+      await sleep(200);
+      if ((await page3.locator('#connText').textContent()).includes('연결 오류')) {
+        errored = true;
+        break;
+      }
+    }
+    check('연결 실패는 배지에 표시된다', errored);
+    const body = await page3.locator('#chatBody').innerText();
+    check('로그인은 남아 있으니 다시 연결을 권한다', body.includes('다시 연결') && !body.includes('카카오로 피클 연결'));
+    check('연결 실패 화면도 콘솔 오류 0건', errs3.length === 0, errs3.slice(0, 4).join(' | '));
+    await page3.screenshot({ path: path.join(ART, '13-error.png') });
+  } finally {
+    await page3.close();
+    await stopApp(app3);
+    fs.rmSync(home3, { recursive: true, force: true });
+  }
+
+  await browser.close();
+  await stopApp(app);
+  await mock.close();
+  fs.rmSync(home, { recursive: true, force: true });
+  fs.rmSync(samplePng, { force: true });
+
+  console.log(`\n결과: ${failures === 0 ? '전부 통과' : failures + '건 실패'}`);
+  if (failures) {
+    console.log('\n서버 로그(마지막):\n' + app.log().slice(-1500));
+  }
+  process.exit(failures ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error('E2E 실패:', e && e.stack ? e.stack : e);
+  process.exit(1);
+});

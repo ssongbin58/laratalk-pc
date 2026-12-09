@@ -1,0 +1,984 @@
+// 라라톡 PC — 로컬 서버 (127.0.0.1 전용)
+//   · 피클 서버(SSE)와의 연결을 이 서버가 들고 있고, 화면(브라우저)에는 로컬로만 중계한다.
+//   · 카카오 로그인 · 세션 자동 갱신 · 메시지 전송 · 카드 답변 · 첨부 중계를 맡는다.
+//   · 외부 패키지 0개: Node.js 내장 모듈만 쓴다.
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { PickleApi, PickleError, decodeJwtExp, attachmentMime, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from './lib/pickle.mjs';
+import * as kakao from './lib/kakao.mjs';
+import * as store from './lib/store.mjs';
+import * as dashboard from './lib/dashboard.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(HERE, 'public');
+const VERSION = '1.2.0';
+const PORT_START = Number(process.env.LARATALK_PORT || 48700);
+const PORT_TRIES = 20;
+const HOST = '127.0.0.1';
+const AUTH_WAIT_MS = 180000;
+
+const paths = store.filePaths();
+
+const app = {
+  phase: 'starting', // starting | signed_out | connecting | connected | error
+  message: '',
+  error: '',
+  roomId: '',
+  roomTitle: '라라',
+  characterName: '라라',
+  avatarUrl: '',
+  me: null,
+  lastSeq: 0,
+  streamState: 'off', // off | connecting | open
+  port: 0,
+  pendingAuth: null,
+  scheme: null,
+  session: null,
+  api: null,
+};
+
+let server = null;
+let streamAbort = null;
+let streamPromise = null;
+let dashDoc = null;
+const clients = new Set();
+
+// ── 세션 파일 ────────────────────────────────────────────────────────────────
+
+function loadSession() {
+  const s = store.readJson(paths.session);
+  if (!s || typeof s !== 'object' || !s.login_session_token) return null;
+  return s;
+}
+
+function saveSession(next) {
+  const merged = { ...(app.session || {}), ...next, saved_at: new Date().toISOString() };
+  app.session = merged;
+  store.writeJson(paths.session, merged);
+}
+
+function clearSession() {
+  app.session = null;
+  store.removeFile(paths.session);
+}
+
+// ── 오늘 요약판(dashboard.json) ──────────────────────────────────────────────
+
+function loadDashboard() {
+  const raw = store.readJson(paths.dashboard);
+  if (raw && typeof raw === 'object') {
+    const clean = dashboard.sanitizeDashboard(raw);
+    if (typeof raw.updated_at === 'string') clean.updated_at = raw.updated_at;
+    return clean;
+  }
+  // 처음 켜면 빈 요약판으로 시작한다(개인 일정·고객 이름은 코드에 넣지 않는다).
+  const seeded = dashboard.seedDashboard();
+  try {
+    store.writeJson(paths.dashboard, seeded);
+  } catch {}
+  return seeded;
+}
+
+function getDashboard() {
+  if (!dashDoc) dashDoc = loadDashboard();
+  return dashDoc;
+}
+
+function saveDashboard(next) {
+  dashDoc = next;
+  try {
+    store.writeJson(paths.dashboard, next);
+  } catch (e) {
+    store.log('요약판 저장 실패', e && e.message ? e.message : String(e));
+  }
+  broadcast('dashboard', next);
+}
+
+// ── 화면(브라우저)으로 보내는 이벤트 ─────────────────────────────────────────
+
+function writeEvent(res, event, data) {
+  try {
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function broadcast(event, data) {
+  const payload = data === undefined ? {} : data;
+  for (const res of [...clients]) {
+    if (!writeEvent(res, event, payload)) {
+      try {
+        res.end();
+      } catch {}
+      clients.delete(res);
+    }
+  }
+}
+
+function snapshot() {
+  return {
+    app: 'laratalk-pc',
+    version: VERSION,
+    port: app.port,
+    phase: app.phase,
+    message: app.message,
+    error: app.error,
+    stream: app.streamState,
+    room: app.roomId ? { id: app.roomId, title: app.roomTitle } : null,
+    character: { name: app.characterName, avatar_url: app.avatarUrl },
+    me: app.me,
+    last_seq: app.lastSeq,
+    has_session: !!app.session,
+    auth_waiting: !!app.pendingAuth,
+  };
+}
+
+function setPhase(phase, extra = {}) {
+  app.phase = phase;
+  if ('message' in extra) app.message = extra.message || '';
+  if ('error' in extra) app.error = extra.error || '';
+  broadcast('state', snapshot());
+}
+
+// ── 피클 연결 ────────────────────────────────────────────────────────────────
+
+function makeApi(session) {
+  return new PickleApi({
+    loginSessionToken: session.login_session_token,
+    accessToken: session.login_session_jwt || '',
+    deviceId: session.device_id || undefined,
+    log: (...a) => store.log('[pickle]', ...a),
+    onRotate: (r) => {
+      saveSession({ login_session_token: r.login_session_token, login_session_jwt: r.login_session_jwt, expires_at: r.expires_at });
+    },
+  });
+}
+
+async function loadProfile() {
+  if (!app.api) return;
+  try {
+    const ch = await app.api.getCharacter();
+    if (ch && ch.name) app.characterName = ch.name;
+    if (ch && ch.avatar_url) app.avatarUrl = ch.avatar_url;
+  } catch {}
+  try {
+    const pf = await app.api.getProfile();
+    if (pf) app.me = { display_name: pf.display_name || '', handle: pf.handle || '' };
+  } catch {}
+}
+
+function pickRoom(sync) {
+  const rooms = (sync && Array.isArray(sync.rooms) && sync.rooms) || [];
+  const mine = rooms.find((r) => r && r.kind === 'character');
+  const chosen = mine || rooms.find((r) => r && r.room_id === app.session?.room_id) || rooms[0];
+  if (!chosen) return null;
+  app.roomId = chosen.room_id;
+  app.roomTitle = chosen.title || app.characterName || '라라';
+  app.lastSeq = Number(chosen.last_seq) || 0;
+  if (chosen.title) app.roomTitle = chosen.title;
+  saveSession({ room_id: chosen.room_id, room_title: chosen.title || '', user_id: app.session?.user_id || '' });
+  return chosen;
+}
+
+async function connect({ initial = false } = {}) {
+  const session = app.session;
+  if (!session || !session.login_session_token) {
+    setPhase('signed_out', { message: '카카오로 피클을 연결해 주세요.' });
+    return false;
+  }
+  setPhase('connecting', { message: '피클에 연결하는 중…' });
+  app.api = makeApi(session);
+  try {
+    if (initial) {
+      // 시작할 때 한 번 갱신해서 세션(7일)을 확실히 살려 둔다.
+      await app.api.refresh();
+    } else {
+      await app.api.ensureAccess();
+    }
+    const sync = await app.api.sync();
+    const room = pickRoom(sync);
+    if (!room) throw new Error('내 피클 방을 찾지 못했습니다');
+    await loadProfile();
+    setPhase('connected', { message: '' });
+    startEvents();
+    store.log('피클 연결됨', `방 ${app.roomId}`);
+    return true;
+  } catch (e) {
+    const err = e instanceof Error ? e : new Error(String(e));
+    if (e instanceof PickleError && e.signedOut) {
+      clearSession();
+      stopEvents();
+      app.api = null;
+      setPhase('signed_out', { message: '', error: '로그인 세션이 끝났어요. 카카오로 다시 연결해 주세요.' });
+      store.log('세션 만료 — 다시 로그인 필요');
+      return false;
+    }
+    setPhase('error', { error: err.message || '피클에 연결하지 못했습니다', message: '' });
+    store.log('연결 실패', err.message || String(e));
+    return false;
+  }
+}
+
+// ── 이벤트 스트림(폴링 대신 SSE 상시 연결) ───────────────────────────────────
+
+function stopEvents() {
+  if (streamAbort) {
+    try {
+      streamAbort.abort();
+    } catch {}
+    streamAbort = null;
+  }
+  streamPromise = null;
+  app.streamState = 'off';
+}
+
+function startEvents() {
+  if (streamAbort || !app.api) return;
+  streamAbort = new AbortController();
+  app.streamState = 'connecting';
+  streamPromise = pump(streamAbort.signal).catch(() => {});
+}
+
+function handleFrame(frame) {
+  if (!frame || !frame.event) return;
+  const raw = frame.data || '';
+  if (!raw) return;
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  const name = frame.event;
+  if (name === 'chat') {
+    const seq = Number(data.seq) || 0;
+    if (seq > app.lastSeq) app.lastSeq = seq;
+    broadcast('chat', data);
+    return;
+  }
+  if (name === 'room') {
+    const roomId = data.room_id;
+    const last = Number(data.last_seq) || 0;
+    if (!roomId || roomId === app.roomId) {
+      if (last > app.lastSeq) app.lastSeq = last;
+    }
+    broadcast('room', data);
+    return;
+  }
+  if (name === 'sync') {
+    broadcast('sync', data);
+    return;
+  }
+  if (name === 'usage' || name === 'status') {
+    broadcast('meta', { name, data });
+  }
+}
+
+async function catchUp() {
+  if (!app.api || !app.roomId) return;
+  try {
+    const delta = await app.api.historyDelta(app.roomId, app.lastSeq, 200);
+    const items = Array.isArray(delta.items) ? delta.items : [];
+    if (items.length) {
+      const maxSeq = items.reduce((m, it) => Math.max(m, Number(it.seq) || 0), 0);
+      if (maxSeq > app.lastSeq) app.lastSeq = maxSeq;
+      broadcast('items', { items, reactions: delta.reactions || [], card_states: delta.card_states || [] });
+      store.log('놓친 메시지 보충', `${items.length}건`);
+    }
+    if (Number(delta.head_seq) > app.lastSeq) app.lastSeq = Number(delta.head_seq);
+  } catch (e) {
+    if (e instanceof PickleError && e.signedOut) throw e;
+  }
+}
+
+async function pump(signal) {
+  let wait = 1500;
+  let first = true;
+  while (!signal.aborted) {
+    // 끊긴 동안 생긴 메시지를 먼저 채운다(연결 직후의 빈틈은 스트림이 바로 이어 준다).
+    if (!first) {
+      try {
+        await catchUp();
+      } catch (e) {
+        if (e instanceof PickleError && e.signedOut) {
+          clearSession();
+          app.api = null;
+          app.streamState = 'off';
+          setPhase('signed_out', { error: '로그인 세션이 끝났어요. 카카오로 다시 연결해 주세요.' });
+          return;
+        }
+      }
+    }
+    first = false;
+    try {
+      app.streamState = 'open';
+      broadcast('state', snapshot());
+      for await (const frame of app.api.events({ signal })) {
+        wait = 1500;
+        handleFrame(frame);
+      }
+      // 서버가 스트림을 닫았다: 스스로 다시 연결한다
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error(String(e));
+      if (signal.aborted) break;
+      if (e instanceof PickleError && e.signedOut) {
+        clearSession();
+        app.api = null;
+        app.streamState = 'off';
+        setPhase('signed_out', { error: '로그인 세션이 끝났어요. 카카오로 다시 연결해 주세요.' });
+        return;
+      }
+      store.log('이벤트 스트림 끊김', err.message || String(e));
+    }
+    if (signal.aborted) break;
+    app.streamState = 'reconnecting';
+    broadcast('state', snapshot());
+    await new Promise((r) => setTimeout(r, wait));
+    wait = Math.min(wait * 2, 30000);
+  }
+  app.streamState = 'off';
+}
+
+// ── 카카오 로그인 ────────────────────────────────────────────────────────────
+
+async function beginKakao() {
+  if (app.pendingAuth) {
+    return { ok: true, url: app.pendingAuth.url };
+  }
+  const { url, verifier } = kakao.buildAuthorize();
+  const pending = { verifier, url, startedAt: Date.now(), timer: null };
+  app.pendingAuth = pending;
+  pending.timer = setTimeout(() => {
+    if (app.pendingAuth === pending) {
+      app.pendingAuth = null;
+      restoreScheme();
+      setPhase('signed_out', { message: '', error: '카카오 로그인 시간이 지났어요. 다시 시도해 주세요.' });
+    }
+  }, AUTH_WAIT_MS);
+  if (pending.timer.unref) pending.timer.unref();
+
+  try {
+    app.scheme = await kakao.registerScheme({
+      nodeExe: process.execPath,
+      callbackScript: path.join(HERE, 'callback.mjs'),
+      port: app.port,
+    });
+  } catch (e) {
+    app.scheme = null;
+    store.log('URL 스킴 등록 실패', e && e.message ? e.message : String(e));
+  }
+  kakao.openBrowser(url);
+  setPhase(app.phase === 'connected' ? 'connected' : 'signed_out', {
+    message: '브라우저에서 카카오 로그인을 마쳐 주세요.',
+    error: '',
+  });
+  return { ok: true, url, scheme: !!(app.scheme && app.scheme.supported) };
+}
+
+function restoreScheme() {
+  const info = app.scheme;
+  app.scheme = null;
+  if (info) kakao.restoreScheme(info).catch(() => {});
+}
+
+async function finishKakao(rawInput) {
+  const pending = app.pendingAuth;
+  if (!pending) throw new Error('카카오 로그인을 먼저 시작해 주세요.');
+  let code;
+  try {
+    code = kakao.parseCode(rawInput);
+  } catch (e) {
+    throw new Error(e && e.message ? e.message : '받은 값이 올바르지 않습니다');
+  }
+  clearTimeout(pending.timer);
+  app.pendingAuth = null;
+  setPhase('connecting', { message: '카카오 로그인을 확인하는 중…' });
+  const idToken = await kakao.exchangeCode(code, pending.verifier);
+  const api = new PickleApi({ log: (...a) => store.log('[pickle]', ...a) });
+  const res = await api.loginWithKakao(idToken);
+  if (res && res.status === 'phone_verification_required') {
+    setPhase('signed_out', {
+      message: '',
+      error: '이 카카오 계정은 아직 피클 계정과 연결돼 있지 않습니다. 피클 앱에서 쓰는 계정으로 로그인한 뒤(전화번호 인증) 다시 시도해 주세요.',
+    });
+    restoreScheme();
+    return;
+  }
+  if (!res || !res.login_session_jwt || !res.login_session_token) {
+    setPhase('signed_out', { message: '', error: '피클이 로그인 세션을 주지 않았습니다. 잠시 뒤 다시 시도해 주세요.' });
+    restoreScheme();
+    return;
+  }
+  saveSession({
+    login_session_token: res.login_session_token,
+    login_session_jwt: res.login_session_jwt,
+    expires_at: res.expires_at || '',
+    user_id: res.user_id || '',
+    device_id: randomUUID().toUpperCase(),
+  });
+  restoreScheme();
+  store.log('카카오 로그인 성공');
+  stopEvents();
+  await connect({ initial: false });
+}
+
+// ── HTTP ────────────────────────────────────────────────────────────────────
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function sendJson(res, status, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'content-length': Buffer.byteLength(body),
+  });
+  res.end(body);
+}
+
+function readBody(req, limit = 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) {
+        // 응답을 돌려줄 수 있도록 끊지 않고 버리기만 한다.
+        tooLarge = true;
+        chunks.length = 0;
+        return;
+      }
+      if (!tooLarge) chunks.push(c);
+    });
+    req.on('end', () => {
+      if (tooLarge) {
+        const e = new Error('요청이 너무 큽니다');
+        e.code = 'too_large';
+        reject(e);
+        return;
+      }
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+    req.on('error', reject);
+  });
+}
+
+/** 파일 본문(이진) 읽기 — 첨부 업로드용. */
+function readRawBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) {
+        tooLarge = true;
+        chunks.length = 0;
+        return;
+      }
+      if (!tooLarge) chunks.push(c);
+    });
+    req.on('end', () => {
+      if (tooLarge) {
+        const e = new Error('파일이 너무 큽니다');
+        e.code = 'too_large';
+        reject(e);
+        return;
+      }
+      resolve(Buffer.concat(chunks));
+    });
+    req.on('error', reject);
+  });
+}
+
+async function readJsonBody(req) {
+  const text = await readBody(req);
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('요청 형식이 올바르지 않습니다');
+  }
+}
+
+function hostOk(req) {
+  const host = String(req.headers.host || '');
+  const m = /^(127\.0\.0\.1|localhost)(:(\d+))?$/.exec(host);
+  if (!m) return false;
+  if (m[3] && Number(m[3]) !== app.port) return false;
+  return true;
+}
+
+function originOk(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // 같은 창에서 보낸 요청·스킴 콜백은 Origin 이 없다
+  const expected = [`http://127.0.0.1:${app.port}`, `http://localhost:${app.port}`];
+  return expected.includes(String(origin));
+}
+
+function requiresHeader(req) {
+  return String(req.headers['x-laratalk'] || '') === '1';
+}
+
+async function serveStatic(req, res, pathname) {
+  const rel = pathname === '/' ? '/index.html' : pathname;
+  const file = path.normalize(path.join(PUBLIC_DIR, rel));
+  if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) return sendJson(res, 403, { error: 'forbidden' });
+  let data;
+  try {
+    data = await fs.promises.readFile(file);
+  } catch {
+    return sendJson(res, 404, { error: 'not found' });
+  }
+  const ext = path.extname(file).toLowerCase();
+  res.writeHead(200, {
+    'content-type': MIME[ext] || 'application/octet-stream',
+    'cache-control': 'no-cache',
+    'content-length': data.length,
+  });
+  res.end(data);
+}
+
+async function handleApi(req, res, urlObj) {
+  const p = urlObj.pathname;
+  const method = req.method || 'GET';
+
+  if (p === '/api/health') {
+    return sendJson(res, 200, { app: 'laratalk-pc', version: VERSION, port: app.port, pid: process.pid, phase: app.phase });
+  }
+
+  // 스킴이 넘겨준 콜백은 브라우저 화면이 아니라 다른 프로세스에서 온다
+  if (p === '/api/auth/callback' && method === 'POST') {
+    const raw = await readBody(req);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(
+      '<!doctype html><meta charset="utf-8"><title>라라톡 PC</title>' +
+        '<body style="font-family:sans-serif;padding:40px;line-height:1.7">' +
+        '<h2>카카오 로그인을 받았습니다</h2><p>라라톡 PC 창으로 돌아가세요. 이 창은 닫으셔도 됩니다.</p></body>',
+    );
+    finishKakao(raw).catch((e) => {
+      store.log('카카오 로그인 실패', e && e.message ? e.message : String(e));
+      setPhase('signed_out', { error: e && e.message ? e.message : '카카오 로그인에 실패했습니다' });
+      restoreScheme();
+    });
+    return;
+  }
+
+  if (p === '/api/auth/status' && method === 'GET') {
+    return sendJson(res, 200, snapshot());
+  }
+
+  if (p === '/api/local/state' && method === 'GET') {
+    return sendJson(res, 200, snapshot());
+  }
+
+  if (method !== 'GET' && !requiresHeader(req)) {
+    return sendJson(res, 403, { error: 'forbidden' });
+  }
+
+  if (p === '/api/local/events' && method === 'GET') {
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+    });
+    if (res.flushHeaders) res.flushHeaders();
+    clients.add(res);
+    writeEvent(res, 'hello', snapshot());
+    const beat = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {}
+    }, 20000);
+    const done = () => {
+      clearInterval(beat);
+      clients.delete(res);
+    };
+    req.on('close', done);
+    res.on('close', done);
+    return;
+  }
+
+  if (p === '/api/local/history' && method === 'GET') {
+    if (!app.api || app.phase !== 'connected') return sendJson(res, 409, { error: 'not_connected' });
+    const limit = Math.min(Math.max(Number(urlObj.searchParams.get('limit')) || 200, 20), 200);
+    try {
+      const win = await app.api.historyWindow(app.roomId);
+      let messages = Array.isArray(win.messages) ? win.messages : [];
+      if (messages.length > limit) messages = messages.slice(-limit);
+      const head = Number(win.head_seq) || app.lastSeq;
+      if (head > app.lastSeq) app.lastSeq = head;
+      return sendJson(res, 200, {
+        messages,
+        reactions: win.reactions || [],
+        card_states: win.card_states || [],
+        last_seq: app.lastSeq,
+        read_seq: Number(win.read_seq) || 0,
+        room: { id: app.roomId, title: app.roomTitle },
+      });
+    } catch (e) {
+      if (e instanceof PickleError && e.signedOut) {
+        clearSession();
+        stopEvents();
+        setPhase('signed_out', { error: '로그인 세션이 끝났어요. 카카오로 다시 연결해 주세요.' });
+        return sendJson(res, 401, { error: 'signed_out' });
+      }
+      return sendJson(res, 502, { error: e && e.message ? e.message : '기록을 읽지 못했습니다' });
+    }
+  }
+
+  if (p === '/api/local/send' && method === 'POST') {
+    if (!app.api || app.phase !== 'connected') return sendJson(res, 409, { error: 'not_connected' });
+    const body = await readJsonBody(req);
+    const text = String(body.text == null ? '' : body.text).replace(/\s+$/, '');
+    // 사진·파일만 있는 메시지도 보낼 수 있다(피클 앱과 같다).
+    const rawAtts = Array.isArray(body.attachments) ? body.attachments : [];
+    if (rawAtts.length > MAX_ATTACHMENTS) return sendJson(res, 400, { error: `한 번에 ${MAX_ATTACHMENTS}개까지 보낼 수 있습니다` });
+    const refs = [];
+    const uploadIds = [];
+    for (const a of rawAtts) {
+      const ref = typeof a === 'string' ? a : a && a.ref != null ? String(a.ref) : '';
+      const uid = typeof a === 'object' && a ? a.upload_id : '';
+      if (!ref || !/^attachments\/[^\u0000-\u001f]{1,400}$/.test(ref) || ref.includes('..') || ref.includes('\\')) {
+        return sendJson(res, 400, { error: '첨부 경로가 올바르지 않습니다' });
+      }
+      refs.push(ref);
+      if (uid) uploadIds.push(String(uid).slice(0, 64));
+    }
+    if (!text.trim() && !refs.length) return sendJson(res, 400, { error: '보낼 내용이 없습니다' });
+    if (text.length > 8000) return sendJson(res, 400, { error: '글이 너무 깁니다 (8,000자까지)' });
+    const clientMsgId = body.client_msg_id ? String(body.client_msg_id) : randomUUID();
+    try {
+      // 피클 앱과 같은 순서: 보내기 직전에 입력창 대기를 풀고, 첨부 경로를 메시지에 실어 보낸다.
+      for (const uid of uploadIds) {
+        try {
+          await app.api.releasePendingAttachment(uid);
+        } catch (e) {
+          store.log('첨부 대기 해제 실패', uid, e && e.message ? e.message : String(e));
+        }
+      }
+      const out = await app.api.sendText(app.roomId, text, clientMsgId, refs);
+      return sendJson(res, 200, {
+        ok: true,
+        client_msg_id: clientMsgId,
+        responder: out && out.responder ? out.responder : '',
+        attachments: refs,
+      });
+    } catch (e) {
+      if (e instanceof PickleError && e.signedOut) {
+        setPhase('signed_out', { error: '로그인 세션이 끝났어요. 카카오로 다시 연결해 주세요.' });
+        return sendJson(res, 401, { error: 'signed_out' });
+      }
+      return sendJson(res, 502, { error: e && e.message ? e.message : '보내지 못했습니다' });
+    }
+  }
+
+  // ── 첨부 올리기 ───────────────────────────────────────────────────────────
+  if (p === '/api/local/upload' && method === 'POST') {
+    if (!app.api || app.phase !== 'connected') return sendJson(res, 409, { error: 'not_connected' });
+    const rawName = String(urlObj.searchParams.get('filename') || 'file').trim();
+    // 경로 구분자·제어문자를 걷어낸다(피클 서버가 파일 이름으로 경로를 만든다).
+    const name = rawName.replace(/[\\/\r\n\t\u0000-\u001f]/g, '_').slice(0, 120) || 'file';
+    const mime = attachmentMime(name);
+    if (!mime) {
+      return sendJson(res, 415, {
+        error: '사진(JPG·PNG·HEIC·GIF·WEBP)·문서(PDF·TXT·MD·CSV·Word·Excel·PowerPoint)·압축(ZIP)·코드(JS·MJS·TS·PY·JSON·HTML·CSS·BAT·SH·LOG)만 보낼 수 있습니다',
+      });
+    }
+    let buf;
+    try {
+      buf = await readRawBody(req, MAX_ATTACHMENT_BYTES);
+    } catch (e) {
+      if (e && e.code === 'too_large') {
+        return sendJson(res, 413, { error: `파일 하나는 ${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)}MB까지 보낼 수 있습니다` });
+      }
+      return sendJson(res, 400, { error: '파일을 읽지 못했습니다' });
+    }
+    if (!buf.length) return sendJson(res, 400, { error: '빈 파일은 보낼 수 없습니다' });
+    const uploadId = randomUUID();
+    try {
+      const up = await app.api.uploadAttachment(buf, { name, mime, uploadId });
+      await app.api.registerPendingAttachment(up.ref, uploadId);
+      store.log('첨부 올림', name, `${buf.length}B`, up.ref);
+      return sendJson(res, 200, {
+        ok: true,
+        ref: up.ref,
+        upload_id: uploadId,
+        name,
+        size: buf.length,
+        mime,
+        kind: mime.startsWith('image/') ? 'image' : 'file',
+      });
+    } catch (e) {
+      if (e instanceof PickleError && e.signedOut) {
+        setPhase('signed_out', { error: '로그인 세션이 끝났어요. 카카오로 다시 연결해 주세요.' });
+        return sendJson(res, 401, { error: 'signed_out' });
+      }
+      store.log('첨부 올리기 실패', name, e && e.message ? e.message : String(e));
+      return sendJson(res, 502, { error: e && e.message ? e.message : '첨부를 올리지 못했습니다' });
+    }
+  }
+
+  // 첨부를 빼면 서버의 대기 업로드도 놓아준다.
+  if (p === '/api/local/upload/release' && method === 'POST') {
+    const body = await readJsonBody(req);
+    const uploadId = String(body.upload_id || '').slice(0, 64);
+    if (!uploadId) return sendJson(res, 400, { error: 'upload_id 가 없습니다' });
+    if (!app.api || app.phase !== 'connected') return sendJson(res, 200, { ok: true, released: false });
+    try {
+      await app.api.releasePendingAttachment(uploadId);
+      return sendJson(res, 200, { ok: true, released: true });
+    } catch (e) {
+      store.log('첨부 취소 실패', uploadId, e && e.message ? e.message : String(e));
+      return sendJson(res, 200, { ok: true, released: false });
+    }
+  }
+
+  // ── 오늘 일정·리드 요약판 ─────────────────────────────────────────────────
+  if (p === '/api/local/dashboard' && method === 'GET') {
+    const doc = getDashboard();
+    return sendJson(res, 200, { ok: true, dashboard: doc, summary: dashboard.dashboardSummary(doc) });
+  }
+
+  if (p === '/api/local/dashboard' && method === 'POST') {
+    const body = await readJsonBody(req);
+    const patch = body && typeof body.dashboard === 'object' && body.dashboard ? body.dashboard : body;
+    const replace = !!(body && body.replace === true);
+    const next = replace ? dashboard.sanitizeDashboard(patch) : dashboard.mergeDashboard(getDashboard(), patch || {});
+    saveDashboard(next);
+    store.log('요약판 갱신', `일정 ${next.events.length} · 할일 ${next.tasks.length} · 리드 ${next.leads.length}`);
+    return sendJson(res, 200, { ok: true, dashboard: next, summary: dashboard.dashboardSummary(next) });
+  }
+
+  if (p === '/api/local/answer' && method === 'POST') {
+    if (!app.api || app.phase !== 'connected') return sendJson(res, 409, { error: 'not_connected' });
+    const body = await readJsonBody(req);
+    const requestId = String(body.request_id || '');
+    if (!requestId) return sendJson(res, 400, { error: 'request_id 가 없습니다' });
+    const answer = {};
+    if (body.action) answer.action = String(body.action);
+    if (body.option_id != null) answer.option_id = String(body.option_id);
+    if (body.value != null) answer.value = String(body.value);
+    const attempts = [];
+    const first = { ...answer };
+    if (!first.action) first.action = 'answered';
+    try {
+      let out = await app.api.answerRequest(requestId, first);
+      if ((!out || out.status !== 'ok') && first.action === 'answered') {
+        // 서버가 action 이름을 다르게 받는 경우(select) 한 번만 다른 이름으로 시도한다
+        out = await app.api.answerRequest(requestId, { ...answer, action: 'select' });
+      }
+      const ok = !!(out && out.status === 'ok');
+      if (!ok) store.log('카드 답변 거부', requestId, JSON.stringify(out || {}).slice(0, 200));
+      return sendJson(res, ok ? 200 : 502, { ok, result: out || null });
+    } catch (e) {
+      return sendJson(res, 502, { ok: false, error: e && e.message ? e.message : '답변을 보내지 못했습니다' });
+    }
+  }
+
+  if (p === '/api/local/read' && method === 'POST') {
+    const body = await readJsonBody(req);
+    const seq = Number(body.seq) || 0;
+    if (!app.api || !app.roomId || seq <= 0) return sendJson(res, 200, { ok: false });
+    try {
+      await app.api.markRead(app.roomId, seq);
+      return sendJson(res, 200, { ok: true });
+    } catch {
+      return sendJson(res, 200, { ok: false });
+    }
+  }
+
+  if (p === '/api/local/attachment' && method === 'GET') {
+    if (!app.api) return sendJson(res, 409, { error: 'not_connected' });
+    const attPath = String(urlObj.searchParams.get('path') || '');
+    if (!attPath.startsWith('attachments/')) return sendJson(res, 400, { error: 'bad path' });
+    try {
+      const upstream = await app.api.attachment(attPath);
+      res.writeHead(200, {
+        'content-type': upstream.headers.get('content-type') || 'application/octet-stream',
+        'cache-control': 'private, max-age=3600',
+      });
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      if (buf.length > 25 * 1024 * 1024) {
+        res.destroy();
+        return;
+      }
+      res.end(buf);
+      return;
+    } catch (e) {
+      return sendJson(res, 502, { error: 'attachment_failed' });
+    }
+  }
+
+  if (p === '/api/auth/kakao/start' && method === 'POST') {
+    try {
+      const out = await beginKakao();
+      return sendJson(res, 200, out);
+    } catch (e) {
+      setPhase(app.phase, { error: e && e.message ? e.message : '카카오 로그인을 시작하지 못했습니다' });
+      return sendJson(res, 500, { error: e && e.message ? e.message : 'failed' });
+    }
+  }
+
+  if (p === '/api/auth/kakao/paste' && method === 'POST') {
+    const body = await readJsonBody(req);
+    const text = String(body.text || '');
+    if (!text.trim()) return sendJson(res, 400, { error: '붙여넣은 값이 비어 있습니다' });
+    try {
+      await finishKakao(text);
+      return sendJson(res, 200, snapshot());
+    } catch (e) {
+      setPhase('signed_out', { error: e && e.message ? e.message : '카카오 로그인에 실패했습니다' });
+      return sendJson(res, 502, { error: e && e.message ? e.message : 'failed' });
+    }
+  }
+
+  if (p === '/api/auth/logout' && method === 'POST') {
+    clearSession();
+    stopEvents();
+    app.api = null;
+    app.roomId = '';
+    app.me = null;
+    app.lastSeq = 0;
+    setPhase('signed_out', { message: '카카오로 피클을 연결해 주세요.', error: '' });
+    store.log('로그아웃');
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (p === '/api/local/reconnect' && method === 'POST') {
+    stopEvents();
+    const ok = await connect({ initial: true });
+    return sendJson(res, 200, { ok, ...snapshot() });
+  }
+
+  if (p === '/api/local/shutdown' && method === 'POST') {
+    sendJson(res, 200, { ok: true });
+    setTimeout(() => shutdown(0), 120);
+    return;
+  }
+
+  return sendJson(res, 404, { error: 'not found' });
+}
+
+async function onRequest(req, res) {
+  const urlObj = new URL(req.url || '/', `http://${HOST}:${app.port}`);
+  if (!hostOk(req)) {
+    return sendJson(res, 403, { error: 'forbidden host' });
+  }
+  if (!originOk(req)) {
+    return sendJson(res, 403, { error: 'forbidden origin' });
+  }
+  try {
+    if (urlObj.pathname.startsWith('/api/')) return await handleApi(req, res, urlObj);
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'method' });
+    return await serveStatic(req, res, urlObj.pathname);
+  } catch (e) {
+    if (!res.headersSent) sendJson(res, 500, { error: e && e.message ? e.message : 'server error' });
+    else {
+      try {
+        res.end();
+      } catch {}
+    }
+  }
+}
+
+// ── 시작 · 종료 ─────────────────────────────────────────────────────────────
+
+function listenOn(port) {
+  return new Promise((resolve, reject) => {
+    const s = http.createServer(onRequest);
+    s.once('error', (e) => {
+      if (e && e.code === 'EADDRINUSE') resolve(null);
+      else reject(e);
+    });
+    s.listen(port, HOST, () => resolve(s));
+  });
+}
+
+async function listenFirstFree() {
+  for (let i = 0; i < PORT_TRIES; i++) {
+    const port = PORT_START + i;
+    const s = await listenOn(port);
+    if (s) return { server: s, port };
+  }
+  const s = await listenOn(0);
+  return { server: s, port: s.address().port };
+}
+
+function writeRuntime() {
+  store.writeJson(paths.runtime, {
+    port: app.port,
+    pid: process.pid,
+    version: VERSION,
+    started_at: new Date().toISOString(),
+  });
+}
+
+function shutdown(code = 0) {
+  stopEvents();
+  restoreScheme();
+  try {
+    if (server) {
+      server.closeAllConnections?.();
+      server.close();
+    }
+  } catch {}
+  const rt = store.readJson(paths.runtime);
+  if (rt && Number(rt.pid) === process.pid) store.removeFile(paths.runtime);
+  setTimeout(() => process.exit(code), 60);
+}
+
+async function main() {
+  store.ensureDir(paths.home);
+  const picked = await listenFirstFree();
+  server = picked.server;
+  app.port = picked.port;
+  writeRuntime();
+  store.log(`라라톡 PC 시작 — http://${HOST}:${app.port} (Node ${process.version})`);
+
+  app.session = loadSession();
+  if (app.session) {
+    connect({ initial: true }).catch((e) => store.log('시작 연결 실패', e && e.message ? e.message : String(e)));
+  } else {
+    setPhase('signed_out', { message: '카카오로 피클을 연결해 주세요.' });
+  }
+}
+
+process.on('SIGINT', () => shutdown(0));
+process.on('SIGTERM', () => shutdown(0));
+process.on('uncaughtException', (e) => store.log('예상치 못한 오류', e && e.stack ? String(e.stack).slice(0, 500) : String(e)));
+process.on('unhandledRejection', (e) => store.log('처리되지 않은 실패', e && e.stack ? String(e.stack).slice(0, 500) : String(e)));
+process.on('exit', () => {
+  const rt = store.readJson(paths.runtime);
+  if (rt && Number(rt.pid) === process.pid) store.removeFile(paths.runtime);
+});
+
+export { app };
+
+if (process.argv[2] !== '--import-only') {
+  main().catch((e) => {
+    store.log('서버 시작 실패', e && e.stack ? String(e.stack) : String(e));
+    process.exit(1);
+  });
+}

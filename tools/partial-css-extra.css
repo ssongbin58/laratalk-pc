@@ -1,0 +1,194 @@
+  /* ===== 라라 대화 — 말풍선 속 마크다운·카드·첨부 세부 ===== */
+  .chat-shell { position: relative; }
+
+  /* 말풍선 속 마크다운 */
+  .bubble.md { white-space: normal; }
+  .bubble.md p { margin: 0 0 6px; }
+  .bubble.md p:last-child { margin-bottom: 0; }
+  .bubble.md .md-img {
+    max-width: 100%; display: block; margin: 6px 0;
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .bubble.md a { color: #8A6A12; text-decoration: underline; }
+  .msg.me .bubble a { color: #F7E3A8; }
+  .bubble.md ul, .bubble.md ol { margin: 4px 0 6px; padding-left: 19px; }
+  .bubble.md li { margin: 2px 0; }
+  .bubble.md code {
+    background: #FBF7EE; border: 1px solid var(--border);
+    border-radius: 5px; padding: 1px 4px; font-size: 12.5px;
+    font-family: 'JetBrains Mono', 'D2Coding', monospace;
+  }
+  .msg.me .bubble code { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .2); color: #FFF3D6; }
+  .bubble.md .md-pre {
+    background: #2C2721; color: #FBF3DF; padding: 10px; border-radius: 9px;
+    overflow: auto; font-size: 12px; margin: 6px 0;
+  }
+  .bubble.md .md-pre code { background: transparent; border: 0; color: inherit; padding: 0; }
+  .bubble.md .md-h { font-size: 14px; margin: 8px 0 4px; }
+  .bubble.md blockquote {
+    border-left: 3px solid var(--border-2); margin: 6px 0; padding-left: 9px; color: var(--muted);
+  }
+  .bubble.md hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }
+  .bubble.failed { border: 1px solid var(--red) !important; }
+  .file-chip {
+    display: inline-block; margin: 4px 4px 0 0; padding: 4px 9px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: #FFFFFF; color: #8A6A12; font-size: 12px; text-decoration: none;
+  }
+  .msg.me .file-chip { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .22); color: #FFF3D6; }
+  .retry-btn {
+    border: 0; background: transparent; color: var(--red);
+    font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: underline;
+    font-family: inherit; padding: 0;
+  }
+
+  /* 카드(선택·승인·인증번호) */
+  .pcard {
+    background: #FFFFFF; border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px; max-width: 460px;
+    box-shadow: var(--shadow);
+  }
+  .pcard-top { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--gold-ink); }
+  .pcard-q { font-size: 13.5px; font-weight: 700; margin: 6px 0 8px; line-height: 1.5; white-space: pre-wrap; }
+  .pcard-opts { display: flex; flex-direction: column; gap: 6px; }
+  .pcard-opt {
+    text-align: left; border: 1px solid var(--border); background: var(--surface-sub);
+    color: var(--text); border-radius: 10px; padding: 9px 11px;
+    font-size: 13px; font-family: inherit; cursor: pointer; line-height: 1.45;
+  }
+  .pcard-opt:hover:not(:disabled) { border-color: #D9B443; background: var(--gold-soft); }
+  .pcard-opt.rec { border-color: #D9B443; background: var(--gold-soft); font-weight: 700; }
+  .pcard-opt:disabled { opacity: .55; cursor: default; }
+  .pcard-state { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .pcard-shot { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin: 6px 0; display: block; }
+  .pcard-input { display: flex; gap: 6px; margin-top: 8px; }
+  .pcard-input input {
+    flex: 1 1 auto; min-width: 0; border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; font-family: inherit; font-size: 13px;
+    background: var(--surface-sub); color: var(--text);
+  }
+  .pcard-input .btn-primary { width: auto; padding: 8px 14px; font-size: 13px; }
+
+  .typing { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; margin: 0 0 12px 33px; }
+  .typing .dots span {
+    display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--muted); margin-right: 3px; animation: chatPulse 1.2s infinite;
+  }
+  .typing .dots span:nth-child(2) { animation-delay: .2s; }
+  .typing .dots span:nth-child(3) { animation-delay: .4s; }
+  .chat-empty .btn-primary { width: auto; margin: 12px auto 0; padding: 9px 16px; font-size: 13px; }
+  .st.done { background: var(--blue-soft); color: var(--gold-ink); }
+
+  /* ===== 첨부(사진·파일) ===== */
+  .chat-composer { flex-direction: column; align-items: stretch; gap: 7px; }
+  .composer-row { display: flex; gap: 7px; align-items: flex-end; }
+  .composer-row #chatInput { flex: 1 1 auto; }
+  .attach-btn {
+    flex: 0 0 auto; width: 42px; height: 42px;
+    color: var(--text); font-size: 17px; line-height: 1; cursor: pointer; font-family: inherit;
+  }
+  .attach-btn:disabled { opacity: .45; cursor: default; }
+  .attach-tray { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 0; }
+  .attach-tray[hidden] { display: none; }
+  .att-chip {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+    border-radius: 10px; padding: 5px; max-width: 240px;
+  }
+  .att-thumb {
+    width: 34px; height: 34px; border-radius: 7px; overflow: hidden; flex: 0 0 auto;
+    background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .att-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .att-meta { min-width: 0; display: flex; flex-direction: column; }
+  .att-meta b {
+    font-size: 12px; font-weight: 700; max-width: 150px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* 올리는 중 상태를 한눈에: 점이 도는 표시 */
+  .att-meta small {
+    font-size: 11px; color: var(--muted); max-width: 150px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .att-chip[data-status="uploading"] .att-meta small::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+    border: 1.5px solid #D9B443; border-top-color: transparent;
+    animation: attSpin .8s linear infinite;
+  }
+  @keyframes attSpin { to { transform: rotate(360deg); } }
+  .att-chip[data-status="uploading"] { border-color: #E2CE93; background: var(--gold-soft); }
+  .att-x {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 12px; font-family: inherit; padding: 2px 3px; flex: 0 0 auto;
+  }
+  .att-x:hover { color: var(--red); }
+  .chat-shell.dropping::after {
+    content: '📎 여기에 놓으면 첨부돼요';
+    position: absolute; inset: 6px; z-index: 5; pointer-events: none;
+    border: 2px dashed #D9B443; border-radius: 12px;
+    background: rgba(243, 200, 75, .12); color: var(--gold-ink);
+    font-size: 14px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ===== 내 명함 (🪪 전화·이메일 — 안내표·답문의 서명) ===== */
+  .doc-head .card-btn { flex: 0 0 auto; font-size: 13px; }
+  .card-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .card-fields label {
+    display: flex; flex-direction: column; gap: 5px;
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+  }
+  .card-fields input {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 9px; padding: 9px 11px; font-family: inherit; font-size: 13.5px;
+  }
+  .card-fields input:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  #cardPanel .conn-actions { display: flex; gap: 8px; margin-top: 14px; }
+  #cardPanel .conn-actions .btn-primary,
+  #cardPanel .conn-actions .btn-secondary { width: auto; padding: 9px 16px; font-size: 12.5px; }
+
+  /* ===== 말풍선 속 카드 ( ```card ) — 코드 상자 대신 깔끔한 카드 ===== */
+  .msg-card {
+    background: #FFFDF8; border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 12px; margin: 2px 0; max-width: 100%;
+    color: var(--text); white-space: normal;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .msg.me .bubble .msg-card { background: #FFFFFF; }
+  .msg-card .mc-title { font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+  .msg-card .mc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; margin-bottom: 8px; line-height: 1.5; }
+  .msg-card .mc-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 5px 0; border-top: 1px dashed rgba(229, 222, 200, .8);
+    font-size: 12.5px; line-height: 1.55;
+  }
+  .msg-card .mc-title + .mc-row,
+  .msg-card .mc-sub + .mc-row,
+  .msg-card .mc-row:first-child { border-top: 0; padding-top: 0; }
+  .msg-card .mc-label { flex: 0 0 auto; max-width: 46%; color: var(--muted); font-weight: 700; }
+  .msg-card .mc-val { flex: 1 1 auto; min-width: 0; }
+  .msg-card .mc-note {
+    background: var(--gold-soft); border: 1px solid #EFE0B0; color: var(--gold-ink);
+    border-radius: 9px; padding: 7px 9px; margin: 7px 0;
+    font-size: 12px; line-height: 1.55;
+  }
+  .msg-card .mc-p { font-size: 12.8px; line-height: 1.6; margin: 6px 0; }
+  .msg-card .mc-list { margin: 6px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
+  .msg-card .mc-link {
+    display: block; margin: 6px 0; font-size: 12.5px;
+    color: var(--gold-ink); text-decoration: underline; overflow-wrap: anywhere;
+  }
+  .msg-card .mc-btn {
+    display: block; width: 100%; text-align: left;
+    margin: 6px 0 0; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid #D9B443; background: var(--gold-soft); color: var(--gold-ink);
+    font-family: inherit; font-weight: 700; font-size: 12.5px; line-height: 1.5; cursor: pointer;
+  }
+  .msg-card .mc-btn:hover { background: var(--gold-2); }
+  .msg-card code,
+  .msg.me .bubble .msg-card code {
+    background: #FBF7EE; border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 0 4px; font-size: 11.5px;
+    font-family: 'JetBrains Mono', 'D2Coding', monospace; overflow-wrap: anywhere;
+  }

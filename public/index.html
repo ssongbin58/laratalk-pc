@@ -1,0 +1,4482 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>라라톡 PC</title>
+<meta name="theme-color" content="#EFE9DB">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="icon-192.png">
+<!-- Pretendard 웹폰트: 있으면 또렷하게, 없으면(오프라인) 맑은 고딕으로 떨어진다.
+     media="print" + onload 로 두어 인터넷이 느리거나 끊겨도 화면이 먼저 뜬다. -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'"
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+    --bg: #F3F6FA;
+    --surface: #FFFFFF;
+    --surface-sub: #F8FAFC;
+    --navy: #0F2747;
+    --blue: #1D5FB8;
+    --blue-soft: #EAF2FC;
+    --red: #C93B3B;
+    --red-soft: #FDF1F1;
+    --text: #161B22;
+    --muted: #64748B;
+    --border: #DCE4EE;
+    --shadow: 0 4px 16px rgba(15, 39, 71, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0D1117;
+      --surface: #161B22;
+      --surface-sub: #1F2630;
+      --navy: #58A6FF;
+      --blue: #4493F8;
+      --blue-soft: #17273C;
+      --red: #F87171;
+      --red-soft: #311B1D;
+      --text: #E6EDF3;
+      --muted: #8B949E;
+      --border: #30363D;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  header {
+    background: #0F2747;
+    color: #FFFFFF;
+    padding: 16px 18px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  .brand { display: flex; flex-direction: column; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand span { font-size: 12px; color: #A9C4E8; margin-top: 2px; }
+
+  .mode-pill {
+    display: inline-flex;
+    background: rgba(255,255,255,0.12);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .mode-pill button {
+    border: 0;
+    background: transparent;
+    color: #CBD5E1;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .mode-pill button.active {
+    background: #FFFFFF;
+    color: #0F2747;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 14px 0;
+  }
+  @media (min-width: 880px) {
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .sec-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Car selector strip */
+  .car-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    min-width: 0;
+  }
+  .car-tab {
+    flex: 0 0 auto;
+    border: 1.5px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 12px;
+    text-align: left;
+    cursor: pointer;
+    min-width: 145px;
+    max-width: 210px;
+  }
+  .car-tab.active {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  .car-tab .c-name {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .car-tab .c-price {
+    font-size: 12px;
+    color: var(--blue);
+    margin-top: 2px;
+    font-weight: 600;
+  }
+  .btn-add-car {
+    flex: 0 0 auto;
+    border: 1.5px dashed var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* View tabs */
+  .view-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .view-tabs button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 2px;
+    white-space: nowrap;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .view-tabs button.active {
+    background: var(--navy);
+    color: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    .view-tabs button.active { color: #0D1117; }
+  }
+
+  /* Chips */
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .chip {
+    border: 1.5px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chip.on {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .chip.on.red {
+    border-color: var(--red);
+    background: var(--red-soft);
+    color: var(--red);
+  }
+
+  /* Form inputs */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .field input, .field textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+  .field textarea { resize: vertical; min-height: 54px; }
+
+  /* Action buttons */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-primary, .btn-secondary, .btn-prompt {
+    border: 0;
+    border-radius: 11px;
+    padding: 12px 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: #1D5FB8; color: #FFFFFF; }
+  .btn-secondary { background: #0F2747; color: #FFFFFF; }
+  .btn-prompt {
+    width: 100%;
+    margin-top: 8px;
+    background: var(--surface-sub);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+
+  /* Preview Table */
+  .preview-header {
+    background: #0F2747;
+    color: #FFFFFF;
+    padding: 12px 14px;
+    border-radius: 10px 10px 0 0;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .preview-sub {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-top: 0;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .sum-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-top: 0;
+  }
+  .sum-table th, .sum-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .sum-table th { background: var(--surface-sub); font-size: 12px; color: var(--muted); }
+  .sum-table td.num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+  .sum-table td.badge-red { color: var(--red); font-weight: 700; text-align: right; }
+  .sum-table td.badge-blue { color: var(--blue); font-weight: 700; text-align: right; }
+
+  .msg-box {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 280px;
+    overflow-y: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Compare Table */
+  .compare-wrap { overflow-x: auto; }
+  .compare-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 340px;
+  }
+  .compare-tbl th, .compare-tbl td {
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .compare-tbl th { background: var(--surface-sub); color: var(--muted); font-size: 12px; text-align: left; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 50;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
+  .modal {
+    background: var(--surface);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 440px;
+    padding: 16px;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin: 0 0 12px; font-size: 16px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #161B22;
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- 라라 채팅 ---------- */
+  .chat-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  @media (min-width: 880px) {
+    .chat-layout { grid-template-columns: 340px 1fr; }
+  }
+  .chat-shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 162px);
+    height: calc(100dvh - 162px);
+    min-height: 420px;
+    margin-bottom: 12px;
+  }
+  .chat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--surface-sub);
+    border-bottom: 1px solid var(--border);
+    flex: 0 0 auto;
+  }
+  .chat-ava {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #1D5FB8, #0F2747);
+    color: #FFFFFF; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; flex: 0 0 auto;
+  }
+  .chat-head-main { flex: 1 1 auto; min-width: 0; }
+  .chat-head-main b { display: block; font-size: 14.5px; }
+  .chat-head-main small {
+    display: block; font-size: 11.5px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chat-head-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 6px 9px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .icon-btn:disabled { opacity: .45; cursor: default; }
+  .chat-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 6px;
+    background: var(--bg);
+  }
+  .day-div { text-align: center; margin: 4px 0 12px; }
+  .day-div span {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .msg { display: flex; gap: 7px; align-items: flex-start; margin-bottom: 12px; }
+  .msg.me { justify-content: flex-end; }
+  .msg .who {
+    width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+    background: linear-gradient(135deg, #1D5FB8, #0F2747);
+    color: #FFFFFF; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  }
+  .msg .col { max-width: 82%; min-width: 0; }
+  .msg.me .col { display: flex; flex-direction: column; align-items: flex-end; }
+  .bubble {
+    padding: 9px 12px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .msg.her .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top-left-radius: 5px;
+  }
+  .msg.me .bubble {
+    background: #1D5FB8;
+    color: #FFFFFF;
+    border-top-right-radius: 5px;
+  }
+  .msg-meta {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 4px; font-size: 11px; color: var(--muted);
+  }
+  .st {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700;
+  }
+  .st.pending {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .st.pending::before {
+    content: "";
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--muted);
+    animation: chatPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes chatPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  .st.done { background: var(--blue-soft); color: var(--blue); }
+  .st.failed { background: var(--red-soft); color: var(--red); }
+  .chat-empty {
+    text-align: center; color: var(--muted);
+    font-size: 12.5px; line-height: 1.7; padding: 30px 12px;
+  }
+  .chat-empty b { display: block; color: var(--text); font-size: 14px; margin-bottom: 6px; }
+  .chat-empty a { color: var(--blue); }
+  .chat-hint { text-align: center; font-size: 11.5px; color: var(--muted); margin: 2px 0 10px; }
+  .chat-warn {
+    background: var(--red-soft);
+    border: 1px solid var(--red);
+    color: var(--red);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.55;
+    margin: 0 0 12px;
+  }
+  .chat-composer {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 7px;
+    align-items: flex-end;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  #chatInput {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 42px;
+    max-height: 160px;
+    resize: none;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  #chatInput:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+  .chat-send {
+    flex: 0 0 auto;
+    height: 42px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: #1D5FB8;
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chat-send:disabled { opacity: .45; cursor: default; }
+
+  /* 연결 설정 */
+  .set-toggle {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: transparent; border: 0; padding: 0;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text);
+    text-align: left; cursor: pointer;
+  }
+  .set-toggle .chev { font-size: 10px; color: var(--muted); transition: transform .15s ease; }
+  .set-toggle.open .chev { transform: rotate(180deg); }
+  .set-body { display: none; margin-top: 12px; }
+  .set-body.open { display: block; }
+  .token-row { display: flex; gap: 6px; align-items: stretch; }
+  .token-row input { flex: 1 1 auto; min-width: 0; }
+  .mini-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    flex: 0 0 auto;
+  }
+  .set-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .set-btns .btn-primary, .set-btns .btn-secondary { padding: 10px; font-size: 12.5px; }
+  .set-status { font-size: 12px; line-height: 1.55; margin-top: 9px; color: var(--muted); word-break: break-word; }
+  .set-status.ok { color: #1D7A46; }
+  .set-status.err { color: var(--red); }
+  @media (prefers-color-scheme: dark) { .set-status.ok { color: #3FB950; } }
+  .help-list { font-size: 12.5px; line-height: 1.75; margin: 0; padding-left: 17px; }
+  .help-list li { margin-bottom: 3px; }
+  .help-list code {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 11.5px;
+  }
+
+  .hidden { display: none !important; }
+  /* =====================================================================
+     라라톡 PC — 웜 크림·노란 3단 워크스페이스 (UI 프레임 전체)
+     · 왼쪽 사이드바(오늘 일정·할 일·스레드 리드·연결) / 가운데 라라 대화 /
+       오른쪽 단일 안내·차종 비교·답문의
+     · 1180px 이상: 3단 / 900~1179px: 2단(사이드바 접힘, 서랍) / 900px 미만: 4탭
+     · 고객에게 보내는 안내표(이미지) 카드의 남색 헤더는 그대로 둔다.
+     ===================================================================== */
+
+  :root {
+    color-scheme: light;
+    --bg: #F7F3EA;
+    --bg-2: #FBF9F4;
+    --side: #EFE9DB;
+    --side-2: #E9E1CE;
+    --surface: #FFFFFF;
+    --surface-sub: #FAF6EC;
+    --navy: #2C2721;
+    --blue: #8A6A12;
+    --blue-soft: #FBF0CE;
+    --red: #B5482F;
+    --red-soft: #FBEDE7;
+    --text: #2C2721;
+    --muted: #756D61;
+    --border: #E5DEC8;
+    --border-2: #D8CDB2;
+    --gold: #EBB838;
+    --gold-2: #F3C84B;
+    --gold-soft: #FBF0CE;
+    --gold-ink: #6B4E08;
+    --sel: #E4DAC6;
+    --shadow: 0 2px 10px rgba(74, 60, 30, .07);
+    --shadow-2: 0 10px 30px rgba(74, 60, 30, .18);
+    --side-w: 260px;
+    --chat-w: 42%;
+  }
+
+  html { height: 100%; background: var(--bg); }
+  body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    /* 웹폰트(Pretendard Variable)를 먼저 쓰고, 인터넷이 없으면 맑은 고딕으로 깔끔하게 떨어진다. */
+    font-family: 'Pretendard Variable', 'Pretendard', 'Malgun Gothic', '맑은 고딕', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: #F6E3A4; color: #2C2721; }
+  * { scrollbar-width: thin; scrollbar-color: var(--border-2) transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+  *::-webkit-scrollbar-thumb:hover { background: #C9BC9C; background-clip: content-box; border: 3px solid transparent; }
+  *::-webkit-scrollbar-track { background: transparent; }
+
+  /* ---------- 3단 뼈대 ---------- */
+  .app { display: flex; height: 100vh; height: 100dvh; min-height: 0; background: var(--bg); }
+  .sidebar {
+    width: var(--side-w); flex: 0 0 var(--side-w);
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--side);
+    border-right: 1px solid var(--border-2);
+    /* 칸 안에서 생기는 변화(입력창 높이 등)가 다른 칸의 배치를 다시 계산하지 않게 가둔다. */
+    contain: layout style;
+  }
+  .main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .workspace {
+    flex: 1 1 auto; min-height: 0; min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, var(--chat-w, 42%)) 10px minmax(0, 1fr);
+    grid-template-areas: "chat res doc";
+    padding: 12px 14px 14px 12px;
+    gap: 0;
+  }
+  .pane { min-width: 0; min-height: 0; }
+  /* 대화 칸·작업판은 서로의 배치에 영향을 주지 않게 격리한다(타이핑 때 전체 리플로우 방지). */
+  .pane-chat { grid-area: chat; display: flex; flex-direction: column; contain: layout style; }
+  .pane-doc {
+    grid-area: doc; display: flex; flex-direction: column; min-height: 0;
+    background: var(--bg-2);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    contain: layout style;
+  }
+
+  /* ---------- 사이드바 머리 ---------- */
+  .sb-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 12px 12px; flex: 0 0 auto;
+    border-bottom: 1px solid rgba(160, 140, 95, .18);
+  }
+  .sb-ava {
+    width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+    background: linear-gradient(150deg, #F7D264, #EBB838);
+    color: #3D2C03; font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: inset 0 0 0 1px rgba(140, 105, 20, .18);
+  }
+  .sb-brand { flex: 1 1 auto; min-width: 0; }
+  .sb-brand b { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
+  .sb-brand span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-collapse {
+    flex: 0 0 auto; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 700;
+    width: 26px; height: 26px; border-radius: 8px; cursor: pointer;
+  }
+  .sb-collapse:hover { background: rgba(255, 255, 255, .65); border-color: var(--border-2); color: var(--text); }
+
+  .sb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 10px 6px; overscroll-behavior: contain; }
+
+  /* ---------- 사이드바 아래 ---------- */
+  .sb-foot {
+    flex: 0 0 auto; padding: 10px; display: flex; flex-direction: column; gap: 7px;
+    border-top: 1px solid rgba(160, 140, 95, .18);
+  }
+  .sb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .sb-btn {
+    display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%;
+    border: 1px solid var(--border-2); background: rgba(255, 255, 255, .72);
+    color: var(--text); font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 7px 6px; border-radius: 9px; cursor: pointer; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sb-btn:hover { background: #FFFFFF; border-color: #C9BC9C; }
+  .sb-btn:disabled { opacity: .45; cursor: default; }
+  .sb-owner {
+    font-size: 10.5px; color: var(--muted); text-align: center; padding-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ---------- 연결 배지 ---------- */
+  .conn {
+    display: inline-flex; align-items: center; gap: 6px; width: 100%;
+    background: #FFFFFF; border: 1px solid var(--border-2);
+    color: var(--text); font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .conn:hover { border-color: #C9BC9C; }
+  .conn i { width: 7px; height: 7px; border-radius: 50%; background: #B9AE96; display: inline-block; flex: 0 0 auto; }
+  .conn[data-state="connected"] i { background: #3E9B5F; box-shadow: 0 0 0 3px rgba(62, 155, 95, .16); }
+  .conn[data-state="connecting"] i,
+  .conn[data-state="reconnecting"] i { background: #E0A21B; animation: connBlink 1.2s ease-in-out infinite; }
+  .conn[data-state="signed_out"] i,
+  .conn[data-state="error"] i { background: #C25A42; }
+  @keyframes connBlink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+
+  .conn-mini {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--surface-sub); border: 1px solid var(--border);
+    color: var(--muted); font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .conn-mini i { width: 6px; height: 6px; border-radius: 50%; background: #B9AE96; display: inline-block; }
+  .conn-mini[data-state="connected"] { background: #EEF7EF; border-color: #CBE4D0; color: #2E7A49; }
+  .conn-mini[data-state="connected"] i { background: #3E9B5F; }
+  .conn-mini[data-state="connecting"] i,
+  .conn-mini[data-state="reconnecting"] i { background: #E0A21B; animation: connBlink 1.2s ease-in-out infinite; }
+  .conn-mini[data-state="signed_out"],
+  .conn-mini[data-state="error"] { background: var(--red-soft); border-color: #EBC7BB; color: var(--red); }
+  .conn-mini[data-state="signed_out"] i,
+  .conn-mini[data-state="error"] i { background: #C25A42; }
+
+  /* ---------- 위 4탭 (좁은 화면) ---------- */
+  .view-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    margin: 10px 12px 0; padding: 4px;
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow); flex: 0 0 auto;
+  }
+  .view-tabs button {
+    border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 12.5px; font-weight: 700;
+    padding: 9px 2px; border-radius: 9px; cursor: pointer; white-space: nowrap;
+  }
+  .view-tabs button.active { background: var(--gold-2); color: #2C2721; box-shadow: 0 1px 3px rgba(150, 110, 20, .22); }
+  .view-tabs { display: none; }
+
+  /* ---------- 가운데: 라라 대화 ---------- */
+  .chat-shell {
+    flex: 1 1 auto; min-height: 0; height: auto; margin-bottom: 0;
+    display: flex; flex-direction: column;
+    background: var(--bg-2);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .chat-head {
+    display: flex; align-items: center; gap: 9px; flex: 0 0 auto;
+    padding: 9px 11px;
+    background: #FFFFFF; border-bottom: 1px solid var(--border);
+  }
+  .side-open-btn {
+    display: none; flex: 0 0 auto;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    font-family: inherit; font-size: 14px; line-height: 1; width: 30px; height: 30px;
+    border-radius: 9px; cursor: pointer;
+  }
+  .side-open-btn:hover { background: var(--gold-soft); border-color: #E2CE93; }
+  .chat-ava {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(150deg, #F7D264, #EBB838);
+    color: #3D2C03; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    box-shadow: inset 0 0 0 1px rgba(140, 105, 20, .16);
+  }
+  .chat-head-main { flex: 1 1 auto; min-width: 0; }
+  .chat-head-main b { display: block; font-size: 13.5px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-head-main small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .chat-head-actions { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 9px; padding: 5px 8px; font-size: 13px; font-weight: 700;
+    line-height: 1.2; cursor: pointer; font-family: inherit;
+  }
+  .icon-btn:hover:not(:disabled) { background: var(--gold-soft); border-color: #E2CE93; }
+  .icon-btn:disabled { opacity: .45; cursor: default; }
+  .chat-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px 6px; background: var(--bg-2); contain: layout style; }
+
+  .msg .who {
+    width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+    background: linear-gradient(150deg, #F7D264, #EBB838);
+    color: #3D2C03; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+    box-shadow: inset 0 0 0 1px rgba(140, 105, 20, .16);
+  }
+  .msg.her .bubble { background: #FFFFFF; border: 1px solid var(--border); border-top-left-radius: 6px; color: var(--text); }
+  .msg.me .bubble { background: #2C2721; color: #FFFFFF; border: 1px solid #2C2721; border-top-right-radius: 6px; }
+  .msg.me .bubble a { color: #F7E3A8; }
+  .bubble { padding: 9px 12px; border-radius: 14px; font-size: 13.8px; line-height: 1.55; }
+  .msg-meta { font-size: 10.5px; color: var(--muted); }
+  .day-div span { background: #FFFFFF; border: 1px solid var(--border); color: var(--muted); }
+
+  .chat-composer { flex: 0 0 auto; background: #FFFFFF; border-top: 1px solid var(--border); padding: 8px 9px calc(8px + env(safe-area-inset-bottom)); }
+  #chatInput {
+    border: 1px solid var(--border); background: var(--bg-2); color: var(--text);
+    border-radius: 12px; padding: 10px 12px; font-size: 13.5px;
+  }
+  #chatInput:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .chat-send {
+    background: var(--gold); color: #2C2721; border: 1px solid #DCA92C;
+    border-radius: 12px; font-weight: 700; font-size: 13px; padding: 0 15px; height: 42px;
+  }
+  .chat-send:hover:not(:disabled) { background: var(--gold-2); }
+  .chat-send:disabled { opacity: .45; cursor: default; }
+  .attach-btn { border: 1px solid var(--border); background: var(--bg-2); border-radius: 12px; }
+  .attach-btn:hover:not(:disabled) { background: var(--gold-soft); border-color: #E2CE93; }
+  .att-chip { border: 1px solid var(--border); background: var(--surface-sub); }
+  .att-chip.bad { border-color: var(--red); background: var(--red-soft); }
+  .chat-empty { color: var(--muted); }
+  .chat-empty b { color: var(--text); }
+
+  /* ---------- 오른쪽: 작업판 ---------- */
+  .doc-head {
+    display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
+    padding: 8px 10px; background: #FFFFFF; border-bottom: 1px solid var(--border);
+  }
+  .doc-view-title { display: none; font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .doc-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+    background: #F6F1E4; border: 1px solid var(--border); border-radius: 11px;
+    padding: 3px; min-width: 0;
+  }
+  .doc-tabs button {
+    border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 8px 10px; white-space: nowrap; border-radius: 8px; cursor: pointer;
+  }
+  .doc-tabs button:hover:not(.active) { color: var(--text); background: rgba(255, 255, 255, .7); }
+  .doc-tabs button.active { background: var(--gold-2); color: #2C2721; box-shadow: 0 1px 3px rgba(150, 110, 20, .22); }
+  .doc-head .mode-pill {
+    margin-left: auto; flex: 0 0 auto;
+    display: inline-flex; background: #F6F1E4; border: 1px solid var(--border);
+    border-radius: 999px; padding: 2px; gap: 2px;
+  }
+  .doc-head .mode-pill button {
+    border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .doc-head .mode-pill button.active { background: #2C2721; color: #FFFFFF; }
+
+  .doc-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; min-width: 0; container-type: inline-size; }
+  .doc-scroll .grid-layout { display: grid; grid-template-columns: minmax(280px, 38%) minmax(0, 1fr); gap: 14px; align-items: start; }
+  /* 작업판이 좁아지면(리사이저로 대화를 넓혔을 때) 폼과 안내표를 위아래로 쌓는다 */
+  @container (max-width: 600px) {
+    .doc-scroll .grid-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  .doc-scroll .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .doc-scroll .sum-table { font-size: 12.5px; }
+  .doc-scroll .sum-table td.num { white-space: nowrap; }
+  .doc-scroll .compare-tbl th:first-child,
+  .doc-scroll .compare-tbl td:first-child { white-space: nowrap; }
+
+  /* 작업판 안의 카드·입력·버튼 */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 13px; margin-bottom: 12px;
+  }
+  .sec-title { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .2px; text-transform: none; }
+  .field label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .field input, .field textarea {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 9px; font-size: 13px;
+  }
+  .field input:focus, .field textarea:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .btn-primary { background: var(--gold); color: #2C2721; border: 1px solid #DCA92C; }
+  .btn-primary:hover { background: var(--gold-2); }
+  .btn-secondary { background: #2C2721; color: #FFFFFF; border: 1px solid #2C2721; }
+  .btn-secondary:hover { background: #403830; }
+  .btn-prompt { background: var(--surface-sub); color: var(--text); border: 1.5px dashed var(--border-2); }
+  .btn-prompt:hover { background: var(--gold-soft); border-color: #E2CE93; }
+  .chip { border: 1.5px solid var(--border); background: var(--surface-sub); color: var(--text); font-weight: 600; }
+  .chip:hover { border-color: #D9C68C; background: #FFFFFF; }
+  .chip.on { border-color: #D9B443; background: var(--gold-soft); color: var(--gold-ink); }
+  .chip.on.red { border-color: #D9A18E; background: var(--red-soft); color: var(--red); }
+  .car-tab { background: var(--surface-sub); border: 1.5px solid var(--border); }
+  .car-tab:hover { border-color: #D9C68C; }
+  .car-tab.active { border-color: #D9B443; background: var(--gold-soft); }
+  .car-tab .c-price { color: var(--gold-ink); }
+  .car-tab .c-name { color: var(--text); }
+  .btn-add-car { border: 1.5px dashed var(--border-2); color: var(--muted); }
+  .btn-add-car:hover { border-color: #D9B443; color: var(--gold-ink); background: var(--gold-soft); }
+  .sum-table th { background: #FBF7EE; color: var(--muted); }
+  .msg-box { background: var(--surface-sub); border: 1px solid var(--border); }
+  .preview-sub { background: #FBF7EE; }
+  #prevNote { color: var(--gold-ink) !important; background: var(--gold-soft) !important; }
+  .modal { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-2); }
+  .toast { background: #2C2721; color: #FFF7E3; }
+
+  /* ---------- 가운데 리사이저 ---------- */
+  .pane-resizer { grid-area: res; position: relative; cursor: col-resize; border-radius: 6px; }
+  .pane-resizer::before {
+    content: ''; position: absolute; top: 6px; bottom: 6px; left: 50%;
+    width: 2px; margin-left: -1px; border-radius: 2px; background: var(--border-2);
+    transition: background .15s ease;
+  }
+  .pane-resizer:hover::before, .pane-resizer:focus-visible::before,
+  body.resizing .pane-resizer::before { background: #D9B443; width: 3px; margin-left: -1.5px; }
+  .pane-resizer:focus-visible { outline: none; }
+  body.resizing { cursor: col-resize; user-select: none; }
+
+  /* ---------- 피클 연결 설정 (모달) ---------- */
+  .conn-modal {
+    display: none; position: fixed; inset: 0; z-index: 70;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(44, 39, 33, .38);
+  }
+  .conn-modal.open { display: flex; }
+  .conn-card {
+    width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto;
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow-2); padding: 16px;
+  }
+  .conn-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .conn-card-head b { font-size: 15px; }
+  .conn-x {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--muted);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+  .conn-x:hover { color: var(--text); background: var(--gold-soft); border-color: #E2CE93; }
+  .conn-panel .set-body { display: block; margin-top: 0; }
+  .conn-panel .conn-desc { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 6px; }
+  .conn-panel .conn-desc b { color: var(--text); }
+  .conn-panel .conn-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .conn-panel .conn-actions .btn-primary,
+  .conn-panel .conn-actions .btn-secondary { width: auto; padding: 9px 14px; font-size: 12.5px; }
+  .conn-panel .paste-row { display: flex; gap: 6px; margin-top: 8px; }
+  .conn-panel .paste-row input { flex: 1 1 auto; min-width: 0; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 12.5px; background: var(--surface-sub); color: var(--text); }
+  .conn-panel .login-help { font-size: 11.5px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .conn-panel .login-help b { color: var(--text); }
+  .conn-panel .mini-btn { border: 1px solid var(--border-2); background: var(--gold-soft); color: var(--gold-ink); border-radius: 9px; padding: 0 11px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .conn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .set-body { display: block; }
+
+  /* ---------- 좁은 화면: 위 4탭 + 한 칸씩 ---------- */
+  @media (max-width: 899px) {
+    .view-tabs { display: grid; }
+    .workspace { display: block; padding: 10px 10px 12px; }
+    .pane { height: 100%; }
+    .pane-chat, .pane-doc { height: 100%; min-height: 0; }
+    .pane-doc { border-radius: var(--radius); }
+    .doc-scroll .grid-layout { grid-template-columns: minmax(0, 1fr); }
+    .doc-head { padding: 6px 10px; }
+    .doc-tabs { display: none; }
+    .doc-view-title { display: block; }
+    .doc-head .mode-pill { margin-left: auto; }
+    .doc-head .mode-pill button { padding: 5px 10px; }
+    .side-open-btn { display: inline-flex; align-items: center; justify-content: center; }
+    .conn-mini { display: none; }
+    .pane-resizer { display: none; }
+  }
+
+  /* ---------- 900~1179px: 2단 + 사이드바 서랍 ---------- */
+  @media (min-width: 900px) and (max-width: 1179px) {
+    .side-open-btn { display: inline-flex; align-items: center; justify-content: center; }
+    .doc-scroll .grid-layout { grid-template-columns: minmax(0, 1fr); }
+    .conn-mini { display: none; }
+  }
+
+  /* ---------- 사이드바 서랍 (중간·좁은 화면) ---------- */
+  @media (max-width: 1179px) {
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 65;
+      width: min(270px, 82vw); flex-basis: auto;
+      transform: translateX(-102%);
+      transition: transform .18s ease;
+      box-shadow: var(--shadow-2);
+      will-change: transform;
+    }
+    body.side-open .sidebar { transform: translateX(0); }
+    .sb-collapse { display: inline-flex; align-items: center; justify-content: center; }
+  }
+
+  /* ---------- 1180px 이상: 3단, 사이드바 접기 ---------- */
+  @media (min-width: 1180px) {
+    body.side-collapsed .sidebar { display: none; }
+    body.side-collapsed .side-open-btn { display: inline-flex; align-items: center; justify-content: center; }
+  }
+
+  .scrim {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(44, 39, 33, .32);
+    display: none;
+  }
+  .scrim.on { display: block; }
+
+  /* ===== 라라 대화 — 말풍선 속 마크다운·카드·첨부 세부 ===== */
+  .chat-shell { position: relative; }
+
+  /* 말풍선 속 마크다운 */
+  .bubble.md { white-space: normal; }
+  .bubble.md p { margin: 0 0 6px; }
+  .bubble.md p:last-child { margin-bottom: 0; }
+  .bubble.md .md-img {
+    max-width: 100%; display: block; margin: 6px 0;
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .bubble.md a { color: #8A6A12; text-decoration: underline; }
+  .msg.me .bubble a { color: #F7E3A8; }
+  .bubble.md ul, .bubble.md ol { margin: 4px 0 6px; padding-left: 19px; }
+  .bubble.md li { margin: 2px 0; }
+  .bubble.md code {
+    background: #FBF7EE; border: 1px solid var(--border);
+    border-radius: 5px; padding: 1px 4px; font-size: 12.5px;
+    font-family: 'JetBrains Mono', 'D2Coding', monospace;
+  }
+  .msg.me .bubble code { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .2); color: #FFF3D6; }
+  .bubble.md .md-pre {
+    background: #2C2721; color: #FBF3DF; padding: 10px; border-radius: 9px;
+    overflow: auto; font-size: 12px; margin: 6px 0;
+  }
+  .bubble.md .md-pre code { background: transparent; border: 0; color: inherit; padding: 0; }
+  .bubble.md .md-h { font-size: 14px; margin: 8px 0 4px; }
+  .bubble.md blockquote {
+    border-left: 3px solid var(--border-2); margin: 6px 0; padding-left: 9px; color: var(--muted);
+  }
+  .bubble.md hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }
+  .bubble.failed { border: 1px solid var(--red) !important; }
+  .file-chip {
+    display: inline-block; margin: 4px 4px 0 0; padding: 4px 9px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: #FFFFFF; color: #8A6A12; font-size: 12px; text-decoration: none;
+  }
+  .msg.me .file-chip { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .22); color: #FFF3D6; }
+  .retry-btn {
+    border: 0; background: transparent; color: var(--red);
+    font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: underline;
+    font-family: inherit; padding: 0;
+  }
+
+  /* 카드(선택·승인·인증번호) */
+  .pcard {
+    background: #FFFFFF; border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px; max-width: 460px;
+    box-shadow: var(--shadow);
+  }
+  .pcard-top { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--gold-ink); }
+  .pcard-q { font-size: 13.5px; font-weight: 700; margin: 6px 0 8px; line-height: 1.5; white-space: pre-wrap; }
+  .pcard-opts { display: flex; flex-direction: column; gap: 6px; }
+  .pcard-opt {
+    text-align: left; border: 1px solid var(--border); background: var(--surface-sub);
+    color: var(--text); border-radius: 10px; padding: 9px 11px;
+    font-size: 13px; font-family: inherit; cursor: pointer; line-height: 1.45;
+  }
+  .pcard-opt:hover:not(:disabled) { border-color: #D9B443; background: var(--gold-soft); }
+  .pcard-opt.rec { border-color: #D9B443; background: var(--gold-soft); font-weight: 700; }
+  .pcard-opt:disabled { opacity: .55; cursor: default; }
+  .pcard-state { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .pcard-shot { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin: 6px 0; display: block; }
+  .pcard-input { display: flex; gap: 6px; margin-top: 8px; }
+  .pcard-input input {
+    flex: 1 1 auto; min-width: 0; border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; font-family: inherit; font-size: 13px;
+    background: var(--surface-sub); color: var(--text);
+  }
+  .pcard-input .btn-primary { width: auto; padding: 8px 14px; font-size: 13px; }
+
+  .typing { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; margin: 0 0 12px 33px; }
+  .typing .dots span {
+    display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--muted); margin-right: 3px; animation: chatPulse 1.2s infinite;
+  }
+  .typing .dots span:nth-child(2) { animation-delay: .2s; }
+  .typing .dots span:nth-child(3) { animation-delay: .4s; }
+  .chat-empty .btn-primary { width: auto; margin: 12px auto 0; padding: 9px 16px; font-size: 13px; }
+  .st.done { background: var(--blue-soft); color: var(--gold-ink); }
+
+  /* ===== 첨부(사진·파일) ===== */
+  .chat-composer { flex-direction: column; align-items: stretch; gap: 7px; }
+  .composer-row { display: flex; gap: 7px; align-items: flex-end; }
+  .composer-row #chatInput { flex: 1 1 auto; }
+  .attach-btn {
+    flex: 0 0 auto; width: 42px; height: 42px;
+    color: var(--text); font-size: 17px; line-height: 1; cursor: pointer; font-family: inherit;
+  }
+  .attach-btn:disabled { opacity: .45; cursor: default; }
+  .attach-tray { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 0; }
+  .attach-tray[hidden] { display: none; }
+  .att-chip {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+    border-radius: 10px; padding: 5px; max-width: 240px;
+  }
+  .att-thumb {
+    width: 34px; height: 34px; border-radius: 7px; overflow: hidden; flex: 0 0 auto;
+    background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .att-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .att-meta { min-width: 0; display: flex; flex-direction: column; }
+  .att-meta b {
+    font-size: 12px; font-weight: 700; max-width: 150px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* 올리는 중 상태를 한눈에: 점이 도는 표시 */
+  .att-meta small {
+    font-size: 11px; color: var(--muted); max-width: 150px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .att-chip[data-status="uploading"] .att-meta small::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+    border: 1.5px solid #D9B443; border-top-color: transparent;
+    animation: attSpin .8s linear infinite;
+  }
+  @keyframes attSpin { to { transform: rotate(360deg); } }
+  .att-chip[data-status="uploading"] { border-color: #E2CE93; background: var(--gold-soft); }
+  .att-x {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 12px; font-family: inherit; padding: 2px 3px; flex: 0 0 auto;
+  }
+  .att-x:hover { color: var(--red); }
+  .chat-shell.dropping::after {
+    content: '📎 여기에 놓으면 첨부돼요';
+    position: absolute; inset: 6px; z-index: 5; pointer-events: none;
+    border: 2px dashed #D9B443; border-radius: 12px;
+    background: rgba(243, 200, 75, .12); color: var(--gold-ink);
+    font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ===== 내 명함 (🪪 전화·이메일 — 안내표·답문의 서명) ===== */
+  .doc-head .card-btn { flex: 0 0 auto; font-size: 13px; }
+  .card-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .card-fields label {
+    display: flex; flex-direction: column; gap: 5px;
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+  }
+  .card-fields input {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 9px; padding: 9px 11px; font-family: inherit; font-size: 13.5px;
+  }
+  .card-fields input:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  #cardPanel .conn-actions { display: flex; gap: 8px; margin-top: 14px; }
+  #cardPanel .conn-actions .btn-primary,
+  #cardPanel .conn-actions .btn-secondary { width: auto; padding: 9px 16px; font-size: 12.5px; }
+
+  /* ===== 말풍선 속 카드 ( ```card ) — 코드 상자 대신 깔끔한 카드 ===== */
+  .msg-card {
+    background: #FFFDF8; border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 12px; margin: 2px 0; max-width: 100%;
+    color: var(--text); white-space: normal;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .msg.me .bubble .msg-card { background: #FFFFFF; }
+  .msg-card .mc-title { font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+  .msg-card .mc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; margin-bottom: 8px; line-height: 1.5; }
+  .msg-card .mc-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 5px 0; border-top: 1px dashed rgba(229, 222, 200, .8);
+    font-size: 12.5px; line-height: 1.55;
+  }
+  .msg-card .mc-title + .mc-row,
+  .msg-card .mc-sub + .mc-row,
+  .msg-card .mc-row:first-child { border-top: 0; padding-top: 0; }
+  .msg-card .mc-label { flex: 0 0 auto; max-width: 46%; color: var(--muted); font-weight: 700; }
+  .msg-card .mc-val { flex: 1 1 auto; min-width: 0; }
+  .msg-card .mc-note {
+    background: var(--gold-soft); border: 1px solid #EFE0B0; color: var(--gold-ink);
+    border-radius: 9px; padding: 7px 9px; margin: 7px 0;
+    font-size: 12px; line-height: 1.55;
+  }
+  .msg-card .mc-p { font-size: 12.8px; line-height: 1.6; margin: 6px 0; }
+  .msg-card .mc-list { margin: 6px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
+  .msg-card .mc-link {
+    display: block; margin: 6px 0; font-size: 12.5px;
+    color: var(--gold-ink); text-decoration: underline; overflow-wrap: anywhere;
+  }
+  .msg-card .mc-btn {
+    display: block; width: 100%; text-align: left;
+    margin: 6px 0 0; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid #D9B443; background: var(--gold-soft); color: var(--gold-ink);
+    font-family: inherit; font-weight: 700; font-size: 12.5px; line-height: 1.5; cursor: pointer;
+  }
+  .msg-card .mc-btn:hover { background: var(--gold-2); }
+  .msg-card code,
+  .msg.me .bubble .msg-card code {
+    background: #FBF7EE; border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 0 4px; font-size: 11.5px;
+    font-family: 'JetBrains Mono', 'D2Coding', monospace; overflow-wrap: anywhere;
+  }
+
+  /* ===== 사이드바 — 🗓 오늘 일정·할 일·스레드 리드·메모 ===== */
+  .dash { display: flex; flex-direction: column; gap: 8px; }
+  .dash-top {
+    display: flex; align-items: center; gap: 6px;
+    padding: 0 2px 1px;
+  }
+  .dash-title { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .2px; white-space: nowrap; }
+  .dash-title b { color: var(--text); font-weight: 700; margin-left: 4px; }
+  .dash-refresh {
+    margin-left: auto; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-family: inherit; font-size: 12px; line-height: 1;
+    width: 22px; height: 22px; border-radius: 7px; cursor: pointer;
+  }
+  .dash-refresh:hover { background: #FFFFFF; border-color: var(--border-2); color: var(--text); }
+
+  .dash-sum { display: flex; flex-direction: row; flex-wrap: wrap; gap: 3px; min-width: 0; }
+  .dash-pill {
+    display: flex; align-items: center; gap: 4px; max-width: 100%;
+    background: rgba(255, 255, 255, .78); border: 1px solid var(--border);
+    border-radius: 8px; padding: 3px 7px;
+    font-size: 11px; color: var(--muted); line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dash-pill b { color: var(--text); font-weight: 700; }
+  .dash-pill.hot { border-color: #E2CE93; background: var(--gold-soft); color: var(--gold-ink); font-weight: 700; }
+  .dash-pill.warn { border-color: #E4C3B7; background: var(--red-soft); color: var(--red); font-weight: 700; }
+
+  .dash-body { display: flex; flex-direction: column; gap: 8px; }
+  .dash-body[hidden] { display: none; }
+  .dash-sec {
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 9px 9px; box-shadow: 0 1px 3px rgba(74, 60, 30, .04);
+    min-width: 0;
+  }
+  .dash-sec h4 {
+    margin: 0 0 5px; font-size: 11px; font-weight: 700; color: var(--muted);
+    letter-spacing: .2px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .dash-sec h4 .h4-right { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+  .dash-sec h4 .n {
+    background: var(--surface-sub); border: 1px solid var(--border);
+    color: var(--gold-ink); border-radius: 999px; padding: 0 6px;
+    font-size: 10px; font-weight: 700; line-height: 16px; min-width: 18px; text-align: center;
+  }
+  /* ＋ : 입력 폼 펼치기 (평소에는 목록만 보이게) */
+  .dash-add-btn {
+    width: 20px; height: 20px; padding: 0; flex: 0 0 auto;
+    border: 1px solid var(--border); background: var(--surface-sub);
+    color: var(--gold-ink); border-radius: 6px; cursor: pointer;
+    font-family: inherit; font-size: 12px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .dash-add-btn:hover { background: var(--gold-soft); border-color: #E2CE93; }
+  .dash-add-btn[aria-expanded="true"] { background: var(--gold); border-color: #DCA92C; color: #2C2721; }
+  .dash-sec h4.sub { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
+  .dash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .dash-item { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.4; }
+  .dash-item input[type="checkbox"] {
+    margin: 2px 0 0; width: 13px; height: 13px; flex: 0 0 auto;
+    accent-color: #D9A21C; cursor: pointer;
+  }
+  .dash-item .d-main { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+  .dash-item .d-main b { font-weight: 700; }
+  .dash-item .d-when { font-size: 10.5px; color: var(--gold-ink); font-weight: 700; margin-right: 4px; }
+  .dash-item .d-sub { display: block; font-size: 10.5px; color: var(--muted); }
+  .dash-item.done .d-main { color: var(--muted); text-decoration: line-through; }
+  .dash-item.done .d-when { color: var(--muted); }
+  .dash-del {
+    border: 0; background: transparent; color: #B4A98F; cursor: pointer;
+    font-family: inherit; font-size: 11px; line-height: 1; padding: 3px 1px; flex: 0 0 auto;
+  }
+  .dash-del:hover { color: var(--red); }
+  .dash-empty { font-size: 11.5px; color: var(--muted); padding: 2px 0; }
+
+  /* 입력 폼 — 좁은 사이드바에서도 날짜·시각 칸이 찌그러지지 않게 두 칸으로 나눠 깐다. */
+  .dash-add {
+    display: flex; flex-direction: column; gap: 5px; margin-top: 8px;
+    padding-top: 8px; border-top: 1px dashed var(--border);
+  }
+  .dash-add-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 5px; }
+  .dash-add-row:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+  .dash-add input {
+    width: 100%; min-width: 0; box-sizing: border-box;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 7px; padding: 6px 7px; font-family: inherit; font-size: 11.5px;
+  }
+  .dash-add input:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .dash-add-actions { display: flex; justify-content: flex-end; gap: 4px; }
+  .dash-add-actions button {
+    border: 1px solid #DCA92C; background: var(--gold); color: #2C2721;
+    font-family: inherit; font-weight: 700; border-radius: 7px; padding: 5px 12px;
+    font-size: 11.5px; cursor: pointer;
+  }
+  .dash-add-actions button:hover { background: var(--gold-2); }
+  .dash-add-actions .dash-cancel {
+    background: transparent; border-color: var(--border-2); color: var(--muted); font-weight: 600;
+  }
+  .dash-add-actions .dash-cancel:hover { background: #FFFFFF; color: var(--text); }
+
+  .dash-note {
+    width: 100%; min-height: 54px; max-height: 160px; resize: vertical; box-sizing: border-box;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 8px; padding: 7px 8px; font-family: inherit; font-size: 12px; line-height: 1.5;
+  }
+  .dash-note:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .dash-foot { font-size: 10px; color: #9A907C; margin-top: 5px; line-height: 1.4; }
+  .dash-foot a { color: var(--gold-ink); }
+
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="scrim" id="sideScrim" onclick="sideToggle(false)"></div>
+
+  <!-- ===== 왼쪽 사이드바 ===== -->
+  <aside class="sidebar" id="sidebar" aria-label="라라톡 사이드바">
+    <div class="sb-head">
+      <div class="sb-ava" id="sbAva">라</div>
+      <div class="sb-brand">
+        <b>라라톡</b>
+        <span>김성빈 카마스터</span>
+      </div>
+      <button class="sb-collapse" id="sideCollapseBtn" type="button" onclick="sideToggle(false)" title="사이드바 접기" aria-label="사이드바 접기">«</button>
+    </div>
+
+    <div class="sb-scroll" id="sbScroll">
+      <!-- 🗓 오늘 일정 · 할 일 · 스레드 리드 · 메모 -->
+      <div class="dash" id="dashBar">
+        <div class="dash-top">
+          <span class="dash-title">🗓 오늘<b id="dashDate"></b></span>
+          <button class="dash-refresh" data-act="refresh" type="button" title="새로고침" aria-label="오늘 일정 새로고침">↻</button>
+        </div>
+        <div class="dash-sum" id="dashSum"></div>
+        <div class="dash-body" id="dashBody"></div>
+      </div>
+    </div>
+
+    <div class="sb-foot">
+      <button class="conn" id="connBadge" data-state="connecting" type="button" onclick="toggleConnPanel(true)" title="피클 연결 상태">
+        <i></i><span id="connText">연결 중</span>
+      </button>
+      <div class="sb-actions">
+        <button class="sb-btn" id="connOpenBtn" type="button" onclick="toggleConnPanel(true)">⚙ <span id="connSetLabel">피클 연결/설정</span></button>
+        <button class="sb-btn" id="logoutBtn" type="button" onclick="chatLogout()">로그아웃</button>
+      </div>
+      <div class="sb-owner">김성빈 · 어등대리점</div>
+    </div>
+  </aside>
+
+  <!-- ===== 가운데·오른쪽 ===== -->
+  <main class="main" id="main">
+
+    <!-- 좁은 화면(<900px)에서만 보이는 위 4탭 -->
+    <div class="view-tabs">
+      <button id="tabChat" class="active" onclick="setView('chat')">💬 라라 대화</button>
+      <button id="tabSingle" onclick="setView('single')">📄 단일 안내</button>
+      <button id="tabCompare" onclick="setView('compare')">⚖️ 차종 비교</button>
+      <button id="tabReply" onclick="setView('reply')">✉️ 답문의</button>
+    </div>
+
+    <div class="workspace" id="workspace">
+
+      <!-- 💬 라라 대화 -->
+      <section id="chatView" class="pane pane-chat">
+        <div class="chat-shell" id="chatShell">
+          <div class="chat-head">
+            <button class="side-open-btn" id="sideOpenBtn" type="button" onclick="sideToggle(true)" title="사이드바 열기" aria-label="사이드바 열기">☰</button>
+            <div class="chat-ava" id="chatAva">라</div>
+            <div class="chat-head-main">
+              <b id="chatName">💬 라라 실시간 대화</b>
+              <small id="chatHeadStatus">연결하는 중…</small>
+            </div>
+            <div class="chat-head-actions">
+              <span class="conn-mini" id="chatConnBadge" data-state="connecting"><i></i><span id="chatConnText">연결 중</span></span>
+              <button class="icon-btn" id="chatRefreshBtn" onclick="chatRefresh(true)" title="새로고침" aria-label="새로고침" type="button">↻</button>
+              <button class="icon-btn" onclick="toggleConnPanel(true)" title="피클 연결" aria-label="피클 연결" type="button">⚙</button>
+            </div>
+          </div>
+          <div class="chat-body" id="chatBody"></div>
+          <div class="chat-composer" id="chatComposer">
+            <div class="attach-tray" id="attachTray" hidden></div>
+            <div class="composer-row">
+              <button class="attach-btn" id="attachBtn" onclick="attachPick()" type="button" title="사진·파일 첨부 (끌어놓기·Ctrl+V 도 됩니다)" aria-label="사진·파일 첨부">📎</button>
+              <textarea id="chatInput" rows="1" placeholder="라라에게 말을 걸어 보세요" title="Enter 전송 · Shift+Enter 줄바꿈 · 📎 사진·파일 첨부" oninput="chatAutoGrow(this)"></textarea>
+              <button class="chat-send" id="chatSendBtn" onclick="chatSend()" type="button">전송</button>
+            </div>
+            <input type="file" id="attachInput" multiple hidden
+              accept="image/jpeg,image/png,image/heic,image/gif,image/webp,application/pdf,application/zip,text/plain,text/markdown,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.js,.mjs,.ts,.py,.json,.jsonl,.html,.css,.bat,.sh,.log">
+          </div>
+        </div>
+      </section>
+
+      <div class="pane-resizer" id="paneResizer" role="separator" aria-orientation="vertical"
+        aria-label="대화·작업판 폭 조절" title="드래그해서 폭 조절 (더블클릭: 42:58)" tabindex="0"></div>
+
+      <!-- 📄 단일 안내 · ⚖️ 차종 비교 · ✉️ 답문의 -->
+      <section class="pane pane-doc" id="paneDoc">
+        <div class="doc-head">
+          <span class="doc-view-title" id="docViewTitle" aria-hidden="true"></span>
+          <div class="doc-tabs" id="docTabs">
+            <button id="dtabSingle" class="active" onclick="setView('single')">📄 단일 안내</button>
+            <button id="dtabCompare" onclick="setView('compare')">⚖️ 차종 비교</button>
+            <button id="dtabReply" onclick="setView('reply')">✉️ 답문의</button>
+          </div>
+          <div class="mode-pill" role="group" aria-label="고객 유형">
+            <button id="modeCorp" onclick="setMode('corp')">법인</button>
+            <button id="modePersonal" onclick="setMode('personal')">개인</button>
+          </div>
+          <button class="icon-btn card-btn" id="cardBtn" type="button" onclick="toggleCardPanel(true)" title="내 명함 (전화·이메일)" aria-label="내 명함">🪪</button>
+        </div>
+
+        <div class="doc-scroll" id="docScroll">
+<!-- Car Strip -->
+  <div class="card" id="carCard">
+    <div class="sec-title">
+      <span>등록된 견적 차종</span>
+      <span id="carCountBadge" style="font-size:12px;color:var(--blue)"></span>
+    </div>
+    <div class="car-strip" id="carStrip"></div>
+    <a class="btn-prompt" href="prompt:새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.">
+      📸 새 견적서 사진 라라에게 보내기
+    </a>
+  </div>
+
+<!-- SINGLE VIEW -->
+  <div id="singleView" class="grid-layout">
+    <div>
+      <div class="card">
+        <div class="sec-title">
+          <span>기본 가격 · 일정</span>
+          <button onclick="deleteActiveCar()" style="border:0;background:transparent;color:var(--red);font-size:12px;font-weight:600;cursor:pointer">이 차종 삭제</button>
+        </div>
+        <div class="field-grid">
+          <div class="field full">
+            <label>차종명</label>
+            <input id="fTitle" oninput="updateField('title', this.value)">
+          </div>
+          <div class="field full">
+            <label>선택품목 / 옵션</label>
+            <input id="fOption" oninput="updateField('option', this.value)">
+          </div>
+          <div class="field">
+            <label>순수차량가 (원)</label>
+            <input id="fPrice" type="number" class="mono" oninput="updateNum('carPrice', this.value)">
+          </div>
+          <div class="field">
+            <label>차량 할인 (원)</label>
+            <input id="fDiscount" type="number" class="mono" oninput="updateNum('discount', this.value)">
+          </div>
+          <div class="field">
+            <label>탁송료 (원)</label>
+            <input id="fDelivery" type="number" class="mono" oninput="updateNum('deliveryFee', this.value)">
+          </div>
+          <div class="field">
+            <label>탁송 지역</label>
+            <input id="fRegion" oninput="updateField('deliveryRegion', this.value)">
+          </div>
+          <div class="field">
+            <label>예상 등록비 (원)</label>
+            <input id="fRegFee" type="number" class="mono" oninput="updateNum('regFee', this.value)">
+          </div>
+          <div class="field">
+            <label>의무보험 (원)</label>
+            <input id="fIns" type="number" class="mono" oninput="updateNum('mandatoryIns', this.value)">
+          </div>
+          <div class="field full">
+            <label>출고 예상 일정 / 주의사항</label>
+            <textarea id="fSchedule" oninput="updateField('scheduleNote', this.value)"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>지원 혜택 · 서비스 품목</span></div>
+        <div class="chip-group" id="supportChips" style="margin-bottom:10px"></div>
+        <div class="chip-group" id="serviceChips"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="preview-header" id="prevTitle"></div>
+        <div class="preview-sub" id="prevSub"></div>
+        <table class="sum-table" id="prevTable"></table>
+        <div style="padding:12px 14px">
+          <div id="prevNote" style="font-size:12.5px;color:var(--blue);background:var(--blue-soft);padding:10px;border-radius:8px;margin-bottom:10px"></div>
+          <div class="action-row">
+            <button class="btn-primary" onclick="downloadInfographic()">🖼️ 안내표 이미지 저장</button>
+            <button class="btn-secondary" onclick="selectMsg('singleMsgPreview')">📋 멘트 전체 선택</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>카톡 전송용 요약 멘트 (길게 눌러 복사)</span></div>
+        <div class="msg-box" id="singleMsgPreview"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE VIEW -->
+  <div id="compareView" class="hidden">
+    <div class="card">
+      <div class="sec-title">
+        <span>차종별 한눈에 비교</span>
+        <button class="btn-secondary" style="padding:6px 12px;font-size:12px" onclick="selectMsg('compareMsgPreview')">📋 비교 멘트 선택</button>
+      </div>
+      <div class="compare-wrap">
+        <table class="compare-tbl" id="compareTable"></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title"><span>다차종 비교 카톡 멘트 미리보기</span></div>
+      <div class="msg-box" id="compareMsgPreview"></div>
+    </div>
+  </div>
+
+  <!-- REPLY VIEW (답문의) -->
+  <div id="replyView" class="grid-layout hidden">
+    <div>
+      <div class="card">
+        <div class="sec-title">
+          <span>고객 · 상담 정보</span>
+          <button onclick="clearReply()" style="border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer">입력 비우기</button>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>고객 성함</label>
+            <input id="rName" placeholder="예: 김철수" oninput="updateReply('name', this.value)">
+          </div>
+          <div class="field">
+            <label>고객 연락처 (선택)</label>
+            <input id="rPhone" type="tel" inputmode="tel" placeholder="예: 010-1234-5678" oninput="updateReply('phone', this.value)">
+          </div>
+          <div class="field full">
+            <label>관심 차종 / 메모 (선택)</label>
+            <input id="rMemo" placeholder="예: 그랜저 하이브리드 / 포터2 윙바디 / 12월 출고 희망" oninput="updateReply('memo', this.value)">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>상담 경로 (하나 선택)</span></div>
+        <div class="chip-group" id="rPathChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>세부 상황 (여러 개 선택)</span></div>
+        <div class="chip-group" id="rDetailChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>톤 선택</span></div>
+        <div class="chip-group" id="rToneChips"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="preview-header">답문의 멘트 미리보기</div>
+        <div class="preview-sub" id="rPreviewSub"></div>
+        <div style="padding:12px 14px">
+          <div class="msg-box" id="replyMsgPreview" style="max-height:360px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="action-row">
+          <button class="btn-secondary" onclick="selectMsg('replyMsgPreview')">📋 멘트 전체 선택</button>
+          <a class="btn-primary" id="smsBtn" href="#" onclick="openSms(event)">✉️ 문자 앱으로 열기</a>
+        </div>
+        <div id="smsHint" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">연락처를 넣으면 문자 앱에 보낼 내용까지 채워서 열립니다. 문자 앱이 열리지 않으면 <b>멘트 전체 선택</b>으로 복사해 붙여넣어 주세요.</div>
+      </div>
+    </div>
+  </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- 피클 연결/설정 (모달) -->
+<div class="conn-modal" id="connPanel" role="dialog" aria-modal="true" aria-labelledby="connTitle">
+  <div class="conn-card">
+    <div class="conn-card-head">
+      <b id="connTitle">피클 연결</b>
+      <button class="conn-x" type="button" onclick="toggleConnPanel(false)" aria-label="닫기">✕</button>
+    </div>
+    <div class="conn-panel">
+      <div class="set-body open" id="setBody"><div id="connBody"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Car Modal -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <h3>새 견적 차종 추가</h3>
+    <div class="field">
+      <label>차종명</label>
+      <input id="nTitle" placeholder="예: 2026 포터2 내장탑차 모던플러스 오토">
+    </div>
+    <div class="field">
+      <label>옵션</label>
+      <input id="nOption" placeholder="예: 기본형 또는 내비게이션패키지 I">
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label>순수차량가 (원)</label>
+        <input id="nPrice" type="number" class="mono" placeholder="25000000">
+      </div>
+      <div class="field">
+        <label>탁송료 (원)</label>
+        <input id="nDelivery" type="number" class="mono" placeholder="350000">
+      </div>
+      <div class="field">
+        <label>탁송 지역</label>
+        <input id="nRegion" placeholder="예: 안산·시흥">
+      </div>
+      <div class="field">
+        <label>예상 등록비 (원)</label>
+        <input id="nRegFee" type="number" class="mono" placeholder="1300000">
+      </div>
+    </div>
+    <div class="field">
+      <label>출고 일정 메모</label>
+      <input id="nSchedule" placeholder="예: 바로 출고 가능">
+    </div>
+    <div class="action-row">
+      <button class="btn-prompt" style="margin:0" onclick="closeAddModal()">취소</button>
+      <button class="btn-primary" onclick="saveNewCar()">추가하기</button>
+    </div>
+  </div>
+</div>
+<canvas id="exportCanvas" width="1400" height="1900" class="hidden"></canvas>
+<div class="toast" id="toast">
+
+<!-- 내 명함 (안내표 이미지 아래·답문의 서명에 들어가는 내 연락처) -->
+<div class="conn-modal" id="cardPanel" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+  <div class="conn-card">
+    <div class="conn-card-head">
+      <b id="cardTitle">🪪 내 명함</b>
+      <button class="conn-x" type="button" onclick="toggleCardPanel(false)" aria-label="닫기">✕</button>
+    </div>
+    <p class="conn-desc" id="cardNote">한 번만 적어 두면 안내표 이미지 아래와 답문의 서명에 들어갑니다. (이 PC 에만 저장)</p>
+    <div class="card-fields">
+      <label>전화번호<input id="cardPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" autocomplete="tel"></label>
+      <label>이메일<input id="cardEmail" type="email" inputmode="email" placeholder="name@example.com" autocomplete="email"></label>
+    </div>
+    <div class="conn-actions">
+      <button class="btn-primary" type="button" onclick="saveCardPanel()">저장</button>
+      <button class="btn-secondary" type="button" onclick="toggleCardPanel(false)">닫기</button>
+    </div>
+    <p class="login-help">비워 두면 그 자리는 빈칸 없이 빠집니다. GitHub 저장소·인터넷으로는 나가지 않습니다.</p>
+  </div>
+</div>
+
+<script src="md.js"></script>
+<script>
+/* =====================================================================
+   🪪 내 명함 — 안내표 이미지 아래·답문의 서명에 들어가는 내 연락처
+   · 전화번호·이메일은 코드에 넣지 않는다(공개 저장소). 이 PC 의 브라우저에만 저장한다.
+   · 저장 위치: localStorage 'laratalk.card.v1'  (라라톡 PC 파일을 새로 덮어써도 그대로)
+   · 비어 있으면 그 줄은 아예 넣지 않는다(빈 전화번호 줄이 나가지 않게).
+   ===================================================================== */
+
+(function () {
+  const KEY = 'laratalk.card.v1';
+  const DEFAULTS = { phone: '', email: '' };
+
+  function read() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+      return {
+        phone: typeof raw.phone === 'string' ? raw.phone : DEFAULTS.phone,
+        email: typeof raw.email === 'string' ? raw.email : DEFAULTS.email,
+      };
+    } catch {
+      return { ...DEFAULTS };
+    }
+  }
+
+  function write(next) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function clean(v, max) {
+    return String(v == null ? '' : v).trim().slice(0, max);
+  }
+
+  const card = {
+    get() {
+      return read();
+    },
+    phone() {
+      return read().phone;
+    },
+    email() {
+      return read().email;
+    },
+    /** 안내표 이미지 아래 한 줄 — 비어 있는 값은 건너뛴다. */
+    footer(prefix) {
+      const c = read();
+      return [prefix, c.phone, c.email].filter(Boolean).join('  |  ');
+    },
+  };
+
+  function fillPanel() {
+    const c = read();
+    const p = document.getElementById('cardPhone');
+    const e = document.getElementById('cardEmail');
+    if (p && document.activeElement !== p) p.value = c.phone;
+    if (e && document.activeElement !== e) e.value = c.email;
+    const note = document.getElementById('cardNote');
+    if (note) {
+      note.textContent = c.phone || c.email
+        ? '이 PC 에만 저장돼 있어요. 안내표 이미지와 답문의 서명에 들어갑니다.'
+        : '한 번만 적어 두면 안내표 이미지 아래와 답문의 서명에 들어갑니다. (이 PC 에만 저장)';
+    }
+  }
+
+  function togglePanel(force) {
+    const modal = document.getElementById('cardPanel');
+    if (!modal) return;
+    const open = typeof force === 'boolean' ? force : !modal.classList.contains('open');
+    if (open) {
+      fillPanel();
+      modal.classList.add('open');
+      const first = document.getElementById('cardPhone');
+      if (first) setTimeout(() => first.focus(), 30);
+    } else {
+      modal.classList.remove('open');
+    }
+  }
+
+  function saveFromPanel() {
+    const phone = clean(document.getElementById('cardPhone') && document.getElementById('cardPhone').value, 40);
+    const email = clean(document.getElementById('cardEmail') && document.getElementById('cardEmail').value, 80);
+    const ok = write({ phone, email });
+    if (typeof showToast === 'function') showToast(ok ? '명함을 저장했어요' : '이 브라우저에는 저장할 수 없어요');
+    fillPanel();
+    // 안내 미리보기·답문의 서명이 바로 반영되도록 한 번 다시 그린다.
+    try {
+      if (typeof renderReply === 'function') renderReply();
+    } catch {}
+  }
+
+  window.LaraCard = card;
+  // 화면의 onclick="toggleCardPanel(true)" · onclick="saveCardPanel()" 이 부르는 이름
+  window.toggleCardPanel = togglePanel;
+  window.saveCardPanel = saveFromPanel;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('cardPanel');
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) togglePanel(false);
+      });
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('cardPanel');
+      if (modal && modal.classList.contains('open')) togglePanel(false);
+    }
+  });
+})();
+
+</script>
+<script>
+const DEFAULT_CARS = [
+  {
+    id: "porter-cargo-26",
+    title: "2026 포터2 카고 초장축 슈퍼캡 프리미엄 오토",
+    shortName: "포터2 카고 프리미엄",
+    option: "중량짐용 후륜현가장치 (60,000원)",
+    carPrice: 24990000,
+    discount: 0,
+    deliveryFee: 334000,
+    deliveryRegion: "안산·시흥",
+    regFee: 1282940,
+    mandatoryIns: 2800,
+    scheduleNote: "바로 출고 가능합니다. (별도 차량 할인 없음)",
+    corpPromo: true,
+    deliverySupport: 200000,
+    regSupport: 87000,
+    services: {
+      dashcam: true,
+      tinting: true,
+      ppf: true,
+      floor: true,
+      mat: false,
+      toolbox: false,
+      lpg: true,
+      hipass: false
+    }
+  },
+  {
+    id: "porter-wing-26",
+    title: "2026 포터2 윙바디 초장축 슈퍼캡 스마트 오토(전동식)",
+    shortName: "포터2 윙바디 전동식",
+    option: "내비게이션패키지 I (1,500,000원)",
+    carPrice: 33440000,
+    discount: 0,
+    deliveryFee: 508000,
+    deliveryRegion: "안산·옥천",
+    regFee: 1690540,
+    mandatoryIns: 2800,
+    scheduleNote: "외주업체에 차량이 있으나 작업 시간 소요로 2주 이상 걸릴 수 있으며, 연말이라 물량에 차질이 생길 수 있어 빠른 계약을 권장드립니다.",
+    corpPromo: true,
+    deliverySupport: 200000,
+    regSupport: 87000,
+    services: {
+      dashcam: true,
+      tinting: true,
+      ppf: true,
+      floor: false,
+      mat: true,
+      toolbox: true,
+      lpg: true,
+      hipass: false
+    }
+  }
+];
+
+const SERVICE_LABELS = [
+  ["dashcam", "FHD 2채널 블랙박스"],
+  ["tinting", "프리미엄 썬팅(반사필름)"],
+  ["ppf", "PPF(도어컵·도어엣지)"],
+  ["floor", "적재함 바닥보강(평작업)"],
+  ["mat", "1열 고무매트"],
+  ["toolbox", "작업용 공구함"],
+  ["lpg", "LPG 충전권"],
+  ["hipass", "하이패스 단말기"]
+];
+
+let mode = localStorage.getItem("est_mode") || "corp";
+let cars = (() => {
+  try {
+    const saved = localStorage.getItem("est_cars_v1");
+    return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_CARS));
+  } catch {
+    return JSON.parse(JSON.stringify(DEFAULT_CARS));
+  }
+})();
+let activeId = localStorage.getItem("est_active_id") || (cars[0] && cars[0].id);
+let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","chat"].includes(v)) return v; } catch {} return "chat"; })();
+
+function saveCars() {
+  localStorage.setItem("est_cars_v1", JSON.stringify(cars));
+}
+function getActive() {
+  return cars.find(c => c.id === activeId) || cars[0];
+}
+function fmt(n) {
+  return Number(n || 0).toLocaleString("ko-KR") + "원";
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function setMode(m) {
+  mode = m;
+  localStorage.setItem("est_mode", m);
+  renderAll();
+}
+function setView(v) {
+  currentView = v;
+  sessionStorage.setItem("est_view", v);
+  renderAll();
+  chatOnViewChange();
+}
+function selectCar(id) {
+  activeId = id;
+  localStorage.setItem("est_active_id", id);
+  renderAll();
+}
+
+function updateField(key, val) {
+  const car = getActive();
+  if (!car) return;
+  car[key] = val;
+  if (key === "title") car.shortName = val.replace("2026 ", "").slice(0, 18);
+  saveCars();
+  renderPreview();
+  renderCarStrip();
+}
+function updateNum(key, val) {
+  const car = getActive();
+  if (!car) return;
+  car[key] = Number(val || 0);
+  saveCars();
+  renderPreview();
+  renderCarStrip();
+}
+function toggleSupport(key) {
+  const car = getActive();
+  if (!car) return;
+  if (key === "corpPromo") car.corpPromo = !car.corpPromo;
+  if (key === "deliverySupport") car.deliverySupport = car.deliverySupport ? 0 : 200000;
+  if (key === "regSupport") car.regSupport = car.regSupport ? 0 : 87000;
+  saveCars();
+  renderAll();
+}
+function toggleService(key) {
+  const car = getActive();
+  if (!car) return;
+  car.services[key] = !car.services[key];
+  saveCars();
+  renderAll();
+}
+
+function deleteActiveCar() {
+  if (cars.length <= 1) {
+    showToast("최소 1개 차종은 남아 있어야 해요.");
+    return;
+  }
+  cars = cars.filter(c => c.id !== activeId);
+  activeId = cars[0].id;
+  saveCars();
+  localStorage.setItem("est_active_id", activeId);
+  renderAll();
+  showToast("차종을 삭제했어요.");
+}
+
+function openAddModal() {
+  document.getElementById("addModal").classList.add("open");
+}
+function closeAddModal() {
+  document.getElementById("addModal").classList.remove("open");
+}
+function saveNewCar() {
+  const title = document.getElementById("nTitle").value.trim() || "새 견적 차종";
+  const carPrice = Number(document.getElementById("nPrice").value || 0);
+  const deliveryFee = Number(document.getElementById("nDelivery").value || 0);
+  const regFee = Number(document.getElementById("nRegFee").value || 0);
+  const newCar = {
+    id: "car-" + Date.now(),
+    title,
+    shortName: title.replace("2026 ", "").slice(0, 18),
+    option: document.getElementById("nOption").value.trim() || "기본 사양",
+    carPrice,
+    discount: 0,
+    deliveryFee,
+    deliveryRegion: document.getElementById("nRegion").value.trim() || "경기도",
+    regFee,
+    mandatoryIns: 2800,
+    scheduleNote: document.getElementById("nSchedule").value.trim() || "계약 후 출고 일정 확인",
+    corpPromo: mode === "corp",
+    deliverySupport: mode === "corp" ? 200000 : 0,
+    regSupport: 87000,
+    services: { dashcam: true, tinting: true, ppf: true, floor: false, mat: true, toolbox: false, lpg: false, hipass: false }
+  };
+  cars.push(newCar);
+  activeId = newCar.id;
+  saveCars();
+  localStorage.setItem("est_active_id", activeId);
+  closeAddModal();
+  renderAll();
+  showToast("새 차종이 추가됐어요.");
+}
+
+function renderCarStrip() {
+  const strip = document.getElementById("carStrip");
+  document.getElementById("carCountBadge").textContent = cars.length + "개 차종";
+  strip.innerHTML = cars.map(c => {
+    const total = c.carPrice - c.discount + c.deliveryFee + c.mandatoryIns + c.regFee;
+    return `<button class="car-tab ${c.id === activeId ? 'active' : ''}" onclick="selectCar('${c.id}')">
+      <div class="c-name">${c.shortName}</div>
+      <div class="c-price mono">${fmt(total)}</div>
+    </button>`;
+  }).join("") + `<button class="btn-add-car" onclick="openAddModal()">+ 차종 추가</button>`;
+}
+
+function renderForm() {
+  const c = getActive();
+  if (!c) return;
+  document.getElementById("fTitle").value = c.title;
+  document.getElementById("fOption").value = c.option;
+  document.getElementById("fPrice").value = c.carPrice;
+  document.getElementById("fDiscount").value = c.discount;
+  document.getElementById("fDelivery").value = c.deliveryFee;
+  document.getElementById("fRegion").value = c.deliveryRegion;
+  document.getElementById("fRegFee").value = c.regFee;
+  document.getElementById("fIns").value = c.mandatoryIns;
+  document.getElementById("fSchedule").value = c.scheduleNote;
+
+  const sup = [];
+  if (mode === "corp") {
+    sup.push(`<button class="chip ${c.corpPromo ? 'on red' : ''}" onclick="toggleSupport('corpPromo')">현장관리법인 20만 할인</button>`);
+  }
+  sup.push(`<button class="chip ${c.deliverySupport ? 'on red' : ''}" onclick="toggleSupport('deliverySupport')">탁송비 20만 지원</button>`);
+  sup.push(`<button class="chip ${c.regSupport ? 'on red' : ''}" onclick="toggleSupport('regSupport')">등록대행 8.7만 전액지원</button>`);
+  document.getElementById("supportChips").innerHTML = sup.join("");
+
+  document.getElementById("serviceChips").innerHTML = SERVICE_LABELS.map(([k, label]) =>
+    `<button class="chip ${c.services[k] ? 'on' : ''}" onclick="toggleService('${k}')">${c.services[k] ? '✓ ' : ''}${label}</button>`
+  ).join("");
+}
+
+function buildSingleMessage(c) {
+  const saleTotal = c.carPrice - c.discount + c.deliveryFee;
+  const fullTotal = saleTotal + c.mandatoryIns + c.regFee;
+  const activeServices = SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l);
+
+  let lines = [
+    `안녕하세요, 현대자동차 어등대리점 김성빈입니다.`,
+    `요청하신 ${c.title} 견적 핵심 내용 정리해 드립니다.`,
+    ``,
+    `■ 차량 및 금액`,
+    `- 옵션: ${c.option}`,
+    `- 순수차량가: ${fmt(c.carPrice)}` + (c.discount > 0 ? ` (할인 ${fmt(c.discount)})` : ` (차량 할인 없음)`),
+    `- 탁송료(${c.deliveryRegion}): ${fmt(c.deliveryFee)}`,
+    `- 등록비용 포함 총 납입금액: ${fmt(fullTotal)} (예상 등록비 ${fmt(c.regFee)} 포함)`,
+    ``,
+    `■ 출고 일정`,
+    `- ${c.scheduleNote}`,
+    ``,
+    `■ 지원 및 서비스 사항`
+  ];
+  if (mode === "corp" && c.corpPromo) lines.push(`- 현장관리법인 20만 원 추가 할인 (기존 현대차 구매 이력 법인)`);
+  if (c.regSupport) lines.push(`- 번호판·등록대행 수수료 ${fmt(c.regSupport)} 전액 지원`);
+  if (c.deliverySupport) lines.push(`- 탁송료 출고 완료 후 ${fmt(c.deliverySupport)} 별도 지원`);
+  if (activeServices.length) lines.push(`- 용품/서비스: ${activeServices.join(", ")}`);
+  lines.push(``, `보시고 궁금하신 점 있으시면 편하게 말씀 부탁드립니다!`);
+  return lines.join("\n");
+}
+
+function buildCompareMessage() {
+  const targetLabel = mode === "corp" ? "법인" : "고객";
+  let lines = [
+    `안녕하세요, 현대자동차 어등대리점 김성빈입니다.`,
+    `요청하신 ${cars.length}가지 차종 견적서와 상세 안내표 전달드립니다. 상세 이미지 확인 전 핵심만 먼저 요약해 드립니다.`,
+    ``
+  ];
+  cars.forEach((c, idx) => {
+    const total = c.carPrice - c.discount + c.deliveryFee + c.mandatoryIns + c.regFee;
+    const svcs = SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l);
+    lines.push(`■ ${idx + 1}. ${c.title}`);
+    lines.push(`- 옵션: ${c.option}`);
+    lines.push(`- 차량가 ${fmt(c.carPrice)} / 등록비 포함 총 ${fmt(total)} (${c.deliveryRegion} 탁송 기준)`);
+    lines.push(`- 일정: ${c.scheduleNote}`);
+    if (svcs.length) lines.push(`- 서비스: ${svcs.join(", ")}`);
+    lines.push(``);
+  });
+  lines.push(`보시고 궁금하신 점이나 진행 원하시는 차종 있으시면 편하게 말씀 부탁드립니다!`);
+  return lines.join("\n");
+}
+
+function renderPreview() {
+  const c = getActive();
+  if (!c) return;
+  const saleTotal = c.carPrice - c.discount + c.deliveryFee;
+  const fullTotal = saleTotal + c.mandatoryIns + c.regFee;
+
+  document.getElementById("prevTitle").textContent = `${c.title} 안내`;
+  document.getElementById("prevSub").textContent = `옵션: ${c.option}  |  총 납입(등록비 포함): ${fmt(fullTotal)}`;
+
+  const rows = [
+    ["차량 가격", fmt(c.carPrice), c.discount > 0 ? `${fmt(c.discount)} 할인` : "할인 없음", c.discount > 0 ? "badge-red" : ""],
+  ];
+  if (mode === "corp" && c.corpPromo) {
+    rows.push(["현장관리법인 할인", "200,000원", "조건 충족 시 추가 할인", "badge-red"]);
+  }
+  rows.push(["탁송료 (" + c.deliveryRegion + ")", fmt(c.deliveryFee), c.deliverySupport ? `출고 후 ${fmt(c.deliverySupport)} 지원` : "별도", c.deliverySupport ? "badge-red" : ""]);
+  rows.push(["예상 등록비", fmt(c.regFee), c.regSupport ? `대행료 ${fmt(c.regSupport)} 전액 지원` : "예상 기준", c.regSupport ? "badge-red" : ""]);
+  rows.push(["임시번호판 의무보험", fmt(c.mandatoryIns), "별도", ""]);
+
+  SERVICE_LABELS.forEach(([k, label]) => {
+    if (c.services[k]) rows.push([label, "장착 / 제공", "지원", "badge-blue"]);
+  });
+
+  document.getElementById("prevTable").innerHTML = `<thead><tr><th>구분</th><th style="text-align:right">금액/내용</th><th style="text-align:right">지원</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="${r[3]}">${r[2]}</td></tr>`).join("") + `</tbody>`;
+
+  document.getElementById("prevNote").textContent = `📌 ${c.scheduleNote}`;
+  document.getElementById("singleMsgPreview").textContent = buildSingleMessage(c);
+}
+
+function renderCompare() {
+  const tbl = document.getElementById("compareTable");
+  const head = `<tr><th>항목</th>` + cars.map(c => `<th>${c.shortName}</th>`).join("") + `</tr>`;
+  const row = (label, fn) => `<tr><td style="font-weight:700;color:var(--muted)">${label}</td>` + cars.map(c => `<td>${fn(c)}</td>`).join("") + `</tr>`;
+  tbl.innerHTML = `<thead>${head}</thead><tbody>` +
+    row("옵션", c => c.option) +
+    row("차량가", c => `<span class="mono">${fmt(c.carPrice)}</span>`) +
+    row("탁송료", c => `<span class="mono">${fmt(c.deliveryFee)}</span><br><small style="color:var(--muted)">${c.deliveryRegion}</small>`) +
+    row("예상 등록비", c => `<span class="mono">${fmt(c.regFee)}</span>`) +
+    row("총 납입금액", c => `<strong class="mono" style="color:var(--blue)">${fmt(c.carPrice - c.discount + c.deliveryFee + c.mandatoryIns + c.regFee)}</strong>`) +
+    row("출고 일정", c => c.scheduleNote) +
+    row("지원 품목", c => SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l).join(", ")) +
+    `</tbody>`;
+
+  document.getElementById("compareMsgPreview").textContent = buildCompareMessage();
+}
+
+/* ---------- 답문의 : 상담 후 고객 답변 멘트 ---------- */
+const REPLY_PATH_OPTS = [
+  {
+    key: "visit", emoji: "🏢", label: "내방·방문 상담",
+    standard: "오늘 바쁘신 와중에도 어등대리점까지 직접 방문해 주셔서 진심으로 감사드립니다.",
+    soft: "오늘 바쁘신데 어등대리점까지 직접 와 주셔서 정말 감사했어요."
+  },
+  {
+    key: "call", emoji: "📞", label: "전화 상담",
+    standard: "방금 전화로 소중한 시간 내어 문의해 주셔서 진심으로 감사드립니다.",
+    soft: "방금 전화로 시간 내어 문의해 주셔서 정말 감사했어요."
+  },
+  {
+    key: "online", emoji: "💬", label: "온라인·톡 상담",
+    standard: "문의 남겨주셔서 진심으로 감사드립니다.",
+    soft: "문의 남겨주셔서 정말 감사해요."
+  }
+];
+const REPLY_DETAIL_OPTS = [
+  {
+    key: "quote", label: "견적서 전달",
+    standard: "말씀하신 조건으로 정리한 견적서 함께 보내드립니다.",
+    soft: "말씀하신 조건으로 정리한 견적서 같이 보내드려요."
+  },
+  {
+    key: "testdrive", label: "시승·일정 조율",
+    standard: "원하시는 날짜에 편하게 시승 및 일정 맞춰보실 수 있도록 준비해 두겠습니다.",
+    soft: "원하시는 날짜에 편하게 시승하고 일정 맞춰보실 수 있게 준비해 둘게요."
+  },
+  {
+    key: "finance", label: "할부·금융 비교",
+    standard: "부담 덜으실 수 있는 할부·금융 조건도 꼼꼼히 비교해서 안내드리겠습니다.",
+    soft: "부담 덜으시게 할부·금융 조건도 꼼꼼히 비교해서 알려드릴게요."
+  },
+  {
+    key: "stock", label: "재고·출고 확인",
+    standard: "가장 빠르게 받아보실 수 있는 재고 및 출고 일정 확인되는 대로 바로 연락드리겠습니다.",
+    soft: "가장 빨리 받아보실 수 있는 재고랑 출고 일정 확인되는 대로 바로 연락드릴게요."
+  }
+];
+const REPLY_TONE_OPTS = [
+  { key: "standard", label: "정중·표준" },
+  { key: "soft", label: "부드럽고 친근하게" }
+];
+
+let replyState = { name: "", phone: "", memo: "", path: "", details: [], tone: "standard" };
+
+function replyStorageGet(key, fallback) {
+  try {
+    const v = localStorage.getItem("est_reply_" + key);
+    return v === null ? fallback : v;
+  } catch { return fallback; }
+}
+function replyStorageSet(key, value) {
+  try {
+    localStorage.setItem("est_reply_" + key, typeof value === "string" ? value : JSON.stringify(value));
+  } catch {}
+}
+function replyStorageClear() {
+  try {
+    ["name", "phone", "memo", "path", "details", "tone"].forEach(k => localStorage.removeItem("est_reply_" + k));
+  } catch {}
+}
+function loadReplyState() {
+  replyState.name = replyStorageGet("name", "");
+  replyState.phone = replyStorageGet("phone", "");
+  replyState.memo = replyStorageGet("memo", "");
+  replyState.path = replyStorageGet("path", "");
+  replyState.tone = replyStorageGet("tone", "standard");
+  let details = [];
+  try { details = JSON.parse(replyStorageGet("details", "[]")); } catch { details = []; }
+  replyState.details = Array.isArray(details) ? details.filter(k => REPLY_DETAIL_OPTS.some(o => o.key === k)) : [];
+  if (!REPLY_TONE_OPTS.some(o => o.key === replyState.tone)) replyState.tone = "standard";
+  if (replyState.path && !REPLY_PATH_OPTS.some(o => o.key === replyState.path)) replyState.path = "";
+}
+function syncReplyInputs() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el && el.value !== v) el.value = v; };
+  set("rName", replyState.name);
+  set("rPhone", replyState.phone);
+  set("rMemo", replyState.memo);
+}
+function updateReply(key, value) {
+  replyState[key] = value;
+  replyStorageSet(key, value);
+  renderReplyPreview();
+}
+function setReplyPath(key) {
+  replyState.path = replyState.path === key ? "" : key;
+  replyStorageSet("path", replyState.path);
+  renderReplyChips();
+  renderReplyPreview();
+}
+function toggleReplyDetail(key) {
+  const i = replyState.details.indexOf(key);
+  if (i >= 0) replyState.details.splice(i, 1); else replyState.details.push(key);
+  replyStorageSet("details", replyState.details);
+  renderReplyChips();
+  renderReplyPreview();
+}
+function setReplyTone(key) {
+  replyState.tone = key;
+  replyStorageSet("tone", key);
+  renderReplyChips();
+  renderReplyPreview();
+}
+function clearReply() {
+  replyState = { name: "", phone: "", memo: "", path: "", details: [], tone: "standard" };
+  replyStorageClear();
+  renderReply();
+  showToast("입력칸을 비웠어요.");
+}
+function replyName() {
+  const n = (replyState.name || "").trim();
+  return n ? n + " 님" : "고객님";
+}
+function buildReplyMessage() {
+  const soft = replyState.tone === "soft";
+  const name = replyName();
+  const memo = (replyState.memo || "").trim();
+  const pathOpt = REPLY_PATH_OPTS.find(o => o.key === replyState.path);
+  const details = REPLY_DETAIL_OPTS.filter(o => replyState.details.indexOf(o.key) >= 0);
+
+  const lines = [];
+  lines.push(soft ? `안녕하세요, ${name} :)` : `안녕하세요, ${name}.`);
+  lines.push(`현대자동차 어등대리점 김성빈입니다.`);
+  lines.push(``);
+  lines.push(pathOpt ? pathOpt[soft ? "soft" : "standard"] : (soft ? "문의 남겨주셔서 정말 감사해요." : "문의 주셔서 진심으로 감사드립니다."));
+  lines.push(``);
+  if (memo) {
+    lines.push(soft
+      ? `말씀 주신 "${memo}" 건은 제가 직접 챙겨서 다시 알려드릴게요.`
+      : `말씀 주신 "${memo}" 관련 내용은 제가 직접 확인해서 다시 안내드리겠습니다.`);
+    lines.push(``);
+  }
+  if (details.length) {
+    details.forEach(o => lines.push(o[soft ? "soft" : "standard"]));
+  } else if (!memo) {
+    lines.push(soft ? "궁금하신 부분은 제가 하나하나 확인해서 알려드릴게요." : "문의 주신 내용은 제가 직접 확인해서 다시 안내드리겠습니다.");
+  }
+  lines.push(``);
+  lines.push(soft ? "궁금한 점 있으시면 언제든 편하게 연락 주세요!" : "궁금하신 점이나 더 알고 싶으신 부분 있으시면 언제든 편하게 연락 주시기 바랍니다.");
+  lines.push(``);
+  lines.push(`현대자동차 어등대리점 김성빈 올림`);
+  { const ph = window.LaraCard ? LaraCard.phone() : ''; if (ph) lines.push(ph); }
+  return lines.join("\n");
+}
+function replySmsHref() {
+  const digits = (replyState.phone || "").replace(/[^0-9+]/g, "");
+  if (!digits) return "";
+  return `sms:${digits}?body=${encodeURIComponent(buildReplyMessage())}`;
+}
+function openSms(e) {
+  if (!replySmsHref()) {
+    if (e) e.preventDefault();
+    showToast("고객 연락처를 먼저 입력해 주세요.");
+    return false;
+  }
+  return true;
+}
+function renderReplyChips() {
+  const pathEl = document.getElementById("rPathChips");
+  if (pathEl) {
+    pathEl.innerHTML = REPLY_PATH_OPTS.map(o =>
+      `<button class="chip ${replyState.path === o.key ? 'on' : ''}" onclick="setReplyPath('${o.key}')">${o.emoji} ${o.label}</button>`
+    ).join("");
+  }
+  const detailEl = document.getElementById("rDetailChips");
+  if (detailEl) {
+    detailEl.innerHTML = REPLY_DETAIL_OPTS.map(o => {
+      const on = replyState.details.indexOf(o.key) >= 0;
+      return `<button class="chip ${on ? 'on' : ''}" onclick="toggleReplyDetail('${o.key}')">${on ? '✓ ' : ''}${o.label}</button>`;
+    }).join("");
+  }
+  const toneEl = document.getElementById("rToneChips");
+  if (toneEl) {
+    toneEl.innerHTML = REPLY_TONE_OPTS.map(o =>
+      `<button class="chip ${replyState.tone === o.key ? 'on' : ''}" onclick="setReplyTone('${o.key}')">${o.label}</button>`
+    ).join("");
+  }
+}
+function renderReplyPreview() {
+  const msg = buildReplyMessage();
+  const box = document.getElementById("replyMsgPreview");
+  if (box) box.textContent = msg;
+  const sub = document.getElementById("rPreviewSub");
+  if (sub) {
+    const pathLabel = (REPLY_PATH_OPTS.find(o => o.key === replyState.path) || {}).label || "경로 미선택";
+    const toneLabel = (REPLY_TONE_OPTS.find(o => o.key === replyState.tone) || {}).label || "정중·표준";
+    sub.textContent = `${replyName()} · ${pathLabel} · ${toneLabel} · ${msg.length}자 (공백 포함)`;
+  }
+  const btn = document.getElementById("smsBtn");
+  if (btn) {
+    const href = replySmsHref();
+    btn.setAttribute("href", href || "#");
+    btn.style.opacity = href ? "1" : "0.55";
+  }
+}
+function renderReply() {
+  syncReplyInputs();
+  renderReplyChips();
+  renderReplyPreview();
+}
+
+function renderAll() {
+  document.getElementById("modeCorp").classList.toggle("active", mode === "corp");
+  document.getElementById("modePersonal").classList.toggle("active", mode === "personal");
+  document.getElementById("tabSingle").classList.toggle("active", currentView === "single");
+  document.getElementById("tabCompare").classList.toggle("active", currentView === "compare");
+  document.getElementById("tabReply").classList.toggle("active", currentView === "reply");
+  document.getElementById("tabChat").classList.toggle("active", currentView === "chat");
+  document.getElementById("singleView").classList.toggle("hidden", currentView !== "single");
+  document.getElementById("compareView").classList.toggle("hidden", currentView !== "compare");
+  document.getElementById("replyView").classList.toggle("hidden", currentView !== "reply");
+  document.getElementById("chatView").classList.toggle("hidden", currentView !== "chat");
+  document.getElementById("carCard").classList.toggle("hidden", currentView === "reply" || currentView === "chat");
+
+  renderCarStrip();
+  renderForm();
+  renderPreview();
+  renderCompare();
+  renderReply();
+}
+
+function selectMsg(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  try {
+    document.execCommand("copy");
+    showToast("전체 선택 및 복사했어요!");
+  } catch {
+    showToast("전체 선택됐어요! 복사 버튼을 눌러 주세요.");
+  }
+}
+
+function downloadInfographic() {
+  const c = getActive();
+  const canvas = document.getElementById("exportCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = 1400;
+  // Build table rows
+  const rows = [
+    ["차량 가격", fmt(c.carPrice), c.discount > 0 ? fmt(c.discount) + " 할인" : "할인 없음", "#1A1D24"],
+  ];
+  if (mode === "corp" && c.corpPromo) rows.push(["현장관리법인 할인", "200,000원", "조건 충족 시 추가", "#C93B3B"]);
+  rows.push(["탁송료 (" + c.deliveryRegion + ")", fmt(c.deliveryFee), c.deliverySupport ? "출고 후 " + fmt(c.deliverySupport) + " 지원" : "별도", c.deliverySupport ? "#C93B3B" : "#1A1D24"]);
+  if (c.regSupport) rows.push(["번호판+등록대행", fmt(c.regSupport), "전액 지원", "#C93B3B"]);
+  rows.push(["예상 등록비", fmt(c.regFee), "등록지 기준", "#1A1D24"]);
+  rows.push(["임시번호판 의무보험", fmt(c.mandatoryIns), "별도", "#1A1D24"]);
+  SERVICE_LABELS.forEach(([k, label]) => {
+    if (c.services[k]) rows.push([label, "장착 / 제공", "지원", "#1D5FB8"]);
+  });
+
+  const H = 480 + rows.length * 64;
+  canvas.height = H;
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "#1A1D24";
+  ctx.font = "bold 42px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText(c.title + " 안내", 56, 82);
+
+  ctx.fillStyle = "#F3F6FA";
+  ctx.fillRect(56, 108, W - 112, 46);
+  ctx.fillStyle = "#183354";
+  ctx.font = "22px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  const total = c.carPrice - c.discount + c.deliveryFee + c.mandatoryIns + c.regFee;
+  ctx.fillText(`옵션: ${c.option}  |  차량가 ${fmt(c.carPrice)}  |  등록비 포함 ${fmt(total)}`, 74, 139);
+
+  // Table header
+  let y = 185;
+  ctx.fillStyle = "#183354";
+  ctx.fillRect(56, y, W - 112, 56);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 24px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText("한눈에 보는 비용 및 지원사항", 80, y + 37);
+  y += 56;
+
+  ctx.fillStyle = "#E8EEF5";
+  ctx.fillRect(56, y, W - 112, 46);
+  ctx.fillStyle = "#1A1D24";
+  ctx.font = "bold 20px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText("구분", 80, y + 30);
+  ctx.fillText("금액 / 내용", 560, y + 30);
+  ctx.fillText("지원", 1020, y + 30);
+  y += 46;
+
+  rows.forEach((r, i) => {
+    ctx.fillStyle = i % 2 === 0 ? "#FFFFFF" : "#FAFBFD";
+    ctx.fillRect(56, y, W - 112, 62);
+    ctx.strokeStyle = "#DCE4EE";
+    ctx.strokeRect(56, y, W - 112, 62);
+    ctx.fillStyle = "#1A1D24";
+    ctx.font = "20px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+    ctx.fillText(r[0], 80, y + 38);
+    ctx.fillText(r[1], 560, y + 38);
+    ctx.fillStyle = r[3];
+    ctx.font = "bold 20px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+    ctx.fillText(r[2], 1020, y + 38);
+    y += 62;
+  });
+
+  // Note box
+  y += 24;
+  ctx.fillStyle = "#F1F6FC";
+  ctx.fillRect(56, y, W - 112, 74);
+  ctx.strokeStyle = "#8AB4E8";
+  ctx.strokeRect(56, y, W - 112, 74);
+  ctx.fillStyle = "#183354";
+  ctx.font = "19px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText("※ " + c.scheduleNote.slice(0, 68), 76, y + 44);
+  y += 104;
+
+  // Footer
+  ctx.fillStyle = "#183354";
+  ctx.font = "bold 18px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText(window.LaraCard ? LaraCard.footer("현대자동차 어등대리점  |  김성빈 카마스터") : "현대자동차 어등대리점  |  김성빈 카마스터", 56, y + 10);
+
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = `${c.shortName.replace(/\s+/g, "_")}_안내표.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast("안내표 이미지를 저장했어요!");
+}
+
+loadReplyState();
+renderAll();
+
+</script>
+<script>
+/* =====================================================================
+   💬 라라 대화 — 로컬 서버가 중계하는 피클 실시간 대화
+   화면은 로컬(127.0.0.1)과만 이야기하고, 토큰은 브라우저로 오지 않는다.
+   ===================================================================== */
+
+const lara = {
+  phase: 'connecting',
+  connected: false,
+  info: null,
+  messages: [],
+  cardStates: new Map(),
+  typing: '',
+  sending: false,
+  historyLoaded: false,
+  es: null,
+  readTimer: null,
+  panelOpen: false,
+  lastHtml: null, // 지난번에 그린 대화 HTML — 같으면 DOM 을 다시 그리지 않는다
+};
+
+/* 보내기 전에 대기하는 첨부(사진·파일) */
+const attach = {
+  items: [],
+  seq: 0,
+  limit: 10,
+  maxBytes: 20 * 1024 * 1024,
+};
+
+const ATT_EXT = /\.(jpe?g|png|heic|gif|webp|pdf|txt|md|csv|docx?|xlsx?|pptx?|zip|js|mjs|ts|py|json|jsonl|html|css|bat|sh|log)$/i;
+const ATT_IMAGE = /\.(jpe?g|png|gif|webp)$/i;
+
+const CARD_LABELS = {
+  choice: '선택',
+  approval: '승인 요청',
+  otp: '인증번호',
+  login: '로그인',
+  browser: '브라우저',
+  payment_card: '카드 등록',
+  connection: '연결',
+  connections: '연결',
+  suggestions: '제안',
+  card: '확인',
+};
+
+const APPROVAL_LABELS = { approve: '승인', approve_always: '항상 승인', decline: '거절' };
+
+function laraEsc(v) {
+  return window.LaraMD ? window.LaraMD.esc(v) : String(v == null ? '' : v);
+}
+
+function laraResolveUrl(u) {
+  const s = String(u || '').trim();
+  if (/^attachments\//.test(s)) return '/api/local/attachment?path=' + encodeURIComponent(s);
+  return '';
+}
+
+function laraMarkdown(text) {
+  if (!window.LaraMD) return laraEsc(text).replace(/\n/g, '<br>');
+  return window.LaraMD.render(text, { resolveUrl: laraResolveUrl });
+}
+
+async function laraApi(path, opts) {
+  const init = { method: (opts && opts.method) || 'GET', cache: 'no-store', headers: { 'x-laratalk': '1' } };
+  if (opts && opts.body !== undefined) {
+    init.headers['content-type'] = 'application/json';
+    init.body = JSON.stringify(opts.body);
+  }
+  try {
+    const res = await fetch(path, init);
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {}
+    return { ok: res.ok, status: res.status, data: data };
+  } catch (e) {
+    return { ok: false, status: 0, data: null, error: '로컬 서버에 연결하지 못했어요' };
+  }
+}
+
+/* ── 메시지 정리 ───────────────────────────────────────────────────── */
+
+function laraKey(m) {
+  if (m.role === 'assistant') return 'a:' + m.id + ':' + m.seq;
+  if (m.role === 'card') return 'c:' + m.id;
+  if (m.role === 'subagent') return 's:' + m.id + ':' + m.seq;
+  return 'u:' + m.id;
+}
+
+function laraNorm(it) {
+  if (!it || typeof it !== 'object') return null;
+  const role = it.role === 'user' ? 'user' : it.role === 'agent_request' ? 'card' : it.role === 'subagent' ? 'subagent' : 'assistant';
+  const id = String(it.id || (role + '-' + (it.seq || Math.random())));
+  return {
+    id: id,
+    role: role,
+    seq: Number(it.seq) || 0,
+    at: Number(it.at) || 0,
+    text: it.text == null ? '' : String(it.text),
+    request: it.request || null,
+    state: it.state || '',
+    title: it.title || '',
+    path: it.path || '',
+    attachments: Array.isArray(it.attachments) ? it.attachments : [],
+    files: Array.isArray(it.files) ? it.files : [],
+  };
+}
+
+function laraMerge(items, replace) {
+  if (replace) lara.messages = [];
+  let added = 0;
+  for (const raw of items || []) {
+    const m = laraNorm(raw);
+    if (!m) continue;
+    const k = laraKey(m);
+    const i = lara.messages.findIndex((x) => laraKey(x) === k);
+    if (i >= 0) lara.messages[i] = Object.assign({}, lara.messages[i], m);
+    else {
+      lara.messages.push(m);
+      added++;
+    }
+  }
+  lara.messages.sort((a, b) => (a.seq || 0) - (b.seq || 0) || (a.at || 0) - (b.at || 0));
+  return added;
+}
+
+function laraSplitBubbles(text) {
+  const s = String(text || '');
+  const out = [];
+  const re = /<bubble>([\s\S]*?)<\/bubble>/g;
+  let m;
+  while ((m = re.exec(s))) out.push(String(m[1]).trim());
+  if (out.length) {
+    const kept = out.filter((x) => x);
+    if (kept.length) return kept;
+  }
+  const plain = s.replace(/<\/?bubble>/g, '').trim();
+  return plain ? [plain] : [];
+}
+
+/* ── 시간 ──────────────────────────────────────────────────────────── */
+
+function laraTime(at) {
+  if (!at) return '';
+  const d = new Date(Number(at) * 1000);
+  if (isNaN(d.getTime())) return '';
+  const h = d.getHours();
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return (h < 12 ? '오전 ' : '오후 ') + h12 + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function laraDay(at) {
+  if (!at) return '';
+  const d = new Date(Number(at) * 1000);
+  if (isNaN(d.getTime())) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return '오늘';
+  const y = new Date(now.getTime() - 86400000);
+  if (d.toDateString() === y.toDateString()) return '어제';
+  const md = d.getMonth() + 1 + '월 ' + d.getDate() + '일';
+  return d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '년 ' + md : md;
+}
+
+/* ── 그리기 ────────────────────────────────────────────────────────── */
+
+function laraAvatarLetter() {
+  const name = (lara.info && lara.info.character && lara.info.character.name) || '라라';
+  return name.slice(0, 1);
+}
+
+function laraImageTag(m) {
+  const path = String(m.path || '');
+  const attachments = Array.isArray(m.attachments) ? m.attachments : [];
+  const files = Array.isArray(m.files) ? m.files : [];
+  const local = Array.isArray(m.localFiles) ? m.localFiles : [];
+  let out = '';
+  const shown = new Set();
+  // 방금 붙여 보낸 파일은 이 PC 파일을 바로 띄운다(서버에서 다시 받아오지 않게).
+  for (const lf of local) {
+    if (!lf) continue;
+    if (lf.ref) shown.add(String(lf.ref));
+    if (lf.kind === 'image' && lf.url) {
+      out += `<img class="md-img" src="${laraEsc(lf.url)}" alt="${laraEsc(lf.name || '첨부 그림')}" loading="lazy">`;
+    } else {
+      out += `<span class="file-chip">📎 ${laraEsc(lf.name || '파일')}</span>`;
+    }
+  }
+  const imgs = [];
+  const docs = [];
+  for (const p of [...attachments, ...files]) {
+    if (!p || shown.has(String(p))) continue;
+    if (/\.(png|jpe?g|gif|webp|bmp)$/i.test(String(p))) imgs.push(p);
+    else docs.push(p);
+  }
+  for (const p of imgs) {
+    out += `<img class="md-img" src="/api/local/attachment?path=${encodeURIComponent(p)}" alt="첨부 그림" loading="lazy">`;
+  }
+  for (const p of docs) {
+    const name = String(p).split('/').pop() || '파일';
+    out += `<a class="file-chip" href="/api/local/attachment?path=${encodeURIComponent(p)}" target="_blank" rel="noopener">📎 ${laraEsc(name)}</a>`;
+  }
+  if (path) {
+    if (/\.(png|jpe?g|gif|webp)$/i.test(path)) {
+      out += `<img class="md-img" src="/api/local/attachment?path=${encodeURIComponent(path)}" alt="그림" loading="lazy">`;
+    } else {
+      out += `<a class="file-chip" href="/api/local/attachment?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">📎 ${laraEsc(path.split('/').pop() || '파일')}</a>`;
+    }
+  }
+  return out;
+}
+
+function laraCardBody(m, kind, pending) {
+  const r = m.request || {};
+  const st = lara.cardStates.get(m.id) || {};
+  const rid = laraEsc(m.id);
+  let html = '';
+
+  if (kind === 'otp') {
+    if (pending) {
+      html +=
+        `<div class="pcard-input"><input class="otp-input" data-request="${rid}" inputmode="numeric" autocomplete="one-time-code" placeholder="인증번호">` +
+        `<button class="btn-primary" data-otp="${rid}" type="button">보내기</button></div>`;
+    }
+    return html;
+  }
+
+  if (kind === 'browser') {
+    if (r.question) html += `<div class="pcard-q">${laraEsc(r.question)}</div>`;
+    html += `<div class="pcard-state">피클 앱의 브라우저에서 이어서 진행해 주세요. (PC 창에서는 열리지 않아요)</div>`;
+    return html;
+  }
+
+  let options = [];
+  if (kind === 'approval') {
+    const raw = Array.isArray(r.approval_options) && r.approval_options.length ? r.approval_options : r.options || [];
+    options = raw.map((o) =>
+      typeof o === 'string' ? { id: o, label: APPROVAL_LABELS[o] || o } : { id: o.id, label: o.label || o.id },
+    );
+  } else if (kind === 'login') {
+    const methods = Array.isArray(r.methods) ? r.methods : [];
+    const names = Array.isArray(r.method_names) ? r.method_names : [];
+    options = methods.map((mth, i) => ({ id: mth, label: names[i] || mth }));
+  } else if (Array.isArray(r.options)) {
+    options = r.options
+      .filter((o) => o && typeof o === 'object')
+      .map((o) => ({ id: o.id, label: (o.emoji ? o.emoji + ' ' : '') + (o.label || o.id) }));
+  }
+
+  if (options.length) {
+    html += '<div class="pcard-opts">';
+    options.forEach((o, i) => {
+      const rec = Number(r.recommended) === i ? ' rec' : '';
+      const chosen = st.option_id && String(st.option_id) === String(o.id) ? ' ✔' : '';
+      html += `<button class="pcard-opt${rec}" data-answer="${rid}|${laraEsc(o.id)}" type="button"${pending ? '' : ' disabled'}>${laraEsc(o.label)}${chosen}</button>`;
+    });
+    html += '</div>';
+  }
+  return html;
+}
+
+function laraRenderCard(m) {
+  const r = m.request || {};
+  const kind = String(r.kind || 'card');
+  const st = lara.cardStates.get(m.id) || {};
+  const state = st.state || m.state || 'pending';
+  const pending = !state || state === 'pending' || state === 'sending';
+  const label = CARD_LABELS[kind] || '확인';
+  const q = r.question || r.title || r.subject || '';
+  let html = '<div class="msg her"><div class="who">' + laraEsc(laraAvatarLetter()) + '</div><div class="col"><div class="pcard">';
+  html += `<div class="pcard-top">라라 · ${laraEsc(label)}</div>`;
+  if (q) html += `<div class="pcard-q">${laraEsc(q)}</div>`;
+  if (r.service || r.site) html += `<div class="pcard-state">${laraEsc(r.service || '')}${r.site ? ' · ' + laraEsc(r.site) : ''}</div>`;
+  if (r.screenshot) html += `<img class="pcard-shot" src="/api/local/attachment?path=${encodeURIComponent(r.screenshot)}" alt="화면" loading="lazy">`;
+  html += laraCardBody(m, kind, pending);
+  let stateText = '';
+  if (state === 'answered') stateText = st.label ? '답변함 · ' + st.label : '답변을 보냈어요';
+  else if (state === 'dismissed') stateText = '넘겼어요';
+  else if (state === 'sending') stateText = '보내는 중…';
+  else if (kind === 'browser' || kind === 'otp') stateText = '';
+  else if (!pending) stateText = '처리됨';
+  if (stateText) html += `<div class="pcard-state">${laraEsc(stateText)}</div>`;
+  html += '</div><div class="msg-meta"><span>' + laraEsc(laraTime(m.at)) + '</span></div></div></div>';
+  return html;
+}
+
+function laraRenderMessage(m, lastDayRef) {
+  let html = '';
+  const day = laraDay(m.at);
+  if (day && day !== lastDayRef.value) {
+    html += '<div class="day-div"><span>' + laraEsc(day) + '</span></div>';
+    lastDayRef.value = day;
+  }
+  if (m.role === 'card') return html + laraRenderCard(m);
+  if (m.role === 'subagent') {
+    return (
+      html +
+      '<div class="msg her"><div class="who">' +
+      laraEsc(laraAvatarLetter()) +
+      '</div><div class="col"><div class="bubble md"><p>📄 <b>' +
+      laraEsc(m.title || '작업') +
+      '</b></p></div><div class="msg-meta"><span>' +
+      laraEsc(laraTime(m.at)) +
+      '</span></div></div></div>'
+    );
+  }
+  if (m.role === 'user') {
+    const failed = m.failed ? ' failed' : '';
+    let meta = `<span>${laraEsc(laraTime(m.at))}</span>`;
+    if (m.local && !m.failed) meta = '<span class="st pending">전송 중</span>' + meta;
+    if (m.failed) meta = '<span class="st failed">전송 실패</span><button class="retry-btn" data-retry="' + laraEsc(m.id) + '" type="button">다시 보내기</button>' + meta;
+    // 사진만 보낸 경우에는 빈 말풍선을 그리지 않는다.
+    const bubble = String(m.text || '').trim() ? '<div class="bubble' + failed + '">' + laraEsc(m.text) + '</div>' : '';
+    return html + '<div class="msg me"><div class="col">' + bubble + laraImageTag(m) + '<div class="msg-meta">' + meta + '</div></div></div>';
+  }
+  // 라라(어시스턴트)
+  const bubbles = laraSplitBubbles(m.text);
+  if (!bubbles.length && !(m.attachments || []).length && !m.path) return html;
+  const list = bubbles.length ? bubbles : [''];
+  list.forEach((b, i) => {
+    html +=
+      '<div class="msg her">' +
+      (i === 0 ? '<div class="who">' + laraEsc(laraAvatarLetter()) + '</div>' : '<div class="who" style="visibility:hidden"></div>') +
+      '<div class="col"><div class="bubble md">' + laraMarkdown(b) +
+      (i === 0 ? laraImageTag(m) : '') +
+      '</div>' +
+      (i === list.length - 1 ? '<div class="msg-meta"><span>' + laraEsc(laraTime(m.at)) + '</span></div>' : '') +
+      '</div></div>';
+  });
+  return html;
+}
+
+function laraTypingHtml() {
+  if (!lara.typing) return '';
+  return (
+    '<div class="typing"><span class="dots"><span></span><span></span><span></span></span><span>' +
+    laraEsc(lara.typing) +
+    '</span></div>'
+  );
+}
+
+function laraEmptyHtml() {
+  const info = lara.info || {};
+  if (lara.phase === 'connecting' || lara.phase === 'starting') {
+    return '<div class="chat-empty"><b>피클에 연결하는 중…</b>잠시만 기다려 주세요.</div>';
+  }
+  if (lara.phase === 'error') {
+    const retry = info.has_session
+      ? '<button class="btn-primary" onclick="chatReconnect()" type="button">다시 연결</button>'
+      : '<button class="btn-primary" onclick="chatStartKakao()" type="button">카카오로 피클 연결</button>';
+    return '<div class="chat-empty"><b>피클에 연결하지 못했어요</b>' + laraEsc(info.error || '') + '<br>' + retry + '</div>';
+  }
+  if (info.auth_waiting) {
+    return (
+      '<div class="chat-empty"><b>브라우저에서 카카오 로그인을 마쳐 주세요</b>' +
+      '로그인이 끝나면 이 창이 자동으로 이어집니다.<br>자동으로 넘어오지 않으면 위 <b>피클 연결</b>의 붙여넣기 칸을 써 주세요.</div>'
+    );
+  }
+  return (
+    '<div class="chat-empty"><b>라라와 대화를 시작해 볼까요?</b>' +
+    '피클에 연결하면 폰의 라라 대화가 이 창에 그대로 이어집니다.<br>' +
+    '<button class="btn-primary" onclick="chatStartKakao()" type="button">카카오로 피클 연결</button></div>'
+  );
+}
+
+function laraRender() {
+  const body = document.getElementById('chatBody');
+  if (!body) return;
+  const html = laraHtml();
+  // 바뀐 것이 없으면 다시 그리지 않는다. (예전에는 상태 알림이 올 때마다 통째로
+  //  innerHTML 을 갈아 끼워, 타이핑 중에도 화면이 계속 다시 계산됐다.)
+  if (html === lara.lastHtml) {
+    laraUpdateHead();
+    laraUpdateSendBtn();
+    return;
+  }
+  const near = body.scrollHeight - body.scrollTop - body.clientHeight < 160;
+  lara.lastHtml = html;
+  body.innerHTML = html;
+  laraUpdateHead();
+  laraUpdateSendBtn();
+  if (near) body.scrollTop = body.scrollHeight;
+  laraMarkRead();
+}
+
+/** 대화창에 넣을 HTML — 이 값이 같으면 화면을 다시 그리지 않는다. */
+function laraHtml() {
+  let html = '';
+  if (!lara.connected && !lara.messages.length) {
+    html = laraEmptyHtml();
+  } else if (!lara.messages.length) {
+    html = '<div class="chat-empty"><b>아직 대화가 없어요</b>라라에게 말을 걸어 보세요.</div>' + laraTypingHtml();
+  } else {
+    const lastDay = { value: '' };
+    for (const m of lara.messages) html += laraRenderMessage(m, lastDay);
+    html += laraTypingHtml();
+  }
+  return html;
+}
+
+function laraUpdateHead() {
+  const info = lara.info || {};
+  const nameEl = document.getElementById('chatName');
+  const statusEl = document.getElementById('chatHeadStatus');
+  const avaEl = document.getElementById('chatAva');
+  const name = (info.character && info.character.name) || '라라';
+  if (nameEl) nameEl.textContent = '💬 ' + name + ' 실시간 대화';
+  if (avaEl) avaEl.textContent = name.slice(0, 1);
+  const sbAva = document.getElementById('sbAva');
+  if (sbAva) sbAva.textContent = name.slice(0, 1);
+  if (statusEl) {
+    let text;
+    if (lara.phase === 'connected') text = '피클 연결됨 · 실시간 수신 중';
+    else if (lara.phase === 'connecting' || lara.phase === 'starting') text = '연결하는 중…';
+    else if (lara.phase === 'reconnecting') text = '다시 연결하는 중…';
+    else if (lara.phase === 'error') text = '연결 오류 · ' + String(info.error || '').slice(0, 40);
+    else text = '로그인이 필요해요';
+    statusEl.textContent = text;
+  }
+  const badge = document.getElementById('connBadge');
+  const label = document.getElementById('connText');
+  const panelLabel = document.getElementById('connSetLabel');
+  if (panelLabel) panelLabel.textContent = '피클 연결/설정';
+  let state = lara.phase;
+  if (state === 'starting') state = 'connecting';
+  if (state === 'connected' && lara.info && lara.info.stream === 'reconnecting') state = 'reconnecting';
+  const stateText =
+    state === 'connected' ? '연결됨' : state === 'reconnecting' ? '재연결 중' : state === 'error' ? '연결 오류' : state === 'connecting' ? '연결 중' : '로그인 필요';
+  if (badge) badge.setAttribute('data-state', state || 'connecting');
+  if (label) label.textContent = stateText;
+  const mini = document.getElementById('chatConnBadge');
+  const miniText = document.getElementById('chatConnText');
+  if (mini) mini.setAttribute('data-state', state || 'connecting');
+  if (miniText) miniText.textContent = stateText;
+  const logout = document.getElementById('logoutBtn');
+  if (logout) logout.disabled = lara.phase !== 'connected';
+}
+
+function laraUpdateSendBtn() {
+  const btn = document.getElementById('chatSendBtn');
+  if (btn) {
+    const hasReady = attach.items.some((a) => a.status === 'ready');
+    const hasAny = attach.items.length > 0;
+    btn.disabled = !!lara.sending || !lara.connected;
+    btn.title = !lara.connected ? '피클에 연결되면 보낼 수 있어요' : hasReady ? `첨부 ${attach.items.filter((a) => a.status === 'ready').length}개와 함께 보내기` : '전송';
+    btn.dataset.hasAtt = hasAny ? '1' : '0';
+  }
+  const ta = document.getElementById('chatInput');
+  if (ta) ta.disabled = false;
+  const ab = document.getElementById('attachBtn');
+  if (ab) ab.disabled = !lara.connected;
+}
+
+function laraScroll(force) {
+  const body = document.getElementById('chatBody');
+  if (!body) return;
+  const near = body.scrollHeight - body.scrollTop - body.clientHeight < 160;
+  if (force || near) body.scrollTop = body.scrollHeight;
+}
+
+function laraMarkRead() {
+  if (!lara.connected) return;
+  const last = lara.messages.reduce((m, x) => Math.max(m, x.seq || 0), 0);
+  if (!last) return;
+  clearTimeout(lara.readTimer);
+  lara.readTimer = setTimeout(() => {
+    laraApi('/api/local/read', { method: 'POST', body: { seq: last } });
+  }, 2500);
+}
+
+/* ── 연결 패널 ─────────────────────────────────────────────────────── */
+
+function toggleConnPanel(force) {
+  const open = typeof force === 'boolean' ? force : !lara.panelOpen;
+  lara.panelOpen = open;
+  const modal = document.getElementById('connPanel');
+  const body = document.getElementById('setBody');
+  if (body) body.classList.toggle('open', open);
+  if (modal) {
+    modal.classList.toggle('open', open);
+    if (open) {
+      const x = modal.querySelector('.conn-x');
+      if (x) x.focus();
+    }
+  }
+  if (open) laraRenderConn();
+}
+
+function laraRenderConn() {
+  const el = document.getElementById('connBody');
+  if (!el) return;
+  const info = lara.info || {};
+  let html = '';
+  if (lara.phase === 'connected') {
+    const me = (info.me && info.me.display_name) || '';
+    html += '<div class="conn-row"><span class="st done">연결됨</span><span class="conn-desc" style="margin:0">' + (me ? laraEsc(me) + ' 님 계정' : '피클 계정') + '</span></div>';
+    html +=
+      '<div class="conn-desc">대화방: <b>' +
+      laraEsc((info.room && info.room.title) || '라라') +
+      '</b><br>새 메시지는 실시간으로 도착하고, 여기서 보낸 글은 폰 피클 앱과 같은 대화에 남습니다.</div>';
+    html +=
+      '<div class="conn-actions"><button class="btn-secondary" onclick="chatRefresh(true)" type="button">대화 새로고침</button>' +
+      '<button class="btn-secondary" onclick="chatLogout()" type="button">로그아웃</button></div>';
+  } else if (lara.phase === 'connecting' || lara.phase === 'starting') {
+    html += '<div class="conn-row"><span class="st pending">연결 중</span></div><div class="conn-desc">피클에 연결하고 있어요…</div>';
+  } else if (lara.phase === 'error') {
+    html += '<div class="conn-row"><span class="st failed">연결 오류</span></div>';
+    if (info.error) html += '<div class="chat-warn" style="margin-top:10px">' + laraEsc(info.error) + '</div>';
+    html +=
+      '<div class="conn-actions">' +
+      (info.has_session
+        ? '<button class="btn-primary" onclick="chatReconnect()" type="button">다시 연결</button>'
+        : '<button class="btn-primary" onclick="chatStartKakao()" type="button">카카오로 피클 연결</button>') +
+      (info.has_session ? '<button class="btn-secondary" onclick="chatStartKakao()" type="button">카카오로 다시 로그인</button>' : '') +
+      '</div>';
+  } else {
+    html +=
+      '<div class="conn-desc"><b>라라와 실시간으로 대화하려면 피클에 연결해 주세요.</b><br>'
+      + '아래 버튼을 누르면 브라우저에서 카카오 로그인이 열립니다. 피클 앱과 같은 계정으로 로그인하면 됩니다.</div>';
+    html += '<div class="conn-actions"><button class="btn-primary" onclick="chatStartKakao()" type="button">카카오로 피클 연결</button></div>';
+    if (info.auth_waiting) {
+      html += '<div class="conn-desc" style="color:var(--blue)">브라우저에서 카카오 로그인을 마쳐 주세요. 끝나면 이 창이 자동으로 이어집니다.</div>';
+    }
+    if (info.error) html += '<div class="chat-warn" style="margin-top:10px">' + laraEsc(info.error) + '</div>';
+    html +=
+      '<div class="login-help">자동으로 넘어오지 않으면 브라우저 주소창에 남은 <b>kakao41aa…://oauth?code=…</b> 주소를 복사해 아래에 붙여넣어 주세요.' +
+      '<div class="paste-row"><input id="pasteCode" placeholder="kakao41aae57a320049f89503212f8452b399://oauth?code=...">' +
+      '<button class="mini-btn" onclick="chatPasteCode()" type="button">확인</button></div></div>';
+  }
+  el.innerHTML = html;
+}
+
+async function chatStartKakao() {
+  const r = await laraApi('/api/auth/kakao/start', { method: 'POST' });
+  if (r.ok) {
+    showToast('브라우저에서 카카오 로그인을 마쳐 주세요');
+    if (lara.info) lara.info.auth_waiting = true;
+    toggleConnPanel(true);
+    laraRender();
+  } else {
+    showToast('카카오 로그인을 시작하지 못했어요');
+  }
+}
+
+async function chatReconnect() {
+  showToast('다시 연결하는 중…');
+  const r = await laraApi('/api/local/reconnect', { method: 'POST' });
+  if (r.ok && r.data && r.data.ok) showToast('피클에 다시 연결됐어요');
+  else showToast('아직 연결되지 않았어요 · ' + ((r.data && (r.data.error || r.data.message)) || '잠시 뒤 다시 시도해 주세요'));
+  if (r.data) laraOnServerState(r.data);
+}
+
+async function chatPasteCode() {
+  const el = document.getElementById('pasteCode');
+  const text = el ? el.value.trim() : '';
+  if (!text) {
+    showToast('붙여넣은 값이 비어 있어요');
+    return;
+  }
+  showToast('확인하는 중…');
+  const r = await laraApi('/api/auth/kakao/paste', { method: 'POST', body: { text: text } });
+  if (!r.ok) {
+    showToast((r.data && r.data.error) || '카카오 로그인에 실패했어요');
+    laraRenderConn();
+  }
+}
+
+async function chatLogout() {
+  if (!window.confirm('피클 로그아웃할까요?\n이 PC에 저장된 로그인 정보가 지워집니다. 폰 피클 앱은 그대로예요.')) return;
+  const r = await laraApi('/api/auth/logout', { method: 'POST' });
+  if (r.ok) {
+    lara.messages = [];
+    lara.cardStates.clear();
+    lara.historyLoaded = false;
+    lara.typing = '';
+    showToast('로그아웃했어요');
+    await laraFetchState();
+    laraRender();
+    laraRenderConn();
+    toggleConnPanel(true);
+  }
+}
+
+async function chatRefresh(manual) {
+  if (!lara.connected) {
+    if (manual) toggleConnPanel(true);
+    return;
+  }
+  const btn = document.getElementById('chatRefreshBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await laraApi('/api/local/history?limit=200');
+    if (r.ok && r.data) {
+      laraMerge(r.data.messages, true);
+      for (const c of r.data.card_states || []) {
+        if (c && c.id) lara.cardStates.set(String(c.id), { state: c.state || 'answered', option_id: c.option_id || '' });
+      }
+      lara.historyLoaded = true;
+      if (manual) showToast('대화를 새로 불러왔어요');
+    } else if (manual) {
+      showToast('대화를 불러오지 못했어요');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    laraRender();
+    laraScroll(true);
+  }
+}
+
+/* ── 전송 · 카드 답변 ───────────────────────────────────────────────── */
+
+/* ── 입력창 높이 (타자 렉 없이) ────────────────────────────────────────
+   예전에는 글자 하나 칠 때마다 height 쓰기 + scrollHeight 읽기로 3단 화면 전체를
+   다시 계산해 타이핑이 밀렸다. 이제
+     · requestAnimationFrame 으로 묶어 한 프레임에 한 번만 계산한다(조합 입력·연타 포함),
+     · 값이 그대로거나 줄 수·길이가 그대로면 DOM 을 건드리지 않고,
+     · 레이아웃은 partial-shell.css 의 contain 이 채팅 칸 안에 가둔다. */
+const taGrow = { frame: 0, value: null, lines: 1, length: -1, height: 0 };
+
+function chatAutoGrow(ta) {
+  if (!ta) return;
+  if (taGrow.frame) return; // 이미 이번 프레임에 예약돼 있다
+  taGrow.frame = requestAnimationFrame(() => {
+    taGrow.frame = 0;
+    const v = ta.value;
+    if (v === taGrow.value) return; // 값 그대로 → DOM 쓰기 없음
+    const lines = 1 + (v.match(/\n/g) || []).length;
+    const sameShape = taGrow.height > 0 && lines === taGrow.lines && v.length === taGrow.length;
+    taGrow.value = v;
+    taGrow.lines = lines;
+    taGrow.length = v.length;
+    if (sameShape) return; // 줄 수·길이가 같으면 높이도 같다
+    ta.style.height = 'auto';
+    taGrow.height = Math.min(Math.max(ta.scrollHeight, 42), 160);
+    ta.style.height = taGrow.height + 'px';
+  });
+}
+
+/** ```card 안의 버튼 — prompt 텍스트를 입력창에 넣거나(기본) 바로 보낸다(prompt!:). */
+function chatUsePrompt(text, sendNow) {
+  const body = String(text == null ? '' : text);
+  const ta = document.getElementById('chatInput');
+  if (!ta) return;
+  ta.value = body;
+  chatAutoGrow(ta);
+  ta.focus();
+  if (sendNow && lara.connected && body.trim()) {
+    chatSend();
+  } else if (sendNow && !lara.connected) {
+    showToast('피클에 연결된 뒤에 보낼 수 있어요');
+    toggleConnPanel(true);
+  } else {
+    showToast('입력창에 넣었어요 · Enter 로 보내면 돼요');
+  }
+}
+
+async function chatSend(retry) {
+  if (lara.sending) return;
+  const ta = document.getElementById('chatInput');
+  if (!ta) return;
+
+  const isRetry = !!retry;
+  const text = isRetry ? String(retry.text || '') : ta.value.replace(/[ \t]+$/gm, '').replace(/\s+$/, '');
+  const tray = isRetry ? [] : attach.items.slice();
+  if (!isRetry && !text.trim() && !tray.length) return;
+  if (!lara.connected) {
+    showToast('피클에 연결된 뒤에 보낼 수 있어요');
+    toggleConnPanel(true);
+    return;
+  }
+  if (!isRetry && tray.some((a) => a.status === 'uploading' || a.status === 'queued')) {
+    showToast('첨부를 올리는 중이에요…');
+    const done = await attachWaitSettled(20000);
+    if (!done) return;
+  }
+
+  const ready = isRetry ? [] : attach.items.filter((a) => a.status === 'ready');
+  const failed = isRetry ? [] : attach.items.filter((a) => a.status === 'error');
+  const sendAtts = isRetry
+    ? (retry.attachments || []).map((r) => ({ ref: typeof r === 'string' ? r : r && r.ref })).filter((a) => a.ref)
+    : ready.map((a) => ({ ref: a.ref, upload_id: a.uploadId }));
+  const refs = sendAtts.map((a) => a.ref);
+  const localFiles = isRetry
+    ? retry.localFiles || []
+    : ready.map((a) => ({ name: a.name, url: a.previewUrl, kind: a.kind, ref: a.ref }));
+
+  if (!text.trim() && !refs.length) {
+    if (failed.length) showToast('첨부를 올리지 못해 보내지 못했어요 · ✕ 로 빼고 다시 붙여 주세요');
+    return;
+  }
+  if (failed.length) showToast(`첨부 ${failed.length}개는 올리지 못해 빼고 보냅니다`);
+
+  const clientId = 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  lara.messages.push({
+    id: clientId,
+    role: 'user',
+    text: text,
+    at: Date.now() / 1000,
+    seq: 0,
+    local: true,
+    attachments: refs.slice(),
+    localFiles: localFiles,
+    request: null,
+    state: '',
+    title: '',
+    path: '',
+  });
+  if (!isRetry) {
+    ta.value = '';
+    chatAutoGrow(ta);
+    // 보낸 첨부는 대기 줄에서 내리고(사진은 말풍선에 그대로 남는다)
+    attach.items = attach.items.filter((a) => a.status !== 'ready');
+    attachRender();
+  }
+  lara.sending = true;
+  laraRender();
+  laraScroll(true);
+  try {
+    const r = await laraApi('/api/local/send', {
+      method: 'POST',
+      body: { text: text, client_msg_id: clientId, attachments: sendAtts },
+    });
+    if (!r.ok) throw new Error((r.data && r.data.error) || '전송하지 못했어요');
+    const mine = lara.messages.find((x) => x.id === clientId);
+    if (mine) mine.local = false;
+  } catch (e) {
+    const mine = lara.messages.find((x) => x.id === clientId);
+    if (mine) {
+      mine.failed = true;
+      mine.local = false;
+    }
+    showToast('보내지 못했어요 · ' + (e && e.message ? e.message : ''));
+  } finally {
+    lara.sending = false;
+    laraRender();
+    laraScroll(true);
+    ta.focus();
+  }
+}
+
+async function chatRetry(id) {
+  const m = lara.messages.find((x) => x.id === id);
+  if (!m) return;
+  lara.messages = lara.messages.filter((x) => x.id !== id);
+  laraRender();
+  chatSend({
+    text: m.text,
+    attachments: (m.attachments || []).slice(),
+    localFiles: m.localFiles || [],
+  });
+}
+
+/* ── 첨부: 고르기 · 끌어놓기 · 붙여넣기 ─────────────────────────────── */
+
+function attachFmtSize(n) {
+  const b = Number(n) || 0;
+  if (b < 1024) return b + 'B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(0) + 'KB';
+  return (b / 1024 / 1024).toFixed(1) + 'MB';
+}
+
+function attachIcon(name) {
+  if (/\.pdf$/i.test(name)) return '📕';
+  if (/\.(xls|xlsx|csv)$/i.test(name)) return '📊';
+  if (/\.(docx?|txt|md)$/i.test(name)) return '📄';
+  if (/\.(ppt|pptx)$/i.test(name)) return '📽️';
+  if (/\.zip$/i.test(name)) return '🗜️';
+  if (/\.(js|mjs|ts|json)$/i.test(name)) return '📜';
+  if (/\.py$/i.test(name)) return '🐍';
+  if (/\.(html|css)$/i.test(name)) return '🎨';
+  if (/\.(bat|sh)$/i.test(name)) return '⌨️';
+  if (/\.log$/i.test(name)) return '🧾';
+  return '📎';
+}
+
+function attachPick() {
+  const input = document.getElementById('attachInput');
+  if (input) input.click();
+}
+
+function attachFromInput(input) {
+  if (!input) return;
+  attachAdd(input.files);
+  input.value = '';
+}
+
+function attachPastedName(file) {
+  const t = String((file && file.type) || 'image/png');
+  const ext = t.split('/')[1] ? t.split('/')[1].replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '') : 'png';
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `붙여넣은-이미지-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext || 'png'}`;
+}
+
+function attachAdd(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (!lara.connected) {
+    showToast('피클에 연결된 뒤에 첨부할 수 있어요');
+    toggleConnPanel(true);
+    return;
+  }
+  let n = 0;
+  for (const f of files) {
+    if (attach.items.length >= attach.limit) {
+      showToast(`한 번에 ${attach.limit}개까지 붙일 수 있어요`);
+      break;
+    }
+    let name = String((f && f.name) || '').trim();
+    if (!name || !/\.[a-z0-9]+$/i.test(name)) name = attachPastedName(f);
+    if (!ATT_EXT.test(name)) {
+      showToast(name.slice(-28) + ' — 이 형식은 보낼 수 없어요 (사진·PDF·문서·압축·코드)');
+      continue;
+    }
+    if (!f.size) {
+      showToast(name.slice(-28) + ' — 빈 파일은 보낼 수 없어요');
+      continue;
+    }
+    if (f.size > attach.maxBytes) {
+      showToast(name.slice(-28) + ' — 20MB까지 보낼 수 있어요');
+      continue;
+    }
+    const isImg = ATT_IMAGE.test(name);
+    const item = {
+      id: 'at-' + ++attach.seq + '-' + Date.now().toString(36),
+      file: f,
+      name: name,
+      size: f.size,
+      status: 'uploading',
+      ref: '',
+      uploadId: '',
+      error: '',
+      kind: isImg ? 'image' : 'file',
+      previewUrl: isImg ? URL.createObjectURL(f) : '',
+      cancelled: false,
+    };
+    attach.items.push(item);
+    n++;
+    attachUpload(item);
+  }
+  attachRender();
+  laraUpdateSendBtn();
+}
+
+async function attachUpload(item) {
+  try {
+    const res = await fetch('/api/local/upload?filename=' + encodeURIComponent(item.name), {
+      method: 'POST',
+      headers: { 'x-laratalk': '1', 'content-type': item.file.type || 'application/octet-stream' },
+      body: item.file,
+    });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {}
+    if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || '첨부를 올리지 못했어요');
+    item.ref = data.ref;
+    item.uploadId = data.upload_id;
+    item.kind = data.kind || item.kind;
+    if (item.cancelled) {
+      // 올리는 사이에 뺐으면 서버 대기도 바로 풀어 준다.
+      laraApi('/api/local/upload/release', { method: 'POST', body: { upload_id: data.upload_id } });
+      return;
+    }
+    item.status = 'ready';
+  } catch (e) {
+    if (item.cancelled) return;
+    item.status = 'error';
+    item.error = e && e.message ? e.message : '첨부를 올리지 못했어요';
+    // 서버(피클)가 거부한 이유를 그대로 보여 준다.
+    showToast(item.name.slice(-24) + ' — ' + item.error);
+  }
+  attachRender();
+  laraUpdateSendBtn();
+}
+
+function attachRemove(id) {
+  const i = attach.items.findIndex((a) => a.id === id);
+  if (i < 0) return;
+  const item = attach.items[i];
+  item.cancelled = true;
+  attach.items.splice(i, 1);
+  if (item.uploadId) laraApi('/api/local/upload/release', { method: 'POST', body: { upload_id: item.uploadId } });
+  if (item.previewUrl) {
+    try {
+      URL.revokeObjectURL(item.previewUrl);
+    } catch {}
+  }
+  attachRender();
+  laraUpdateSendBtn();
+}
+
+function attachWaitSettled(timeoutMs) {
+  const started = Date.now();
+  return new Promise((resolve) => {
+    const tick = () => {
+      const busy = attach.items.some((a) => a.status === 'uploading' || a.status === 'queued');
+      if (!busy) return resolve(true);
+      if (Date.now() - started > timeoutMs) return resolve(false);
+      setTimeout(tick, 150);
+    };
+    tick();
+  });
+}
+
+function attachRender() {
+  const tray = document.getElementById('attachTray');
+  if (!tray) return;
+  if (!attach.items.length) {
+    tray.innerHTML = '';
+    tray.hidden = true;
+    return;
+  }
+  tray.hidden = false;
+  tray.innerHTML = attach.items
+    .map((a) => {
+      const thumb =
+        a.previewUrl
+          ? `<img src="${laraEsc(a.previewUrl)}" alt="">`
+          : `<span>${attachIcon(a.name)}</span>`;
+      const sub =
+        a.status === 'uploading'
+          ? '올리는 중…'
+          : a.status === 'error'
+            ? a.error || '올리지 못했어요'
+            : attachFmtSize(a.size);
+      return (
+        `<div class="att-chip${a.status === 'error' ? ' bad' : ''}" data-status="${laraEsc(a.status)}" data-att="${laraEsc(a.id)}" title="${laraEsc(a.status === 'error' ? a.error || '올리지 못했어요' : a.name)}">` +
+        `<div class="att-thumb">${thumb}</div>` +
+        `<div class="att-meta"><b>${laraEsc(a.name)}</b><small>${laraEsc(sub)}</small></div>` +
+        `<button class="att-x" data-att-remove="${laraEsc(a.id)}" type="button" title="빼기" aria-label="첨부 빼기">✕</button>` +
+        '</div>'
+      );
+    })
+    .join('');
+}
+
+async function laraAnswer(requestId, optionId, label) {
+  const prev = lara.cardStates.get(requestId) || {};
+  lara.cardStates.set(requestId, { state: 'sending', option_id: optionId || prev.option_id || '', label: label || prev.label || '' });
+  laraRender();
+  const body = { request_id: requestId, action: 'answered' };
+  if (optionId) body.option_id = optionId;
+  const r = await laraApi('/api/local/answer', { method: 'POST', body: body });
+  if (r.ok && r.data && r.data.ok) {
+    lara.cardStates.set(requestId, { state: 'answered', option_id: optionId || '', label: label || '' });
+    showToast('답변을 보냈어요');
+  } else {
+    lara.cardStates.set(requestId, { state: 'pending' });
+    showToast('답변을 보내지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
+  }
+  laraRender();
+}
+
+async function laraAnswerOtp(requestId) {
+  const input = document.querySelector('.otp-input[data-request="' + requestId + '"]');
+  const value = input ? input.value.replace(/\s+/g, '') : '';
+  if (!value) {
+    showToast('인증번호를 입력해 주세요');
+    return;
+  }
+  lara.cardStates.set(requestId, { state: 'sending' });
+  laraRender();
+  const r = await laraApi('/api/local/answer', { method: 'POST', body: { request_id: requestId, action: 'answered', value: value } });
+  if (r.ok && r.data && r.data.ok) {
+    lara.cardStates.set(requestId, { state: 'answered' });
+    showToast('인증번호를 보냈어요');
+  } else {
+    lara.cardStates.set(requestId, { state: 'pending' });
+    showToast('인증번호를 보내지 못했어요');
+  }
+  laraRender();
+}
+
+/* ── 서버 → 화면 이벤트 ────────────────────────────────────────────── */
+
+function laraOnServerState(s) {
+  if (!s || typeof s !== 'object') return;
+  const wasConnected = lara.connected;
+  lara.info = s;
+  lara.phase = s.phase || 'connecting';
+  lara.connected = lara.phase === 'connected';
+  laraUpdateHead();
+  if (lara.connected && (!lara.historyLoaded || !wasConnected)) {
+    chatRefresh(false);
+  }
+  if (!lara.connected) {
+    lara.typing = '';
+  }
+  laraRender();
+  if (lara.panelOpen) laraRenderConn();
+  if (lara.connected && lara.autoOpened) {
+    // 로그인 안내로 자동으로 펼쳤던 패널은 연결되면 접어 대화 자리를 넓힌다
+    lara.autoOpened = false;
+    toggleConnPanel(false);
+  }
+  if (!lara.connected && lara.phase !== 'starting' && lara.phase !== 'connecting' && !lara.panelOpen) {
+    lara.autoOpened = true;
+    toggleConnPanel(true);
+  }
+}
+
+function laraOnChat(d) {
+  if (!d || typeof d !== 'object') return;
+  const kind = d.kind;
+  if (kind === 'user') {
+    laraMerge([{ role: 'user', id: d.id, text: d.text, at: d.at, seq: d.seq }]);
+    lara.typing = '';
+  } else if (kind === 'assistant') {
+    laraMerge([{ role: 'assistant', id: d.id, text: d.text, at: d.at, seq: d.seq, parts: d.parts }]);
+  } else if (kind === 'agent_request') {
+    laraMerge([{ role: 'agent_request', id: d.id, seq: d.seq, at: d.at, state: d.state, request: d.request }]);
+  } else if (kind === 'subagent') {
+    laraMerge([{ role: 'subagent', id: d.id, title: d.title, path: d.path, at: d.at, seq: d.seq }]);
+  } else if (kind === 'pending') {
+    if (d.on && !lara.typing) lara.typing = '작성 중…';
+    if (!d.on && lara.typing === '작성 중…') lara.typing = '';
+  } else if (kind === 'responder') {
+    if (d.state === 'chat_turn_started') lara.typing = '작성 중…';
+    if (d.state === 'chat_turn_finished') lara.typing = '';
+  } else if (kind === 'activity') {
+    if (d.state === 'tool' && d.label) lara.typing = '작업 중 · ' + d.label;
+    else if (d.state === 'thinking') lara.typing = '생각 중…';
+    else if (d.state === 'idle') lara.typing = '';
+  }
+  laraRender();
+  laraScroll(false);
+}
+
+function laraOnItems(d) {
+  if (!d) return;
+  laraMerge(d.items || []);
+  for (const c of d.card_states || []) {
+    if (c && c.id) lara.cardStates.set(String(c.id), { state: c.state || 'answered', option_id: c.option_id || '' });
+  }
+  laraRender();
+}
+
+async function laraFetchState() {
+  const r = await laraApi('/api/local/state');
+  if (r.ok && r.data) laraOnServerState(r.data);
+}
+
+/* ── 초기화 ────────────────────────────────────────────────────────── */
+
+function chatOnViewChange() {
+  if (typeof currentView !== 'undefined' && currentView === 'chat') {
+    laraScroll(true);
+    if (!lara.es) chatInitEvents();
+  }
+}
+
+function chatInitEvents() {
+  if (lara.es) return;
+  try {
+    const es = new EventSource('/api/local/events');
+    lara.es = es;
+    es.addEventListener('hello', (e) => {
+      try {
+        const s = JSON.parse(e.data);
+        laraOnServerState(s);
+      } catch {}
+    });
+    es.addEventListener('state', (e) => {
+      try {
+        laraOnServerState(JSON.parse(e.data));
+      } catch {}
+    });
+    es.addEventListener('chat', (e) => {
+      try {
+        laraOnChat(JSON.parse(e.data));
+      } catch {}
+    });
+    es.addEventListener('items', (e) => {
+      try {
+        laraOnItems(JSON.parse(e.data));
+      } catch {}
+    });
+    es.addEventListener('room', () => {
+      // 방의 마지막 순번이 앞으로 갔다: 화면은 이미 chat 이벤트로 채워진다
+    });
+    es.addEventListener('dashboard', (e) => {
+      // 요약판이 다른 곳(라라·다른 창)에서 바뀌면 바로 반영한다
+      try {
+        if (typeof dashOnServer === 'function') dashOnServer(JSON.parse(e.data));
+      } catch {}
+    });
+    es.onerror = () => {
+      if (lara.phase === 'connected') {
+        lara.phase = 'reconnecting';
+        laraUpdateHead();
+      }
+    };
+  } catch (e) {
+    lara.typing = '';
+  }
+}
+
+function chatInitComposer() {
+  const ta = document.getElementById('chatInput');
+  if (!ta || ta.dataset.bound === '1') return;
+  ta.dataset.bound = '1';
+
+  /* 한글·일본어 IME 조합 중 Enter 한 번으로 전송한다.
+     · 조합 중 Enter 는 브라우저가 마지막 글자를 확정하는 키다. 줄바꿈이 끼어들지 않게
+       기본 동작을 막고(preventDefault), 확정이 끝난 뒤(compositionend) 한 번만 보낸다.
+     · 그래도 확정이 막히거나 compositionend 가 늦게·아예 오지 않는 IME 를 위해
+       안전망 타이머를 둔다(잠시 뒤 blur 로 확정시키고 보낸다).
+     · 보낼 때는 앞뒤 공백·줄바꿈을 지우고 입력창을 비운다(chatSend). */
+  const ime = { composing: false, pending: false, timer: 0, since: 0 };
+
+  function sendAfterCompose() {
+    ime.pending = false;
+    clearTimeout(ime.timer);
+    ime.timer = 0;
+    // 마지막 조합 글자가 textarea.value 에 반영된 다음 틱에 보낸다.
+    ime.timer = setTimeout(() => {
+      ime.timer = 0;
+      chatSend();
+    }, 0);
+  }
+
+  function armSafety(ms) {
+    clearTimeout(ime.timer);
+    ime.timer = setTimeout(() => {
+      ime.timer = 0;
+      if (!ime.pending) return;
+      // 아직 조합 중이면 확정 글자가 사라지지 않도록 조금 더 기다린다(최대 0.5초).
+      if (ime.composing && Date.now() - ime.since < 500) {
+        armSafety(40);
+        return;
+      }
+      if (ime.composing) {
+        // compositionend 를 주지 않는 IME: blur 로 조합을 확정시킨다.
+        // (확정되면 compositionend 가 먼저 보내므로 아래는 안전망일 뿐이다)
+        ta.blur();
+        ta.focus();
+      }
+      sendAfterCompose();
+    }, ms);
+  }
+
+  ta.addEventListener('compositionstart', () => {
+    ime.composing = true;
+  });
+  ta.addEventListener('compositionend', () => {
+    ime.composing = false;
+    if (!ime.pending) return;
+    sendAfterCompose();
+  });
+  ta.addEventListener('keydown', (e) => {
+    if (!(e.key === 'Enter' || e.keyCode === 13)) return;
+    if (e.shiftKey) return; // Shift+Enter 는 줄바꿈
+    if (e.isComposing || e.keyCode === 229 || ime.composing) {
+      // 조합 중 Enter: 이 키는 마지막 글자를 확정하는 키다. 기본 동작으로 줄바꿈이
+      // 끼어들지 않게 막고, 확정이 끝난 뒤(compositionend) 한 번만 전송한다.
+      // (확정이 막히는 IME 는 잠시 뒤 blur 로 확정시키는 안전망이 받친다)
+      e.preventDefault();
+      // 연타해도 한 번만 간다.
+      if (!ime.pending) {
+        ime.pending = true;
+        ime.since = Date.now();
+      }
+      armSafety(60);
+      return;
+    }
+    // 조합이 끝난 뒤의 일반 Enter: 즉시 전송하고 줄바꿈은 넣지 않는다.
+    ime.pending = false;
+    clearTimeout(ime.timer);
+    ime.timer = 0;
+    e.preventDefault();
+    chatSend();
+  });
+  // Ctrl+V 로 붙인 그림·파일도 첨부된다(글은 그대로 붙여 넣는다).
+  ta.addEventListener('paste', (e) => {
+    const dt = e.clipboardData;
+    if (!dt) return;
+    const files = [];
+    for (const f of Array.from(dt.files || [])) files.push(f);
+    if (!files.length) {
+      for (const it of Array.from(dt.items || [])) {
+        if (it.kind === 'file') {
+          const f = it.getAsFile();
+          if (f) files.push(f);
+        }
+      }
+    }
+    if (files.length) {
+      e.preventDefault();
+      attachAdd(files);
+    }
+  });
+  chatAutoGrow(ta);
+  document.getElementById('chatBody').addEventListener('click', (e) => {
+    const ans = e.target.closest('[data-answer]');
+    if (ans) {
+      const parts = String(ans.dataset.answer || '').split('|');
+      laraAnswer(parts[0], parts[1] || '', ans.textContent.trim());
+      return;
+    }
+    const otp = e.target.closest('[data-otp]');
+    if (otp) {
+      laraAnswerOtp(otp.dataset.otp);
+      return;
+    }
+    const retry = e.target.closest('[data-retry]');
+    if (retry) {
+      chatRetry(retry.dataset.retry);
+      return;
+    }
+    // ```card 안의 버튼: prompt: 는 입력창에 넣고, prompt!: 는 바로 보낸다.
+    const pr = e.target.closest('[data-prompt]');
+    if (pr) {
+      e.preventDefault();
+      chatUsePrompt(pr.dataset.prompt || '', pr.dataset.promptSend === '1');
+    }
+  });
+}
+
+/* ── 첨부: 버튼 · 끌어놓기 · 대기 줄 ─────────────────────────────── */
+
+function attachInit() {
+  const input = document.getElementById('attachInput');
+  if (input && input.dataset.bound !== '1') {
+    input.dataset.bound = '1';
+    input.addEventListener('change', () => attachFromInput(input));
+  }
+  const tray = document.getElementById('attachTray');
+  if (tray && tray.dataset.bound !== '1') {
+    tray.dataset.bound = '1';
+    tray.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-att-remove]');
+      if (!b) return;
+      e.preventDefault();
+      attachRemove(b.dataset.attRemove);
+    });
+  }
+  const shell = document.getElementById('chatShell');
+  if (shell && shell.dataset.drop !== '1') {
+    shell.dataset.drop = '1';
+    let depth = 0;
+    const hasFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+    shell.addEventListener('dragenter', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth++;
+      shell.classList.add('dropping');
+    });
+    shell.addEventListener('dragover', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    });
+    shell.addEventListener('dragleave', (e) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (!depth) shell.classList.remove('dropping');
+    });
+    shell.addEventListener('drop', (e) => {
+      e.preventDefault();
+      depth = 0;
+      shell.classList.remove('dropping');
+      attachAdd(e.dataTransfer && e.dataTransfer.files);
+    });
+  }
+  // 창 밖에 떨어진 파일로 화면이 넘어가지 않게 한다.
+  if (!window.__laraDragGuard) {
+    window.__laraDragGuard = true;
+    const isFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+    window.addEventListener('dragover', (e) => {
+      if (isFiles(e)) e.preventDefault();
+    });
+    window.addEventListener('drop', (e) => {
+      if (isFiles(e) && !e.target.closest('#chatShell')) e.preventDefault();
+    });
+  }
+}
+
+function chatInit() {
+  chatInitComposer();
+  attachInit();
+  chatInitEvents();
+  laraFetchState();
+  laraRender();
+  laraRenderConn();
+  attachRender();
+  layoutInit();
+  if (lara.phase !== 'connected') {
+    lara.autoOpened = true;
+    toggleConnPanel(true);
+  }
+}
+
+/* =====================================================================
+   화면 배치 — 넓은 PC(≥1180px) 3단 / 중간(900~1179px) 2단+사이드바 서랍 /
+   좁은 화면(<900px) 위 4탭으로 한 칸씩.
+   ===================================================================== */
+
+const laraLayout = {
+  mode: 'wide',
+  docView: 'single',
+  splitPct: 42,
+  sideCollapsed: false,
+  sideOpen: false,
+};
+
+const LARA_DOC_VIEWS = { single: 'singleView', compare: 'compareView', reply: 'replyView' };
+const LARA_DOC_TABS = { single: 'dtabSingle', compare: 'dtabCompare', reply: 'dtabReply' };
+const LARA_DOC_LABELS = { single: '📄 단일 안내', compare: '⚖️ 차종 비교', reply: '✉️ 답문의' };
+const LARA_TOP_TABS = { chat: 'tabChat', single: 'tabSingle', compare: 'tabCompare', reply: 'tabReply' };
+
+function layoutMode() {
+  const w = window.innerWidth || document.documentElement.clientWidth || 0;
+  if (w >= 1180) return 'wide';
+  if (w >= 900) return 'mid';
+  return 'narrow';
+}
+
+/** 넓은 화면(≥1180px)만 3단이다. */
+function layoutIsWide() {
+  return layoutMode() === 'wide';
+}
+
+function layoutApply() {
+  const mode = layoutMode();
+  if (mode !== laraLayout.mode) {
+    if (mode !== 'wide') laraLayout.sideOpen = false;
+    laraLayout.mode = mode;
+  }
+  document.body.dataset.layout = mode;
+
+  const view = typeof currentView === 'undefined' ? 'chat' : currentView;
+  const isChat = view === 'chat';
+  const docView = Object.prototype.hasOwnProperty.call(LARA_DOC_VIEWS, view) ? view : laraLayout.docView;
+  laraLayout.docView = docView;
+
+  const chatView = document.getElementById('chatView');
+  const paneDoc = document.getElementById('paneDoc');
+  if (mode === 'narrow') {
+    if (chatView) chatView.classList.toggle('hidden', !isChat);
+    if (paneDoc) paneDoc.classList.toggle('hidden', isChat);
+  } else {
+    if (chatView) chatView.classList.remove('hidden');
+    if (paneDoc) paneDoc.classList.remove('hidden');
+  }
+
+  // 작업판 안쪽: 고른 한 화면만 보인다.
+  for (const [key, id] of Object.entries(LARA_DOC_VIEWS)) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', key !== docView);
+  }
+  const carCard = document.getElementById('carCard');
+  if (carCard) carCard.classList.toggle('hidden', docView === 'reply');
+  for (const [key, id] of Object.entries(LARA_DOC_TABS)) {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.toggle('active', key === docView);
+  }
+  for (const [key, id] of Object.entries(LARA_TOP_TABS)) {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.toggle('active', key === view);
+  }
+  const docTitle = document.getElementById('docViewTitle');
+  if (docTitle) docTitle.textContent = LARA_DOC_LABELS[docView] || '';
+  layoutSide();
+}
+
+function layoutSide() {
+  const mode = laraLayout.mode;
+  const drawer = mode !== 'wide' && laraLayout.sideOpen;
+  document.body.classList.toggle('side-collapsed', mode === 'wide' && laraLayout.sideCollapsed);
+  document.body.classList.toggle('side-open', drawer);
+  const scrim = document.getElementById('sideScrim');
+  if (scrim) scrim.classList.toggle('on', drawer);
+  const closeBtn = document.getElementById('sideCollapseBtn');
+  if (closeBtn) {
+    const drawerClose = mode !== 'wide';
+    closeBtn.textContent = drawerClose ? '✕' : '«';
+    closeBtn.title = drawerClose ? '사이드바 닫기' : '사이드바 접기';
+    closeBtn.setAttribute('aria-label', closeBtn.title);
+  }
+}
+
+/** force=true 열기 / false 접기 / 생략하면 반대로. */
+function sideToggle(force) {
+  const mode = laraLayout.mode;
+  if (mode === 'wide') {
+    laraLayout.sideCollapsed = typeof force === 'boolean' ? !force : !laraLayout.sideCollapsed;
+    try {
+      localStorage.setItem('lara_side_collapsed', laraLayout.sideCollapsed ? '1' : '0');
+    } catch {}
+  } else {
+    laraLayout.sideOpen = typeof force === 'boolean' ? !!force : !laraLayout.sideOpen;
+  }
+  layoutSide();
+  laraScroll(true);
+}
+
+function layoutSplit(pct, save) {
+  const value = Math.max(28, Math.min(58, Number(pct) || 42));
+  laraLayout.splitPct = value;
+  document.documentElement.style.setProperty('--chat-w', value + '%');
+  if (save) {
+    try {
+      localStorage.setItem('lara_split', String(value));
+    } catch {}
+  }
+}
+
+function layoutResizer() {
+  const bar = document.getElementById('paneResizer');
+  if (!bar || bar.dataset.bound === '1') return;
+  bar.dataset.bound = '1';
+  let dragging = false;
+  const move = (e) => {
+    if (!dragging) return;
+    const ws = document.getElementById('workspace');
+    if (!ws) return;
+    const rect = ws.getBoundingClientRect();
+    if (!rect.width) return;
+    layoutSplit(((e.clientX - rect.left) / rect.width) * 100, false);
+    e.preventDefault();
+  };
+  const stop = () => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove('resizing');
+    layoutSplit(laraLayout.splitPct, true);
+  };
+  bar.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    document.body.classList.add('resizing');
+    try {
+      bar.setPointerCapture(e.pointerId);
+    } catch {}
+    e.preventDefault();
+  });
+  bar.addEventListener('pointermove', move);
+  bar.addEventListener('pointerup', stop);
+  bar.addEventListener('pointercancel', stop);
+  bar.addEventListener('dblclick', () => layoutSplit(42, true));
+  bar.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+      layoutSplit(laraLayout.splitPct - 2, true);
+      e.preventDefault();
+    } else if (e.key === 'ArrowRight') {
+      layoutSplit(laraLayout.splitPct + 2, true);
+      e.preventDefault();
+    }
+  });
+}
+
+function layoutInit() {
+  laraLayout.mode = layoutMode();
+  try {
+    const saved = Number(localStorage.getItem('lara_split'));
+    if (saved) laraLayout.splitPct = saved;
+    const savedDoc = localStorage.getItem('lara_doc');
+    if (savedDoc && LARA_DOC_VIEWS[savedDoc]) laraLayout.docView = savedDoc;
+    laraLayout.sideCollapsed = localStorage.getItem('lara_side_collapsed') === '1';
+  } catch {}
+  layoutSplit(laraLayout.splitPct, false);
+  layoutResizer();
+  layoutApply();
+  let timer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      layoutApply();
+      laraScroll(true);
+    }, 120);
+  });
+  // 연결 설정 모달 바깥을 누르면 닫힌다.
+  const connModal = document.getElementById('connPanel');
+  if (connModal) {
+    connModal.addEventListener('click', (e) => {
+      if (e.target === connModal) toggleConnPanel(false);
+    });
+  }
+  // Esc: 연결 설정 모달 → 사이드바 서랍 순서로 닫는다.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (lara.panelOpen) {
+      toggleConnPanel(false);
+      return;
+    }
+    if (laraLayout.mode !== 'wide' && laraLayout.sideOpen) sideToggle(false);
+  });
+}
+
+// 작업판 탭을 누르면 마지막으로 보던 화면을 기억하고, 좁은 화면에서는 서랍을 닫는다.
+if (typeof window.setView === 'function') {
+  const laraSetView = window.setView;
+  window.setView = function (v) {
+    laraSetView.apply(this, arguments);
+    if (LARA_DOC_VIEWS[v]) {
+      try {
+        localStorage.setItem('lara_doc', v);
+      } catch {}
+    }
+    if (laraLayout.mode !== 'wide' && laraLayout.sideOpen) sideToggle(false);
+  };
+}
+
+// 기존 화면 갱신(renderAll)이 끝나면 배치를 다시 계산한다.
+if (typeof window.renderAll === 'function') {
+  const laraRenderAll = window.renderAll;
+  window.renderAll = function () {
+    laraRenderAll.apply(this, arguments);
+    layoutApply();
+  };
+}
+
+chatInit();
+
+</script>
+<script>
+/* =====================================================================
+   🗓 오늘 일정·할 일·스레드 리드·메모 — 왼쪽 사이드바
+   이 PC의 dashboard.json 을 읽고 고친다. 화면에서 체크·추가·메모하면
+   바로 서버(/api/local/dashboard)에 저장되고, 라라나 SB_CustomerCenter 가
+   같은 형식으로 밀어 넣어도 그대로 반영된다.
+   ===================================================================== */
+
+const dash = {
+  doc: null,
+  summary: null,
+  open: true,
+  noteTimer: null,
+  loading: false,
+  lastServerAt: 0,
+  // 입력 폼은 평소에 접어 두고, 카드 머리의 ＋ 를 눌렀을 때만 펼친다.
+  forms: { event: false, task: false, lead: false },
+};
+
+const DASH_WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+function dashEsc(v) {
+  return window.LaraMD ? window.LaraMD.esc(v) : String(v == null ? '' : v);
+}
+
+function dashPad(n) {
+  return String(n).padStart(2, '0');
+}
+
+function dashDayStr(d) {
+  const x = d instanceof Date ? d : new Date(d);
+  if (isNaN(x.getTime())) return '';
+  return x.getFullYear() + '-' + dashPad(x.getMonth() + 1) + '-' + dashPad(x.getDate());
+}
+
+function dashToday() {
+  return dashDayStr(new Date());
+}
+
+function dashAddDays(dayStr, n) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayStr || ''));
+  if (!m) return dashToday();
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  d.setDate(d.getDate() + n);
+  return dashDayStr(d);
+}
+
+function dashShortDate(dayStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayStr || ''));
+  if (!m) return '';
+  const today = dashToday();
+  if (dayStr === today) return '오늘';
+  if (dayStr === dashAddDays(today, 1)) return '내일';
+  return Number(m[2]) + '/' + Number(m[3]);
+}
+
+function dashDateLabel() {
+  const d = new Date();
+  return d.getMonth() + 1 + '/' + dashPad(d.getDate()) + ' (' + DASH_WEEK[d.getDay()] + ')';
+}
+
+function dashNewId(prefix) {
+  return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+}
+
+/* ── 요약 계산(서버 summary 와 같은 규칙) ─────────────────────────── */
+
+function dashCalcSummary(doc) {
+  const today = dashToday();
+  const weekEnd = dashAddDays(today, 7);
+  const events = Array.isArray(doc && doc.events) ? doc.events : [];
+  const tasks = Array.isArray(doc && doc.tasks) ? doc.tasks : [];
+  const leads = Array.isArray(doc && doc.leads) ? doc.leads : [];
+  const key = (e) => (e.date || '9999-99-99') + ' ' + (e.time || '99:99');
+  const todayEvents = events.filter((e) => e && e.date === today).sort((a, b) => key(a).localeCompare(key(b)));
+  const upcomingEvents = events
+    .filter((e) => e && e.date && e.date !== today && e.date >= today && e.date <= weekEnd)
+    .sort((a, b) => key(a).localeCompare(key(b)));
+  const openTasks = tasks.filter((t) => t && !t.done);
+  return {
+    date: today,
+    todayEvents,
+    upcomingEvents,
+    openTasks: openTasks.length,
+    dueTodayTasks: openTasks.filter((t) => t.due === today).length,
+    openLeads: leads.length,
+    next: [...todayEvents, ...upcomingEvents].find((e) => !e.done) || null,
+  };
+}
+
+/* ── 그리기 ───────────────────────────────────────────────────────── */
+
+function dashRenderHead() {
+  const dateEl = document.getElementById('dashDate');
+  const sumEl = document.getElementById('dashSum');
+  if (dateEl) dateEl.textContent = dashDateLabel();
+  const s = dash.summary || dashCalcSummary(dash.doc || {});
+  let html = '';
+  if (s.next) {
+    const when = (s.next.date && s.next.date !== dashToday() ? dashShortDate(s.next.date) + ' ' : '') + (s.next.time || '');
+    html +=
+      '<span class="dash-pill hot" title="' + dashEsc((when + ' ' + (s.next.title || '')).trim()) + '">' +
+      (s.next.done ? '✔ ' : '다음 · ') +
+      '<b>' + dashEsc(when.trim()) + '</b>' +
+      (when.trim() ? ' ' : '') +
+      dashEsc(s.next.title) +
+      '</span>';
+  } else {
+    html += '<span class="dash-pill">오늘 남은 일정 없음</span>';
+  }
+  if (s.openTasks) {
+    html +=
+      '<span class="dash-pill' + (s.dueTodayTasks ? ' warn' : '') + '">할 일 ' + s.openTasks +
+      (s.dueTodayTasks ? ' · 오늘 ' + s.dueTodayTasks : '') + '</span>';
+  }
+  if (s.openLeads) html += '<span class="dash-pill">리드 ' + s.openLeads + '</span>';
+  if (sumEl) sumEl.innerHTML = html;
+}
+
+/** 카드 머리: 제목 · 개수 · ＋(입력 폼 펼치기). 좁은 사이드바에서 버튼이 눌리지 않게 한 줄로 둔다. */
+function dashSecHead(label, count, act, open) {
+  return (
+    '<h4><span>' + label + '</span>' +
+    '<span class="h4-right"><span class="n">' + count + '</span>' +
+    '<button class="dash-add-btn" type="button" data-act="' + act + '" aria-expanded="' + (open ? 'true' : 'false') + '" title="' + label + ' 추가" aria-label="' + label + ' 추가">＋</button></span></h4>'
+  );
+}
+
+function dashEventRow(e) {
+  const when = (e.date && e.date !== dashToday() ? dashShortDate(e.date) + ' ' : '') + (e.time || '');
+  return (
+    '<li class="dash-item' + (e.done ? ' done' : '') + '">' +
+    '<input type="checkbox" data-toggle="event" data-id="' + dashEsc(e.id) + '"' + (e.done ? ' checked' : '') + ' aria-label="' + dashEsc(e.title) + '">' +
+    '<div class="d-main">' +
+    (when ? '<span class="d-when">' + dashEsc(when) + '</span>' : '') +
+    '<b>' + dashEsc(e.title) + '</b></div>' +
+    '<button class="dash-del" data-act="del-event" data-id="' + dashEsc(e.id) + '" type="button" title="지우기">✕</button>' +
+    '</li>'
+  );
+}
+
+function dashTaskRow(t) {
+  const late = t.due && !t.done && t.due < dashToday();
+  return (
+    '<li class="dash-item' + (t.done ? ' done' : '') + '">' +
+    '<input type="checkbox" data-toggle="task" data-id="' + dashEsc(t.id) + '"' + (t.done ? ' checked' : '') + ' aria-label="' + dashEsc(t.text) + '">' +
+    '<div class="d-main">' +
+    (t.due ? '<span class="d-when">' + dashEsc(dashShortDate(t.due)) + '</span>' : '') +
+    dashEsc(t.text) +
+    (late ? '<span class="d-sub" style="color:var(--red)">기한 지남</span>' : '') +
+    '</div>' +
+    '<button class="dash-del" data-act="del-task" data-id="' + dashEsc(t.id) + '" type="button" title="지우기">✕</button>' +
+    '</li>'
+  );
+}
+
+function dashLeadRow(l) {
+  return (
+    '<li class="dash-item">' +
+    '<span class="d-main"><b>' + dashEsc(l.handle || '이름 없음') + '</b>' +
+    (l.note ? '<span class="d-sub">' + dashEsc(l.note) + '</span>' : '') +
+    '</span>' +
+    '<button class="dash-del" data-act="del-lead" data-id="' + dashEsc(l.id) + '" type="button" title="지우기">✕</button>' +
+    '</li>'
+  );
+}
+
+function dashRenderBody() {
+  const body = document.getElementById('dashBody');
+  if (!body) return;
+  const doc = dash.doc || { events: [], tasks: [], leads: [], note: '' };
+  const today = dashToday();
+  const all = Array.isArray(doc.events) ? doc.events.slice() : [];
+  all.sort((a, b) => ((a.date || '') + ' ' + (a.time || '99:99')).localeCompare((b.date || '') + ' ' + (b.time || '99:99')));
+  const todays = all.filter((e) => e.date === today);
+  const later = all.filter((e) => e.date !== today);
+  const tasks = Array.isArray(doc.tasks) ? doc.tasks.slice() : [];
+  tasks.sort((a, b) => Number(!!a.done) - Number(!!b.done));
+  const leads = Array.isArray(doc.leads) ? doc.leads.slice() : [];
+
+  body.hidden = false;
+  body.innerHTML =
+    '<div class="dash-sec">' +
+    dashSecHead('오늘 일정', todays.length, 'form-event', dash.forms.event) +
+    '<ul class="dash-list">' + (todays.length ? todays.map(dashEventRow).join('') : '<li class="dash-empty">오늘 일정이 없어요.</li>') + '</ul>' +
+    (later.length
+      ? '<h4 class="sub"><span>다음 일정</span><span class="n">' + later.length + '</span></h4>' +
+        '<ul class="dash-list">' + later.slice(0, 4).map(dashEventRow).join('') + '</ul>'
+      : '') +
+    (dash.forms.event
+      ? '<div class="dash-add">' +
+        '<input id="dashEvTitle" maxlength="120" placeholder="일정 내용 (예: 고객 상담)" aria-label="일정 내용">' +
+        '<div class="dash-add-row">' +
+        '<input id="dashEvDate" type="date" value="' + today + '" aria-label="날짜">' +
+        '<input id="dashEvTime" type="time" aria-label="시각">' +
+        '</div>' +
+        '<div class="dash-add-actions"><button data-act="cancel-event" type="button" class="dash-cancel">닫기</button>' +
+        '<button data-act="add-event" type="button" title="일정 추가">추가</button></div>' +
+        '</div>'
+      : '') +
+    '</div>' +
+    '<div class="dash-sec">' +
+    dashSecHead('할 일', tasks.filter((t) => !t.done).length, 'form-task', dash.forms.task) +
+    '<ul class="dash-list">' + (tasks.length ? tasks.map(dashTaskRow).join('') : '<li class="dash-empty">할 일이 없어요.</li>') + '</ul>' +
+    (dash.forms.task
+      ? '<div class="dash-add">' +
+        '<input id="dashTaskText" maxlength="160" placeholder="할 일 (예: 등록증 사진 받기)" aria-label="할 일 내용">' +
+        '<div class="dash-add-row">' +
+        '<input id="dashTaskDue" type="date" value="' + today + '" aria-label="기한">' +
+        '</div>' +
+        '<div class="dash-add-actions"><button data-act="cancel-task" type="button" class="dash-cancel">닫기</button>' +
+        '<button data-act="add-task" type="button" title="할 일 추가">추가</button></div>' +
+        '</div>'
+      : '') +
+    '</div>' +
+    '<div class="dash-sec">' +
+    dashSecHead('스레드 리드', leads.length, 'form-lead', dash.forms.lead) +
+    '<ul class="dash-list">' + (leads.length ? leads.map(dashLeadRow).join('') : '<li class="dash-empty">챙길 리드가 없어요.</li>') + '</ul>' +
+    (dash.forms.lead
+      ? '<div class="dash-add">' +
+        '<input id="dashLeadHandle" maxlength="60" placeholder="@아이디" aria-label="스레드 아이디">' +
+        '<input id="dashLeadNote" maxlength="300" placeholder="메모 (예: 그랜저 문의)" aria-label="리드 메모">' +
+        '<div class="dash-add-actions"><button data-act="cancel-lead" type="button" class="dash-cancel">닫기</button>' +
+        '<button data-act="add-lead" type="button" title="리드 추가">추가</button></div>' +
+        '</div>'
+      : '') +
+    '</div>' +
+    '<div class="dash-sec">' +
+    '<h4><span>메모</span></h4>' +
+    '<textarea class="dash-note" id="dashNote" maxlength="2000" placeholder="오늘 챙길 것, 고객 반응, 스레드 소재…"></textarea>' +
+    '<div class="dash-foot">체크·메모는 이 PC에 저장됩니다.</div>' +
+    '</div>';
+  const note = document.getElementById('dashNote');
+  if (note) note.value = doc.note || '';
+}
+
+function dashRender() {
+  dash.summary = dashCalcSummary(dash.doc || {});
+  dashRenderHead();
+  dashRenderBody();
+}
+
+/* ── 저장 ─────────────────────────────────────────────────────────── */
+
+function dashPayload(doc) {
+  return {
+    events: Array.isArray(doc.events) ? doc.events : [],
+    tasks: Array.isArray(doc.tasks) ? doc.tasks : [],
+    leads: Array.isArray(doc.leads) ? doc.leads : [],
+    note: typeof doc.note === 'string' ? doc.note : '',
+  };
+}
+
+async function dashCommit(next, label) {
+  dash.doc = next;
+  dashRender();
+  const r = await laraApi('/api/local/dashboard', { method: 'POST', body: { dashboard: dashPayload(next) } });
+  if (r.ok && r.data && r.data.dashboard) {
+    dash.doc = r.data.dashboard;
+    dash.summary = r.data.summary || dashCalcSummary(r.data.dashboard);
+    dash.lastServerAt = Date.now();
+    // 메모를 치는 중이면 다시 그리지 않는다(커서가 튀지 않게).
+    if (document.activeElement && document.activeElement.id === 'dashNote') dashRenderHead();
+    else dashRender();
+  } else {
+    showToast('요약판을 저장하지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
+  }
+  if (label) showToast(label);
+}
+
+function dashNoteChanged(value) {
+  if (!dash.doc) return;
+  dash.doc.note = value;
+  clearTimeout(dash.noteTimer);
+  dash.noteTimer = setTimeout(async () => {
+    const r = await laraApi('/api/local/dashboard', { method: 'POST', body: { note: value } });
+    if (r.ok && r.data && r.data.dashboard) {
+      dash.doc.note = r.data.dashboard.note;
+      dash.summary = r.data.summary || dash.summary;
+      dash.lastServerAt = Date.now();
+    } else {
+      showToast('메모를 저장하지 못했어요');
+    }
+  }, 700);
+}
+
+function dashAct(act, id) {
+  const doc = dash.doc || { events: [], tasks: [], leads: [], note: '' };
+  const next = {
+    events: (doc.events || []).slice(),
+    tasks: (doc.tasks || []).slice(),
+    leads: (doc.leads || []).slice(),
+    note: doc.note || '',
+  };
+  // 입력 폼 펼치기/접기 — 서버에 보내지 않고 화면만 바꾼다.
+  const formKey = act === 'form-event' ? 'event' : act === 'form-task' ? 'task' : act === 'form-lead' ? 'lead' : '';
+  if (formKey) {
+    dash.forms[formKey] = !dash.forms[formKey];
+    dashRenderBody();
+    if (dash.forms[formKey]) {
+      const el = document.getElementById(formKey === 'event' ? 'dashEvTitle' : formKey === 'task' ? 'dashTaskText' : 'dashLeadHandle');
+      if (el) el.focus();
+    }
+    return;
+  }
+  const cancelKey = act === 'cancel-event' ? 'event' : act === 'cancel-task' ? 'task' : act === 'cancel-lead' ? 'lead' : '';
+  if (cancelKey) {
+    dash.forms[cancelKey] = false;
+    dashRenderBody();
+    return;
+  }
+  if (act === 'del-event') {
+    next.events = next.events.filter((e) => e.id !== id);
+    return dashCommit(next, '일정을 지웠어요');
+  }
+  if (act === 'del-task') {
+    next.tasks = next.tasks.filter((t) => t.id !== id);
+    return dashCommit(next, '할 일을 지웠어요');
+  }
+  if (act === 'del-lead') {
+    next.leads = next.leads.filter((l) => l.id !== id);
+    return dashCommit(next, '리드를 지웠어요');
+  }
+  if (act === 'add-event') {
+    const titleEl = document.getElementById('dashEvTitle');
+    const dateEl = document.getElementById('dashEvDate');
+    const timeEl = document.getElementById('dashEvTime');
+    const title = titleEl ? titleEl.value.trim() : '';
+    if (!title) {
+      if (titleEl) titleEl.focus();
+      showToast('일정 내용을 먼저 적어 주세요');
+      return;
+    }
+    next.events.push({
+      id: dashNewId('ev'),
+      date: (dateEl && dateEl.value) || dashToday(),
+      time: (timeEl && timeEl.value) || '',
+      title: title,
+      done: false,
+      source: 'local',
+    });
+    dash.forms.event = false;
+    return dashCommit(next, '일정을 넣었어요');
+  }
+  if (act === 'add-task') {
+    const textEl = document.getElementById('dashTaskText');
+    const dueEl = document.getElementById('dashTaskDue');
+    const text = textEl ? textEl.value.trim() : '';
+    if (!text) {
+      if (textEl) textEl.focus();
+      showToast('할 일을 먼저 적어 주세요');
+      return;
+    }
+    next.tasks.push({ id: dashNewId('tk'), text: text, done: false, due: (dueEl && dueEl.value) || dashToday() });
+    dash.forms.task = false;
+    return dashCommit(next, '할 일을 넣었어요');
+  }
+  if (act === 'add-lead') {
+    const handleEl = document.getElementById('dashLeadHandle');
+    const noteEl = document.getElementById('dashLeadNote');
+    const handle = handleEl ? handleEl.value.trim() : '';
+    const note = noteEl ? noteEl.value.trim() : '';
+    if (!handle && !note) {
+      if (handleEl) handleEl.focus();
+      showToast('아이디나 메모를 적어 주세요');
+      return;
+    }
+    next.leads.push({ id: dashNewId('ld'), handle: handle, note: note, date: dashToday() });
+    dash.forms.lead = false;
+    return dashCommit(next, '리드를 넣었어요');
+  }
+  if (act === 'refresh') {
+    dashLoad(true);
+  }
+}
+
+function dashToggle(kind, id, done) {
+  const doc = dash.doc || { events: [], tasks: [], leads: [], note: '' };
+  const key = kind === 'event' ? 'events' : kind === 'task' ? 'tasks' : null;
+  if (!key) return;
+  const next = {
+    events: (doc.events || []).slice(),
+    tasks: (doc.tasks || []).slice(),
+    leads: (doc.leads || []).slice(),
+    note: doc.note || '',
+  };
+  next[key] = next[key].map((item) => (item.id === id ? { ...item, done: !!done } : item));
+  dashCommit(next, done ? '체크했어요' : '체크를 풀었어요');
+}
+
+/* 사이드바에서는 요약판이 늘 펼쳐져 있다(옛 접기 버튼 호환용). */
+function dashToggleOpen(force) {
+  dash.open = true;
+  dashRenderHead();
+  dashRenderBody();
+}
+
+/* ── 서버와 연결 ─────────────────────────────────────────────────── */
+
+async function dashLoad(manual) {
+  if (dash.loading) return;
+  dash.loading = true;
+  const r = await laraApi('/api/local/dashboard');
+  dash.loading = false;
+  if (r.ok && r.data && r.data.dashboard) {
+    dash.doc = r.data.dashboard;
+    dash.summary = r.data.summary || dashCalcSummary(dash.doc);
+    dashRender();
+    if (manual) showToast('오늘 일정을 새로 불러왔어요');
+  } else if (manual) {
+    showToast('오늘 일정을 불러오지 못했어요');
+  }
+}
+
+/** 다른 곳(라라·SB_CustomerCenter)이나 다른 창에서 바뀐 값이 SSE 로 온다. */
+function dashOnServer(doc) {
+  if (!doc || typeof doc !== 'object') return;
+  // 방금 내가 저장한 것이면 그대로 둔다.
+  if (Date.now() - dash.lastServerAt < 800) return;
+  dash.doc = doc;
+  const active = document.activeElement;
+  dash.summary = dashCalcSummary(doc);
+  dashRenderHead();
+  if (!active || (active.id !== 'dashNote' && !/^dash(Ev|Task|Lead)/.test(active.id || ''))) dashRenderBody();
+}
+
+function dashBind() {
+  const bar = document.getElementById('dashBar');
+  if (!bar || bar.dataset.bound === '1') return;
+  bar.dataset.bound = '1';
+  bar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    e.preventDefault();
+    dashAct(btn.dataset.act, btn.dataset.id);
+  });
+  bar.addEventListener('change', (e) => {
+    const cb = e.target.closest('input[data-toggle]');
+    if (!cb) return;
+    dashToggle(cb.dataset.toggle, cb.dataset.id, cb.checked);
+  });
+  bar.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'dashNote') dashNoteChanged(e.target.value);
+  });
+  // Enter 로도 바로 추가 (한글 조합 중 Enter 는 조합 확정에 맡긴다)
+  bar.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    const id = e.target && e.target.id;
+    const act = id === 'dashEvTitle' || id === 'dashEvDate' || id === 'dashEvTime' ? 'add-event'
+      : id === 'dashTaskText' || id === 'dashTaskDue' ? 'add-task'
+      : id === 'dashLeadHandle' || id === 'dashLeadNote' ? 'add-lead' : '';
+    if (!act) return;
+    e.preventDefault();
+    dashAct(act);
+  });
+}
+
+function dashInit() {
+  dash.open = true;
+  dashBind();
+  dashRenderHead();
+  dashRenderBody();
+  dashLoad(false);
+}
+
+dashInit();
+
+</script>
+</body>
+</html>

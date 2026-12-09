@@ -1,0 +1,678 @@
+// 서버 통합 검증 (브라우저 없이): 로그인 유지 · SSE 중계 · 전송 · 카드 답변 · 보안 경계
+//   node --test test/
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { startMockPickle } from './mock-pickle.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.resolve(HERE, '..');
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function waitFor(fn, { timeout = 8000, step = 120, label = '조건' } = {}) {
+  const started = Date.now();
+  let last;
+  while (Date.now() - started < timeout) {
+    try {
+      last = await fn();
+      if (last) return last;
+    } catch (e) {
+      last = e;
+    }
+    await sleep(step);
+  }
+  throw new Error(`${label} 대기 시간 초과: ${last && last.message ? last.message : JSON.stringify(last)}`);
+}
+
+async function startApp({ home, port, baseUrl, seedSession }) {
+  if (seedSession) {
+    fs.mkdirSync(home, { recursive: true });
+    fs.writeFileSync(path.join(home, 'session.json'), JSON.stringify(seedSession), 'utf8');
+  }
+  const child = spawn(process.execPath, [path.join(APP, 'server.mjs')], {
+    cwd: APP,
+    env: {
+      ...process.env,
+      LARATALK_HOME: home,
+      LARATALK_PORT: String(port),
+      LARATALK_BASE_URL: baseUrl,
+      LARATALK_NO_BROWSER: '1',
+      LARATALK_VERBOSE: '1',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let out = '';
+  child.stdout.on('data', (d) => (out += d.toString()));
+  child.stderr.on('data', (d) => (out += d.toString()));
+  const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
+
+  const actual = await waitFor(
+    async () => {
+      for (let p = port; p < port + 6; p++) {
+        try {
+          const res = await fetch(`http://127.0.0.1:${p}/api/health`, { signal: AbortSignal.timeout(400) });
+          if (res.ok) {
+            const json = await res.json();
+            if (json.app === 'laratalk-pc') return p;
+          }
+        } catch {}
+      }
+      return 0;
+    },
+    { timeout: 10000, label: '서버 기동' },
+  );
+
+  return {
+    child,
+    port: actual,
+    base: `http://127.0.0.1:${actual}`,
+    log: () => out,
+    exited,
+    async stop() {
+      if (child.exitCode !== null) return;
+      try {
+        await fetch(`http://127.0.0.1:${actual}/api/local/shutdown`, { method: 'POST', headers: { 'x-laratalk': '1' } });
+      } catch {}
+      const code = await Promise.race([exited, sleep(3000).then(() => 'timeout')]);
+      if (code === 'timeout') {
+        child.kill('SIGKILL');
+        return 'killed';
+      }
+      return code;
+    },
+  };
+}
+
+async function getJson(base, p, init) {
+  const res = await fetch(base + p, init);
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {}
+  return { status: res.status, data };
+}
+
+/** 로컬 SSE 를 읽어 원하는 이벤트가 올 때까지 기다린다. */
+async function readLocalEvents(base, wanted, timeoutMs = 4000) {
+  const ctl = new AbortController();
+  const res = await fetch(base + '/api/local/events', { signal: ctl.signal });
+  assert.equal(res.status, 200);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  const seen = [];
+  const deadline = Date.now() + timeoutMs;
+  try {
+    while (Date.now() < deadline) {
+      let chunk;
+      try {
+        chunk = await reader.read();
+      } catch {
+        break;
+      }
+      const { done, value } = chunk;
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+      for (const part of parts) {
+        const ev = /^event: (.+)$/m.exec(part);
+        const data = /^data: (.+)$/m.exec(part);
+        if (!ev) continue;
+        const item = { event: ev[1], data: data ? JSON.parse(data[1]) : null };
+        seen.push(item);
+        if (wanted(item)) {
+          try {
+            await reader.cancel();
+          } catch {}
+          return { events: seen, match: item };
+        }
+      }
+    }
+    return { events: seen, match: null };
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {}
+    ctl.abort();
+  }
+}
+
+test('로그인 세션 유지 → 자동 갱신 → 대화방 연결 → 기록 로드', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
+  const app = await startApp({
+    home,
+    port: 48900,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_mock_1', room_id: 'mock-room', user_id: 'user-live-test' },
+  });
+  try {
+    const state = await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return r.data && r.data.phase === 'connected' ? r.data : null;
+      },
+      { label: '연결' },
+    );
+    assert.equal(state.room.id, 'mock-room');
+    assert.equal(state.me.display_name, '김민수');
+    assert.equal(mock.state.refreshes, 1, '시작할 때 세션을 한 번 갱신해야 한다');
+    assert.equal(mock.state.token, 'ls_mock_2');
+
+    const saved = JSON.parse(fs.readFileSync(path.join(home, 'session.json'), 'utf8'));
+    assert.equal(saved.login_session_token, 'ls_mock_2', '갱신된 리프레시 토큰을 즉시 저장해야 한다');
+    assert.ok(!JSON.stringify(state).includes('eyJ'), '화면으로 가는 상태에 토큰이 없어야 한다');
+
+    const hist = await getJson(app.base, '/api/local/history');
+    assert.equal(hist.status, 200);
+    assert.ok(hist.data.messages.length >= 3);
+    assert.equal(hist.data.messages[0].role, 'user');
+    assert.ok(hist.data.messages.some((m) => m.role === 'agent_request'));
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('실시간 수신(SSE 중계) · 메시지 전송 · 카드 답변', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
+  const app = await startApp({
+    home,
+    port: 48910,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_mock_1', room_id: 'mock-room' },
+  });
+  try {
+    await waitFor(async () => (await getJson(app.base, '/api/local/state')).data.phase === 'connected', { label: '연결' });
+
+    // 1) 라라 쪽에서 새 메시지가 생기면 로컬 SSE 로 1초 안쪽에 와야 한다
+    const listening = readLocalEvents(app.base, (e) => e.event === 'chat' && e.data && e.data.kind === 'assistant' && /실시간/.test(e.data.text || ''), 5000);
+    await sleep(300);
+    const t0 = Date.now();
+    await fetch(mock.baseUrl + '/__mock/emit', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ role: 'assistant', id: 'live-1', text: '<bubble>실시간으로 도착한 답장이에요.</bubble>' }),
+    });
+    const got = await listening;
+    const elapsed = Date.now() - t0;
+    assert.ok(got.match, '로컬 SSE 로 chat 이벤트가 와야 한다: ' + JSON.stringify(got.events.map((e) => e.event)));
+    assert.ok(elapsed < 2000, `체감 실시간(2초 이내) 이어야 한다 (실제 ${elapsed}ms)`);
+
+    // 2) 보내기
+    const sent = await getJson(app.base, '/api/local/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-laratalk': '1' },
+      body: JSON.stringify({ text: '내일 오전 상담 일정 잡아 줘', client_msg_id: 'c-1' }),
+    });
+    assert.equal(sent.status, 200);
+    assert.equal(sent.data.ok, true);
+    assert.equal(mock.state.sent.length, 1);
+    assert.equal(mock.state.sent[0].text, '내일 오전 상담 일정 잡아 줘');
+    assert.equal(mock.state.sent[0].client_msg_id, 'c-1');
+
+    // 3) 카드 답변
+    const ans = await getJson(app.base, '/api/local/answer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-laratalk': '1' },
+      body: JSON.stringify({ request_id: 'req-choice-1', action: 'answered', option_id: 'opt-1' }),
+    });
+    assert.equal(ans.status, 200);
+    assert.equal(ans.data.ok, true);
+    assert.equal(mock.state.answers.length, 1);
+    assert.equal(mock.state.answers[0].body.option_id, 'opt-1');
+    assert.equal(mock.state.answers[0].body.in_call, false);
+
+    // 4) 첨부 중계
+    const img = await fetch(app.base + '/api/local/attachment?path=' + encodeURIComponent('attachments/2026-12-09/a.png'));
+    assert.equal(img.status, 200);
+    assert.equal(img.headers.get('content-type'), 'image/png');
+    assert.ok((await img.arrayBuffer()).byteLength > 10);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('세션이 죽으면 로그아웃 상태로 되돌리고 저장된 세션을 지운다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
+  const app = await startApp({
+    home,
+    port: 48920,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_dead', room_id: 'mock-room' },
+  });
+  try {
+    const state = await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return r.data && r.data.phase === 'signed_out' ? r.data : null;
+      },
+      { label: '로그아웃 상태' },
+    );
+    assert.match(state.error || '', /로그인 세션이 끝났어요/);
+    assert.equal(fs.existsSync(path.join(home, 'session.json')), false);
+    const send = await getJson(app.base, '/api/local/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-laratalk': '1' },
+      body: JSON.stringify({ text: '안녕' }),
+    });
+    assert.equal(send.status, 409);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('로그인 전: 연결 필요 상태 · 카카오 로그인 시작 · 잘못된 붙여넣기 거부', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
+  const app = await startApp({ home, port: 48930, baseUrl: mock.baseUrl });
+  try {
+    const state = await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return r.data && r.data.phase === 'signed_out' ? r.data : null;
+      },
+      { label: '로그인 필요' },
+    );
+    assert.equal(state.has_session, false);
+    assert.equal(state.room, null);
+
+    const started = await getJson(app.base, '/api/auth/kakao/start', {
+      method: 'POST',
+      headers: { 'x-laratalk': '1' },
+    });
+    assert.equal(started.status, 200);
+    assert.match(started.data.url, /^https:\/\/kauth\.kakao\.com\/oauth\/authorize\?/);
+    assert.ok(started.data.url.includes('code_challenge_method=S256'));
+
+    const waiting = await getJson(app.base, '/api/auth/status');
+    assert.equal(waiting.data.auth_waiting, true);
+
+    const bad = await getJson(app.base, '/api/auth/kakao/paste', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-laratalk': '1' },
+      body: JSON.stringify({ text: 'https://example.com?code=x' }),
+    });
+    assert.equal(bad.status, 502);
+    assert.match(bad.data.error, /리다이렉트 주소/);
+
+    const after = await getJson(app.base, '/api/local/state');
+    assert.match(after.data.error, /리다이렉트 주소/);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('로컬 서버 경계: 다른 이름의 호스트·다른 출처·헤더 없는 POST 는 거부', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
+  const app = await startApp({ home, port: 48940, baseUrl: mock.baseUrl });
+  try {
+    await waitFor(async () => (await getJson(app.base, '/api/local/state')).data.phase, { label: '기동' });
+
+    // Host 가 다르면(DNS 재바인딩) 거부
+    const badHost = await new Promise((resolve) => {
+      const req = http.request(
+        { host: '127.0.0.1', port: app.port, path: '/api/local/state', headers: { host: 'evil.example.com' } },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode);
+        },
+      );
+      req.on('error', () => resolve(0));
+      req.end();
+    });
+    assert.equal(badHost, 403);
+
+    // 다른 사이트에서 보낸 것처럼 Origin 이 붙으면 거부
+    const badOrigin = await fetch(app.base + '/api/local/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-laratalk': '1', origin: 'https://evil.example.com' },
+      body: JSON.stringify({ text: 'x' }),
+    });
+    assert.equal(badOrigin.status, 403);
+
+    // 화면 밖(다른 사이트의 폼)에서 온 POST 는 x-laratalk 헤더가 없어 거부
+    const noHeader = await fetch(app.base + '/api/local/logout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(noHeader.status, 403);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('이벤트 줄기가 끊겨도 스스로 다시 연결하고 놓친 메시지를 채운다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
+  const app = await startApp({
+    home,
+    port: 48915,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_mock_1', room_id: 'mock-room' },
+  });
+  try {
+    await waitFor(async () => (await getJson(app.base, '/api/local/state')).data.phase === 'connected', { label: '연결' });
+    await waitFor(async () => mock.state.sseClients.size > 0, { label: '이벤트 줄기' });
+
+    // 줄기를 끊고, 그 사이에 생긴 메시지는 delta 로 채워져야 한다
+    await fetch(mock.baseUrl + '/__mock/drop', { method: 'POST' });
+    await sleep(200);
+    await fetch(mock.baseUrl + '/__mock/emit', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ role: 'assistant', id: 'missed-1', text: '<bubble>끊긴 사이에 도착한 글</bubble>' }),
+    });
+
+    const listening = readLocalEvents(app.base, (e) => e.event === 'items' && (e.data.items || []).some((it) => /끊긴 사이에 도착한 글/.test(it.text || '')), 8000);
+    const got = await listening;
+    assert.ok(got.match, '다시 연결하면서 놓친 메시지를 보내야 한다: ' + JSON.stringify(got.events.map((e) => e.event)));
+
+    const state = await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return r.data && r.data.stream === 'open' ? mock.state.sseClients.size : 0;
+      },
+      { timeout: 10000, label: '재연결' },
+    );
+    assert.ok(state > 0);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('포트가 사용 중이면 다음 빈 포트로 옮겨 간다', async () => {
+  const blocker = http.createServer((req, res) => {
+    res.writeHead(200);
+    res.end('not-laratalk');
+  });
+  await new Promise((r) => blocker.listen(48980, '127.0.0.1', r));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-port-'));
+  const app = await startApp({ home, port: 48980 });
+  try {
+    assert.notEqual(app.port, 48980, '이미 쓰는 포트를 그대로 쓰면 안 된다');
+    const rt = JSON.parse(fs.readFileSync(path.join(home, 'runtime.json'), 'utf8'));
+    assert.equal(Number(rt.port), app.port, '실제 포트를 기록해 둬야 launch/종료가 찾는다');
+  } finally {
+    await app.stop();
+    await new Promise((r) => blocker.close(r));
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('카카오 콜백이 URL 스킴 프로세스에서 로컬 서버로 전달된다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-cb-'));
+  const app = await startApp({ home, port: 48985, baseUrl: mock.baseUrl });
+  try {
+    await waitFor(async () => (await getJson(app.base, '/api/local/state')).data.phase === 'signed_out', { label: '기동' });
+    await getJson(app.base, '/api/auth/kakao/start', { method: 'POST', headers: { 'x-laratalk': '1' } });
+
+    // 레지스트리에 등록되는 명령과 같은 모양으로 콜백 프로세스를 실행한다
+    const child = spawn(process.execPath, [path.join(APP, 'callback.mjs'), '--scheme-forward', String(app.port), 'https://example.com/?code=x'], {
+      cwd: APP,
+    });
+    const code = await new Promise((r) => child.on('exit', r));
+    assert.equal(code, 0);
+
+    const after = await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return (r.data && /리다이렉트 주소/.test(r.data.error || '')) ? r.data : null;
+      },
+      { label: '콜백 처리' },
+    );
+    assert.equal(after.auth_waiting, true, '잘못된 콜백 뒤에도 붙여넣기로 다시 마칠 수 있게 기다림 상태를 남긴다');
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('종료 요청으로 서버가 스스로 끝난다', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
+  const app = await startApp({ home, port: 48950 });
+  const code = await app.stop();
+  assert.notEqual(code, 'killed');
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+/* ── 첨부·요약판 ────────────────────────────────────────────────────────── */
+
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAJUlEQVR42mP8z8Dwn4GBgYGJgYGBgYGBgYGBgYGBgYGBgYEBAG9RA/8AAAAASUVORK5CYII=',
+  'base64',
+);
+
+test('첨부: 올리기 → 입력창 대기 → 전송 직전 풀기 · 형식·크기 거부', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-att-'));
+  const app = await startApp({
+    home,
+    port: 48995,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_mock_1', room_id: 'mock-room' },
+  });
+  const H = { 'x-laratalk': '1' };
+  try {
+    await waitFor(async () => (await getJson(app.base, '/api/local/state')).data.phase === 'connected', { label: '연결' });
+
+    // 1) 그림 올리기
+    const up = await fetch(app.base + '/api/local/upload?filename=' + encodeURIComponent('견적서 메모.png'), {
+      method: 'POST',
+      headers: { ...H, 'content-type': 'image/png' },
+      body: TINY_PNG,
+    });
+    const upJson = await up.json();
+    assert.equal(up.status, 200, JSON.stringify(upJson));
+    assert.equal(upJson.ok, true);
+    assert.match(upJson.ref, /^attachments\/.+\.png$/);
+    assert.ok(upJson.upload_id, 'upload_id 를 돌려준다');
+    assert.equal(upJson.size, TINY_PNG.length);
+    assert.equal(upJson.kind, 'image');
+    assert.equal(mock.state.uploads.length, 1);
+    assert.equal(mock.state.uploads[0].bytes, TINY_PNG.length, '파일 본문이 그대로 올라가야 한다');
+    assert.equal(mock.state.uploads[0].app_headers, false, '업로드는 앱 식별 헤더 없이 토큰만');
+    assert.equal(mock.state.pending.size, 1, '입력창 대기로 등록된다');
+
+    // 2) 받지 않는 형식·빈 파일
+    const mov = await fetch(app.base + '/api/local/upload?filename=clip.mov', { method: 'POST', headers: { ...H, 'content-type': 'video/quicktime' }, body: TINY_PNG });
+    assert.equal(mov.status, 415);
+    const empty = await fetch(app.base + '/api/local/upload?filename=blank.png', { method: 'POST', headers: { ...H, 'content-type': 'image/png' }, body: Buffer.alloc(0) });
+    assert.equal(empty.status, 400);
+    assert.equal(mock.state.uploads.length, 1, '거부된 파일은 서버로 가지 않는다');
+
+    // 3) 화면 밖에서 보낸 POST 는 헤더가 없어 거부
+    const noHeader = await fetch(app.base + '/api/local/upload?filename=a.png', { method: 'POST', headers: { 'content-type': 'image/png' }, body: TINY_PNG });
+    assert.equal(noHeader.status, 403);
+
+    // 3b) 압축(zip)·코드(py) 파일도 올릴 수 있다
+    const zipUp = await fetch(app.base + '/api/local/upload?filename=' + encodeURIComponent('견적모음.zip'), {
+      method: 'POST',
+      headers: { ...H, 'content-type': 'application/zip' },
+      body: Buffer.from('PK\u0003\u0004zip'),
+    });
+    const zipJson = await zipUp.json();
+    assert.equal(zipUp.status, 200, JSON.stringify(zipJson));
+    assert.equal(zipJson.mime, 'application/zip');
+    assert.equal(zipJson.kind, 'file');
+    const pyUp = await fetch(app.base + '/api/local/upload?filename=crawler.py', {
+      method: 'POST',
+      headers: { ...H, 'content-type': 'text/plain' },
+      body: Buffer.from('print(1)\n'),
+    });
+    const pyJson = await pyUp.json();
+    assert.equal(pyUp.status, 200, JSON.stringify(pyJson));
+    assert.equal(pyJson.mime, 'text/plain');
+    assert.match(pyJson.ref, /^attachments\/.+\.py$/);
+    assert.equal(mock.state.uploads.length, 3, '압축·코드도 서버까지 올라간다');
+    for (const id of [zipJson.upload_id, pyJson.upload_id]) {
+      await getJson(app.base, '/api/local/upload/release', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...H },
+        body: JSON.stringify({ upload_id: id }),
+      });
+    }
+    assert.equal(mock.state.pending.size, 1, '대기 줄은 원래 한 개로 돌아온다');
+
+    // 4) 첨부만 있는 메시지 전송
+    const sent = await getJson(app.base, '/api/local/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...H },
+      body: JSON.stringify({ text: '', client_msg_id: 'c-att-1', attachments: [{ ref: upJson.ref, upload_id: upJson.upload_id }] }),
+    });
+    assert.equal(sent.status, 200, JSON.stringify(sent.data));
+    assert.equal(mock.state.sent.length, 1);
+    assert.deepEqual(mock.state.sent[0].attachments, [upJson.ref], '첨부 경로가 메시지에 실린다');
+    assert.equal(mock.state.pending.size, 0, '보내기 직전에 입력창 대기를 풀어야 한다');
+    assert.equal(mock.state.released[mock.state.released.length - 1], upJson.upload_id, '보낸 첨부의 대기를 풀어야 한다');
+
+    // 5) 잘못된 경로·빈 메시지
+    const badRef = await getJson(app.base, '/api/local/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...H },
+      body: JSON.stringify({ text: '', attachments: ['../../etc/passwd'] }),
+    });
+    assert.equal(badRef.status, 400);
+    const nothing = await getJson(app.base, '/api/local/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...H },
+      body: JSON.stringify({ text: '   ' }),
+    });
+    assert.equal(nothing.status, 400);
+
+    // 6) 첨부를 빼면 대기도 풀린다
+    const up2 = (await (await fetch(app.base + '/api/local/upload?filename=cancel.png', { method: 'POST', headers: { ...H, 'content-type': 'image/png' }, body: TINY_PNG })).json());
+    assert.equal(mock.state.pending.size, 1);
+    const rel = await getJson(app.base, '/api/local/upload/release', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...H },
+      body: JSON.stringify({ upload_id: up2.upload_id }),
+    });
+    assert.equal(rel.status, 200);
+    assert.equal(mock.state.pending.size, 0);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('요약판: 빈 채로 시작 → 채우면 저장 → 새로 읽어도 유지 · SSE 로도 알린다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-dash-'));
+  const app = await startApp({ home, port: 48996, baseUrl: mock.baseUrl });
+  const H = { 'content-type': 'application/json', 'x-laratalk': '1' };
+  const d0 = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const today = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
+  try {
+    const first = await getJson(app.base, '/api/local/dashboard');
+    assert.equal(first.status, 200);
+    const doc = first.data.dashboard;
+    assert.deepEqual(doc.events, [], '처음에는 개인 일정이 없다');
+    assert.deepEqual(doc.tasks, []);
+    assert.deepEqual(doc.leads, []);
+    assert.equal(first.data.summary.next, null);
+    assert.equal(fs.existsSync(path.join(home, 'dashboard.json')), true, '파일로 남긴다');
+
+    // 화면에서 직접 적은 것처럼 오늘 일정·할 일·리드를 채운다
+    const filled = await getJson(app.base, '/api/local/dashboard', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({
+        events: [{ date: today, time: '17:00', title: '차량 인도' }],
+        tasks: [{ text: '서류 챙기기', due: today }],
+        leads: [{ handle: '@sample_lead', note: '답장 대기' }],
+      }),
+    });
+    assert.equal(filled.status, 200);
+    assert.equal(filled.data.dashboard.events.length, 1);
+    assert.equal(filled.data.dashboard.tasks.length, 1);
+    assert.equal(filled.data.dashboard.leads[0].handle, '@sample_lead');
+
+    // 다른 곳(라라·다른 창)이 바뀌면 SSE 로 알린다
+    const listening = readLocalEvents(app.base, (e) => e.event === 'dashboard' && (e.data.tasks || []).some((t) => t.done), 5000);
+    await sleep(250);
+    const tasks = filled.data.dashboard.tasks.map((t) => ({ ...t, done: true }));
+    const posted = await getJson(app.base, '/api/local/dashboard', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ dashboard: { tasks } }),
+    });
+    assert.equal(posted.status, 200);
+    assert.equal(posted.data.dashboard.tasks[0].done, true);
+    assert.equal(posted.data.dashboard.events.length, 1, '일부만 보내도 나머지는 그대로');
+    const got = await listening;
+    assert.ok(got.match, 'SSE dashboard 이벤트가 와야 한다: ' + JSON.stringify(got.events.map((e) => e.event)));
+
+    // 메모만 갱신
+    await getJson(app.base, '/api/local/dashboard', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ note: '오후 5시 인도 전 세차 확인' }),
+    });
+    // 외부 프로그램이 통째로 밀어 넣기
+    const replaced = await getJson(app.base, '/api/local/dashboard', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({
+        replace: true,
+        dashboard: {
+          events: [{ date: '2026-12-10', time: '18:00', title: '지인 상담' }],
+          tasks: [],
+          leads: [{ handle: '@sample_lead', note: 'DM 회신 대기' }],
+          note: '외부에서 갱신',
+        },
+      }),
+    });
+    assert.equal(replaced.status, 200);
+
+    // 서버를 다시 읽어도 파일에서 그대로
+    const again = await getJson(app.base, '/api/local/dashboard');
+    assert.equal(again.data.dashboard.events.length, 1);
+    assert.equal(again.data.dashboard.note, '외부에서 갱신');
+    const onDisk = JSON.parse(fs.readFileSync(path.join(home, 'dashboard.json'), 'utf8'));
+    assert.equal(onDisk.events.length, 1);
+    assert.equal(onDisk.leads[0].note, 'DM 회신 대기');
+    assert.equal(onDisk.tasks.length, 0);
+
+    // 화면 밖 POST 는 거부
+    const noHeader = await fetch(app.base + '/api/local/dashboard', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ note: '남의 요청' }),
+    });
+    assert.equal(noHeader.status, 403);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
