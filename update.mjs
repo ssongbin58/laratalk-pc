@@ -384,7 +384,11 @@ export async function runUpdate(opts = {}) {
     applied = applyArchive(files, { root, home });
     writeVersion(home, sha);
     writeState(home, state, { checked_at: new Date(now).toISOString(), etag: found.etag || state.etag, applied_at: new Date().toISOString(), applied_sha: sha, last_error: '' });
-    say(`업데이트 완료 — ${applied.written.length}개 파일 (${sha.slice(0, 7)})`);
+    say(
+      applied.written.length
+        ? `업데이트 완료 — ${applied.written.length}개 파일 (${sha.slice(0, 7)})`
+        : `바꿀 파일이 없어요 — 이미 저장소와 같은 파일입니다 (${sha.slice(0, 7)})`,
+    );
   } catch (e) {
     say('업데이트를 적용하지 못했어요 — 지금 버전으로 실행합니다.');
   } finally {
