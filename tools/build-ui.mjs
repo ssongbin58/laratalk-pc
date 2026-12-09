@@ -203,7 +203,7 @@ ${cssAll}
             <button id="modeCorp" onclick="setMode('corp')">법인</button>
             <button id="modePersonal" onclick="setMode('personal')">개인</button>
           </div>
-          <button class="icon-btn card-btn" id="cardBtn" type="button" onclick="toggleCardPanel(true)" title="내 명함 (전화·이메일)" aria-label="내 명함">🪪</button>
+          <button class="icon-btn card-btn" id="cardBtn" type="button" onclick="toggleCardPanel(true)" title="내 명함 (전화·이메일)" aria-label="내 명함">명함</button>
         </div>
 
         <div class="doc-scroll" id="docScroll">
@@ -237,7 +237,7 @@ ${tail}
 <div class="conn-modal" id="cardPanel" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
   <div class="conn-card">
     <div class="conn-card-head">
-      <b id="cardTitle">🪪 내 명함</b>
+      <b id="cardTitle">내 명함</b>
       <button class="conn-x" type="button" onclick="toggleCardPanel(false)" aria-label="닫기">✕</button>
     </div>
     <p class="conn-desc" id="cardNote">한 번만 적어 두면 안내표 이미지 아래와 답문의 서명에 들어갑니다. (이 PC 에만 저장)</p>

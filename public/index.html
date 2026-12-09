@@ -1191,8 +1191,8 @@
     display: flex; align-items: center; justify-content: center;
   }
 
-  /* ===== 내 명함 (🪪 전화·이메일 — 안내표·답문의 서명) ===== */
-  .doc-head .card-btn { flex: 0 0 auto; font-size: 13px; }
+  /* ===== 내 명함 (전화·이메일 — 안내표·답문의 서명) ===== */
+  .doc-head .card-btn { flex: 0 0 auto; font-size: 11.5px; font-weight: 700; padding: 6px 9px; }
   .card-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
   .card-fields label {
     display: flex; flex-direction: column; gap: 5px;
@@ -1462,7 +1462,7 @@
             <button id="modeCorp" onclick="setMode('corp')">법인</button>
             <button id="modePersonal" onclick="setMode('personal')">개인</button>
           </div>
-          <button class="icon-btn card-btn" id="cardBtn" type="button" onclick="toggleCardPanel(true)" title="내 명함 (전화·이메일)" aria-label="내 명함">🪪</button>
+          <button class="icon-btn card-btn" id="cardBtn" type="button" onclick="toggleCardPanel(true)" title="내 명함 (전화·이메일)" aria-label="내 명함">명함</button>
         </div>
 
         <div class="doc-scroll" id="docScroll">
@@ -1696,7 +1696,7 @@
 <div class="conn-modal" id="cardPanel" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
   <div class="conn-card">
     <div class="conn-card-head">
-      <b id="cardTitle">🪪 내 명함</b>
+      <b id="cardTitle">내 명함</b>
       <button class="conn-x" type="button" onclick="toggleCardPanel(false)" aria-label="닫기">✕</button>
     </div>
     <p class="conn-desc" id="cardNote">한 번만 적어 두면 안내표 이미지 아래와 답문의 서명에 들어갑니다. (이 PC 에만 저장)</p>
@@ -1715,7 +1715,7 @@
 <script src="md.js"></script>
 <script>
 /* =====================================================================
-   🪪 내 명함 — 안내표 이미지 아래·답문의 서명에 들어가는 내 연락처
+   내 명함 — 안내표 이미지 아래·답문의 서명에 들어가는 내 연락처
    · 전화번호·이메일은 코드에 넣지 않는다(공개 저장소). 이 PC 의 브라우저에만 저장한다.
    · 저장 위치: localStorage 'laratalk.card.v1'  (라라톡 PC 파일을 새로 덮어써도 그대로)
    · 비어 있으면 그 줄은 아예 넣지 않는다(빈 전화번호 줄이 나가지 않게).

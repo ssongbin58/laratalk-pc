@@ -463,7 +463,7 @@ async function main() {
   check('답문의 멘트가 고객 이름·경로를 반영한다', reply.includes('김철수') && reply.includes('방문'));
   await page.screenshot({ path: path.join(ART, '05-reply-3col.png') });
 
-  console.log('\n[5a] 내 명함 (🪪 전화·이메일 → 안내표·답문의 서명)');
+  console.log('\n[5a] 내 명함 (전화·이메일 → 안내표·답문의 서명)');
   await page.click('#cardBtn');
   await sleep(300);
   const cardState = await page.evaluate(() => {
