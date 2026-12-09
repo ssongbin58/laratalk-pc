@@ -192,3 +192,85 @@
     border-radius: 5px; padding: 0 4px; font-size: 11.5px;
     font-family: 'JetBrains Mono', 'D2Coding', monospace; overflow-wrap: anywhere;
   }
+
+  /* ===== 사진·파일 확대 팝업(라이트박스) =====
+     말풍선 사진은 눌러서 화면에 꽉 차게(비율 그대로 contain),
+     텍스트·코드·로그 파일은 누르면 내용을 보여 준다. */
+  .bubble.md .md-img { cursor: zoom-in; }
+  .bubble.md .md-img:hover { filter: brightness(.95); }
+  .file-chip { cursor: pointer; }
+  .file-chip:hover, .file-chip:focus-visible { border-color: #D9B443; background: var(--gold-soft); }
+  .msg.me .file-chip:hover { background: rgba(255, 255, 255, .2); }
+  .file-chip:focus-visible { outline: 2px solid #E9CE7F; outline-offset: 1px; }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(24, 20, 14, .84);
+  }
+  .lightbox[hidden] { display: none; }
+  .lb-panel {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    width: 100%; height: 100%; max-width: 1500px;
+    background: #211C15; color: #FBF3DF;
+    border: 1px solid rgba(255, 243, 214, .14); border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5); overflow: hidden;
+  }
+  .lb-head {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-bottom: 1px solid rgba(255, 243, 214, .12);
+    background: rgba(255, 255, 255, .04);
+  }
+  .lb-name {
+    flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lb-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+  .lb-btn {
+    display: inline-flex; align-items: center; height: 28px; padding: 0 10px;
+    border: 1px solid rgba(255, 243, 214, .22); border-radius: 8px;
+    background: rgba(255, 255, 255, .06); color: #FBF3DF;
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+  }
+  .lb-btn:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 243, 214, .38); }
+  .lb-btn[hidden] { display: none; }
+  .lb-x {
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(255, 243, 214, .22); background: rgba(255, 255, 255, .06);
+    color: #FBF3DF; font-family: inherit; font-size: 13px;
+  }
+  .lb-x:hover { background: var(--red); border-color: var(--red); }
+  .lb-body {
+    flex: 1 1 auto; min-height: 0; min-width: 0; display: flex;
+    align-items: center; justify-content: center;
+    overflow: hidden; background: #17130E;
+  }
+  .lb-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .lb-text {
+    margin: 0; width: 100%; height: 100%; overflow: auto; box-sizing: border-box;
+    padding: 14px 16px; background: #17130E; color: #F3EBD8;
+    font-family: 'JetBrains Mono', 'D2Coding', 'Malgun Gothic', monospace;
+    font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+    tab-size: 2;
+  }
+  .lb-frame { width: 100%; height: 100%; border: 0; background: #FFFFFF; }
+  .lb-file {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 30px 24px; text-align: center;
+  }
+  .lb-file .lb-ico { font-size: 54px; line-height: 1; }
+  .lb-file b { font-size: 15px; overflow-wrap: anywhere; }
+  .lb-file small { font-size: 12px; color: #CFC3A8; line-height: 1.6; max-width: 460px; }
+  .lb-note { padding: 26px; font-size: 13px; line-height: 1.8; color: #E8DDC5; text-align: center; }
+  .lb-note a { color: var(--gold-2); }
+  .lb-foot {
+    flex: 0 0 auto; padding: 6px 12px; font-size: 11px; color: #B9AD93;
+    border-top: 1px solid rgba(255, 243, 214, .1); background: rgba(255, 255, 255, .03);
+  }
+  @media (max-width: 700px) {
+    .lightbox { padding: 8px; }
+    .lb-panel { border-radius: 10px; }
+    .lb-head { padding: 7px 8px; }
+    .lb-btn { padding: 0 8px; font-size: 11px; }
+  }

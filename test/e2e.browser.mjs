@@ -507,9 +507,9 @@ async function main() {
     };
   });
   check('Pretendard 웹폰트를 불러온다', /pretendardvariable.*\.css/.test(style.link), style.link);
-  check('본문 글꼴이 Pretendard Variable 부터', /^"?Pretendard Variable/.test(style.fam), style.fam);
+  check('본문 글꼴이 맑은 고딕부터(윈도우 ClearType)', /^"?Malgun Gothic/.test(style.fam), style.fam);
   check('굵기는 700 까지(맑은 고딕 뭉개짐 방지)', style.weight === '700', style.weight);
-  check('글자 다듬기(antialiased) 적용', style.smooth === 'antialiased', style.smooth);
+  check('글자 다듬기 강제 옵션을 끈다(ClearType 유지)', style.smooth !== 'antialiased', style.smooth);
   check('채팅 칸·작업판·사이드바 레이아웃 격리(contain)', style.chatContain.includes('layout') && style.paneContain.includes('layout') && style.side.includes('layout'), JSON.stringify({ c: style.chatContain, p: style.paneContain, s: style.side }));
 
   const grow = await page.evaluate(async () => {
@@ -711,6 +711,47 @@ async function main() {
   fs.rmSync(zipPath, { force: true });
   fs.rmSync(pyPath, { force: true });
   fs.rmSync(jsonlPath, { force: true });
+
+  console.log('\n[6c] 사진·파일 확대 팝업(라이트박스)');
+  const sentImg = page.locator('#chatBody .msg.me .md-img').first();
+  await sentImg.click();
+  await page.waitForSelector('#laraLightbox:not([hidden])', { timeout: 4000 });
+  check('사진을 누르면 확대 팝업이 열린다', await page.locator('#laraLightbox .lb-img').isVisible());
+  const imgBox = await page.locator('#laraLightbox .lb-img').boundingBox();
+  check('사진이 크게 보인다(작은 썸네일이 아니라)', !!imgBox && imgBox.width > 300 && imgBox.height > 150, JSON.stringify(imgBox));
+  check(
+    '원본 비율을 지키며 자르지 않는다(object-fit: contain)',
+    (await page.locator('#laraLightbox .lb-img').evaluate((el) => getComputedStyle(el).objectFit)) === 'contain',
+  );
+  check('팝업에 파일 이름이 보인다', (await page.locator('#laraLightbox #lbName').innerText()).includes('attach-sample.png'));
+  await page.screenshot({ path: path.join(ART, '06c-lightbox-image.png') });
+  await page.keyboard.press('Escape');
+  check('Esc 로 닫힌다', await page.locator('#laraLightbox').isHidden());
+  await sentImg.click();
+  await page.waitForSelector('#laraLightbox:not([hidden])', { timeout: 4000 });
+  await page.mouse.click(6, 6);
+  await page.waitForFunction(() => document.getElementById('laraLightbox').hidden, null, { timeout: 3000 });
+  check('어두운 바깥을 눌러도 닫힌다', await page.locator('#laraLightbox').isHidden());
+
+  // 텍스트·코드 파일: 내용을 팝업에서 보여 주고 복사할 수 있다
+  const py2 = path.join(ART, 'preview-sample.py');
+  fs.writeFileSync(py2, 'print("hello laratalk")\n', 'utf8');
+  await page.setInputFiles('#attachInput', py2);
+  await page.waitForFunction(() => {
+    const chip = document.querySelector('.att-chip');
+    return chip && !chip.querySelector('small').textContent.includes('올리는 중');
+  }, null, { timeout: 8000 });
+  await page.click('#chatSendBtn');
+  await page.waitForFunction(() => document.querySelectorAll('#chatBody .msg.me .file-chip').length > 0, null, { timeout: 8000 });
+  await page.locator('#chatBody .msg.me .file-chip').last().click();
+  await page.waitForSelector('#laraLightbox:not([hidden])', { timeout: 4000 });
+  check('텍스트 파일을 누르면 내용 팝업이 뜬다', await page.locator('#laraLightbox .lb-text').isVisible());
+  check('파일 이름이 팝업 제목에 뜬다', (await page.locator('#laraLightbox #lbName').innerText()).includes('preview-sample.py'));
+  check('복사 단추가 있다', await page.locator('#laraLightbox #lbCopy').isVisible());
+  check('원본 열기·다운로드 단추가 있다', (await page.locator('#laraLightbox #lbOpen').isVisible()) && (await page.locator('#laraLightbox #lbDown').isVisible()));
+  await page.screenshot({ path: path.join(ART, '06c-lightbox-text.png') });
+  await page.keyboard.press('Escape');
+  fs.rmSync(py2, { force: true });
 
   console.log('\n[7] 사이드바 — 오늘 일정·할 일·스레드 리드·메모');
   check('요약판이 늘 펼쳐져 있다', await page.locator('#dashBody').isVisible());

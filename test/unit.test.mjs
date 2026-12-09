@@ -217,6 +217,19 @@ test('배포 화면: partial-chat.js 최신본이 index.html 에 그대로 들�
   assert.ok(html.includes(js.trim()), 'tools/build-ui.mjs 로 public/index.html 을 다시 빌드해야 한다');
 });
 
+test('사진·파일 확대 팝업: 빌드에 라이트박스가 들어 있다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  assert.ok(html.includes("el.id = 'laraLightbox'"), '대화 위에 팝업 상자를 만든다');
+  assert.ok(html.includes('.lightbox'), '팝업 스타일이 있다');
+  assert.ok(/\.lb-img\s*{[^}]*object-fit:\s*contain/.test(html), '사진은 자르지 않고 비율 그대로(contain)');
+  assert.ok(html.includes("closest('img.md-img, img.pcard-shot')"), '말풍선 사진·카드 화면을 누르면 연다');
+  assert.ok(html.includes('data-file-path'), '파일 칩이 첨부 경로를 들고 있다');
+  assert.ok(html.includes('LB_TEXT_FILE'), '텍스트·코드·로그 파일은 내용 미리보기로 간다');
+  assert.ok(html.includes("e.key !== 'Escape' || !lightbox.open"), 'Esc 키는 팝업을 먼저 닫는다');
+  assert.ok(html.includes('e.target === el'), '어두운 바깥을 누르면 닫힌다');
+  assert.ok(html.includes('className = \'lb-img\'') || html.includes('class="lb-img"'), '사진 팝업 그림');
+});
+
 test('한글 IME: 조합 중 Enter 를 확정 뒤에 보내도록 빌드되어 있다', () => {
   const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
   // 조합이 끝난 직후(80ms) Enter 를 막던 옛 가드가 남아 있으면 또 두 번 눌러야 한다.
