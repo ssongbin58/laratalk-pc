@@ -203,6 +203,8 @@
   }
   .chat-body .md-img { cursor: zoom-in; }
   .chat-body .md-img:hover { filter: brightness(.95); }
+  .att-thumb { cursor: zoom-in; }
+  .att-thumb:hover img { filter: brightness(.94); }
   .file-chip { cursor: pointer; }
   .file-chip:hover, .file-chip:focus-visible { border-color: #D9B443; background: var(--gold-soft); }
   .msg.me .file-chip:hover { background: rgba(255, 255, 255, .2); }

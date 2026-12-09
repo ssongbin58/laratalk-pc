@@ -917,8 +917,8 @@ function attachRender() {
     .map((a) => {
       const thumb =
         a.previewUrl
-          ? `<img src="${laraEsc(a.previewUrl)}" alt="">`
-          : `<span>${attachIcon(a.name)}</span>`;
+          ? `<img src="${laraEsc(a.previewUrl)}" alt="" title="눌러서 크게 보기">`
+          : `<span title="눌러서 파일 정보 보기">${attachIcon(a.name)}</span>`;
       const sub =
         a.status === 'uploading'
           ? '올리는 중…'
@@ -1478,9 +1478,18 @@ function attachInit() {
     tray.dataset.bound = '1';
     tray.addEventListener('click', (e) => {
       const b = e.target.closest('[data-att-remove]');
-      if (!b) return;
-      e.preventDefault();
-      attachRemove(b.dataset.attRemove);
+      if (b) {
+        e.preventDefault();
+        attachRemove(b.dataset.attRemove);
+        return;
+      }
+      // 보내기 전 썸네일을 눌러도 크게(사진) 또는 파일 정보를 확인할 수 있다.
+      const card = e.target.closest('.att-chip[data-att]');
+      if (!card) return;
+      const a = attach.items.find((x) => x.id === card.dataset.att);
+      if (!a) return;
+      if (a.previewUrl) lbImage(a.previewUrl, a.name);
+      else lbFile(a.name, a.ref || '', '');
     });
   }
   const shell = document.getElementById('chatShell');

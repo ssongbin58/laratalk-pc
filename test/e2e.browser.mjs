@@ -605,6 +605,13 @@ async function main() {
   });
   check('첨부 칩이 상태를 들고 있다(올리는 중/준비됨)', ['ready', 'uploading'].includes(slow.status), JSON.stringify(slow));
 
+  // 보내기 전 대기 줄 썸네일도 눌러서 크게 확인할 수 있다
+  await page.locator('.att-chip .att-thumb').first().click();
+  await page.waitForSelector('#laraLightbox:not([hidden])', { timeout: 4000 });
+  check('보내기 전 썸네일도 눌러서 크게 본다', await page.locator('#laraLightbox .lb-img').isVisible());
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.getElementById('laraLightbox').hidden, null, { timeout: 3000 });
+
   // Ctrl+V 붙여넣기 (클립보드 이미지)
   await page.evaluate((b64) => {
     const ta = document.getElementById('chatInput');
