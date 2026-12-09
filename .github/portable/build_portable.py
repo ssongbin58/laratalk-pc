@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -27,6 +28,7 @@ from pathlib import Path
 
 INDEX_URL = "https://nodejs.org/dist/index.json"
 DIST_URL = "https://nodejs.org/dist/{version}/node-{version}-{target}{ext}"
+SUM_URL = "https://nodejs.org/dist/{version}/SHASUMS256.txt"
 
 # 저장소에는 있어도 PC 프로그램 폴더에는 넣지 않는 것들
 EXCLUDE_TOP = {".git", ".github", "test", "tools", "node_modules", "dist", "build", "runtime", "data"}
@@ -83,6 +85,24 @@ def download(url: str, dest: Path) -> Path:
         shutil.copyfileobj(res, out)
     log(f"  → {dest} ({dest.stat().st_size:,} bytes)")
     return dest
+
+
+def verify_checksum(version: str, archive: Path) -> None:
+    """공식 SHASUMS256.txt 와 대조한다(받은 파일이 진짜 Node.js 배포판인지)."""
+    with urllib.request.urlopen(SUM_URL.format(version=version), timeout=60) as res:
+        text = res.read().decode("utf-8", "replace")
+    want = ""
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1] == archive.name:
+            want = parts[0].lower()
+            break
+    if not want:
+        raise SystemExit(f"SHASUMS256.txt 에 {archive.name} 가 없습니다.")
+    got = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if got != want:
+        raise SystemExit(f"{archive.name} 의 sha256 이 공식 값과 다릅니다. (기대 {want} / 실제 {got})")
+    log(f"공식 sha256 확인: {archive.name} ✓")
 
 
 def extract_engine(archive: Path, target: str, runtime_dir: Path) -> str:
@@ -220,6 +240,7 @@ def main() -> int:
     node_arc = work / f"node-{version}-{args.target}{ext}"
     if not node_arc.is_file():
         download(DIST_URL.format(version=version, target=args.target, ext=ext), node_arc)
+        verify_checksum(version, node_arc)
     engine = extract_engine(node_arc, args.target, pkg / "runtime")
     (pkg / "runtime" / "node-version.txt").write_text(f"{version} {args.target}\n", encoding="utf-8")
 
