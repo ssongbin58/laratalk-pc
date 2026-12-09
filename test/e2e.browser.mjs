@@ -121,6 +121,11 @@ async function main() {
   await page.waitForSelector('#chatBody', { timeout: 5000 });
   await page.waitForFunction(() => document.querySelectorAll('#chatBody .msg').length > 0, null, { timeout: 8000 });
   check('왼쪽 사이드바가 보인다', await page.locator('#sidebar').isVisible());
+  const modalHost = await page.evaluate(() => {
+    const el = document.getElementById('cardPanel');
+    return { has: !!el, inBody: !!el && el.parentElement === document.body, modals: document.querySelectorAll('.conn-modal').length };
+  });
+  check('명함 창이 본문 바로 아래에 있다(토스트에 삼켜지지 않음)', modalHost.has && modalHost.inBody && modalHost.modals === 2, JSON.stringify(modalHost));
   check('가운데 대화와 오른쪽 작업판이 함께 보인다', (await page.locator('#chatView').isVisible()) && (await page.locator('#paneDoc').isVisible()));
   const cols = await page.evaluate(() => {
     const r = (id) => document.getElementById(id).getBoundingClientRect();
@@ -458,6 +463,33 @@ async function main() {
   check('답문의 멘트가 고객 이름·경로를 반영한다', reply.includes('김철수') && reply.includes('방문'));
   await page.screenshot({ path: path.join(ART, '05-reply-3col.png') });
 
+  console.log('\n[5a] 내 명함 (🪪 전화·이메일 → 안내표·답문의 서명)');
+  await page.click('#cardBtn');
+  await sleep(300);
+  const cardState = await page.evaluate(() => {
+    const el = document.getElementById('cardPanel');
+    return { has: !!el, open: el ? el.classList.contains('open') : null, url: location.href, views: document.querySelectorAll('.conn-modal').length };
+  });
+  check('명함 창이 열린다', cardState.open === true, JSON.stringify(cardState));
+  check('처음에는 전화번호가 비어 있다', (await page.inputValue('#cardPhone')) === '');
+  await page.fill('#cardPhone', '010-1111-2222');
+  await page.fill('#cardEmail', 'card@example.com');
+  await page.locator('#cardPanel button.btn-primary').click();
+  await sleep(400);
+  const cardStore = await page.evaluate(() => localStorage.getItem('laratalk.card.v1'));
+  check('명함은 이 PC 브라우저에만 저장된다', /010-1111-2222/.test(cardStore || ''), String(cardStore));
+  await page.locator('#cardPanel .conn-x').click();
+  await sleep(200);
+  await page.click('#dtabReply');
+  await sleep(400);
+  const replyText = await page.locator('#replyMsgPreview').innerText();
+  check('답문의 서명에 명함 전화번호가 들어간다', replyText.includes('010-1111-2222'), replyText.slice(-80));
+  const footerLine = await page.evaluate(() => (window.LaraCard ? LaraCard.footer('현대자동차 어등대리점  |  김성빈 카마스터') : ''));
+  check('안내표 아래 한 줄도 명함으로 만든다', footerLine.includes('010-1111-2222') && footerLine.includes('card@example.com'), footerLine);
+  await page.evaluate(() => localStorage.removeItem('laratalk.card.v1'));
+  await page.click('#dtabSingle');
+  await sleep(300);
+
   console.log('\n[5b] 폰트 · 타이핑 렉 · ```card 말풍선');
   const style = await page.evaluate(() => {
     const link = [...document.querySelectorAll('link[rel="stylesheet"]')]
@@ -661,12 +693,14 @@ async function main() {
   );
   check('zip·py·jsonl 파일이 대기 줄에 붙는다', (await page.locator('.att-chip').count()) === 3);
   check('압축·코드 파일도 서버까지 올라간다', mock.state.uploads.length === upBefore + 3, `${mock.state.uploads.length - upBefore}개`);
-  const upZip = mock.state.uploads[upBefore] || {};
-  const upPy = mock.state.uploads[upBefore + 1] || {};
-  const upJsonl = mock.state.uploads[upBefore + 2] || {};
-  check('zip 은 application/zip 으로 올라간다', upZip.mime === 'application/zip', upZip.mime);
-  check('py 는 text/plain 으로 올라간다', upPy.mime === 'text/plain', upPy.mime);
-  check('jsonl 로그는 text/plain 으로 올라간다', upJsonl.mime === 'text/plain', upJsonl.mime);
+  const ups = mock.state.uploads.slice(upBefore);
+  const upOf = (name) => ups.find((u) => String(u.filename || '').endsWith(name)) || {};
+  const upZip = upOf('code-sample.zip');
+  const upPy = upOf('code-sample.py');
+  const upJsonl = upOf('rc.jsonl');
+  check('zip 은 application/zip 으로 올라간다', upZip.mime === 'application/zip', String(upZip.mime));
+  check('py 는 text/plain 으로 올라간다', upPy.mime === 'text/plain', String(upPy.mime));
+  check('jsonl 로그는 text/plain 으로 올라간다', upJsonl.mime === 'text/plain', String(upJsonl.mime));
   check('코드 파일 칩이 파일로 표시된다', (await page.locator('.att-chip').nth(1).getAttribute('data-status')) === 'ready');
   for (let i = 0; i < 3; i++) {
     await page.locator('.att-chip [data-att-remove]').first().click();

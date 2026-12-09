@@ -27,7 +27,10 @@ const css = between(src, '<style>', '</style>').replace(/^<style>\s*/, '').repla
 const carCard = between(src, '<!-- Car Strip -->', '<!-- View Switcher -->').trim();
 const views = between(src, '<!-- SINGLE VIEW -->', '<!-- LARA CHAT VIEW -->').trim();
 const modal = between(src, '<!-- Add Car Modal -->', '<canvas id="exportCanvas"').trim();
-const tail = between(src, '<canvas id="exportCanvas"', '</div>\n\n<script>').trim();
+// 끝 표시를 `</div>` 앞에서 끊으면 토스트(<div class="toast">)가 닫히지 않아
+// 뒤따르는 모달·스크립트가 토스트 안으로 들어간다(showToast 가 지워 버린다). 닫는 태그까지 가져온다.
+const tail = between(src, '<canvas id="exportCanvas"', '\n\n<script>').trim();
+if (!/<div class="toast" id="toast"><\/div>/.test(tail)) throw new Error('토스트 상자가 제대로 닫히지 않았습니다');
 let estjs = between(src, 'const DEFAULT_CARS = [', '/* ---------- 라라 채팅');
 
 // ── 기존 스크립트에서 탭 이름만 새 구성에 맞춘다 ─────────────────────────────
