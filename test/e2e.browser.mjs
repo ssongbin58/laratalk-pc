@@ -691,6 +691,34 @@ async function main() {
   check('➡️ 라라에게 전달 이 대화 입력창을 채운다', handed.includes('🛠️ PC 작업(코덱스)') && handed.includes('받은 지시'), handed.slice(0, 80));
   await page.screenshot({ path: path.join(ART, '15-codex-to-lara.png') });
   await page.fill('#chatInput', '');
+
+  // [5d] 대화형 — 지시가 쌓이고 입력칸이 곧바로 비워져 다음 지시를 바로 쓸 수 있는가
+  console.log('\n[5d] 🛠️ PC 작업 — 지시가 대화처럼 쌓이고 입력칸이 비워진다');
+  const promptAfterRun = await page.inputValue('#cxPrompt');
+  check('실행하면 지시 입력칸이 비워진다', promptAfterRun === '', JSON.stringify(promptAfterRun));
+  await page.fill('#cxPrompt', '이번엔 README 첫 줄만 알려 줘');
+  await page.press('#cxPrompt', 'Enter');
+  await page.waitForFunction(
+    () => {
+      const t = document.getElementById('cxThread');
+      const body = document.getElementById('cxResultBody');
+      return !!t && t.childElementCount === 1 && !!body && body.textContent.includes('README 첫 줄');
+    },
+    null,
+    { timeout: 20000 },
+  );
+  check('지난 지시-결과 턴이 위에 쌓인다', (await page.locator('#cxThread .cx-past').count()) === 1);
+  const firstBubble = await page.locator('#cxThread .cx-past .cx-said-body').first().innerText();
+  check('지난 턴 말풍선에 첫 지시가 남아 있다', firstBubble.includes('파일 개수 알려 줘'), firstBubble);
+  const pastText = await page.locator('#cxThread .cx-past .cx-past-body').first().innerText();
+  check('지난 턴 결과도 그대로 보인다', pastText.includes('받은 지시'), pastText.slice(0, 60));
+  const pastLogOpen = await page.locator('#cxThread .cx-past details.cx-past-logwrap').first().getAttribute('open');
+  check('지난 턴 진행 로그는 접힌 채로 남는다', (await page.locator('#cxThread .cx-past details.cx-past-logwrap').count()) === 1 && pastLogOpen === null);
+  check('이번 턴 말풍선에 새 지시가 올라간다', (await page.locator('#cxTurn #cxSaidBody').innerText()).includes('README 첫 줄'));
+  check('두 번째 실행 뒤에도 입력칸이 비어 있다', (await page.inputValue('#cxPrompt')) === '');
+  check('이번 턴 로그는 새로 쌓인다', (await page.locator('#cxLog .cx-cmd').count()) >= 1);
+  await page.screenshot({ path: path.join(ART, '14b-codex-thread.png') });
+
   await page.click('#dtabSingle');
   await sleep(400);
   check('PC 작업 뒤 단일 안내로 돌아온다', (await page.locator('#singleView').isVisible()) && !(await page.locator('#codexView').isVisible()));

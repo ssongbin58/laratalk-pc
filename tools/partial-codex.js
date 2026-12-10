@@ -2,6 +2,9 @@
    🛠️ PC 작업(코덱스) — 이 PC에 깔린 Codex CLI 에게 일을 시키는 화면
    · 왼쪽 라라 대화는 그대로 두고, 오른쪽 작업판의 네 번째 탭으로 붙는다.
    · 지시는 Enter 로 실행(한글 조합 중 Enter 도 한 번에), Shift+Enter 는 줄바꿈.
+   · 대화형: 실행하면 방금 쓴 지시가 오른쪽 말풍선으로 위에 쌓이고, 그 아래에
+     코덱스의 진행 로그·결과가 이어지다. 입력칸은 실행 즉시 비워서 다음 지시를 바로 쓰면 된다.
+     지난 지시-결과 턴은 위로 올라가 스크롤로 계속 볼 수 있다(진행 로그는 접어 둔다).
    · 진행 로그는 /api/local/events 의 codex·codex-log 를 받아 그린다.
      (막혀 있으면 /api/codex/job 을 조용히 되묻는 것으로 대신한다)
    · 끝나면 [➡️ 라라에게 전달] 로 결과 요약을 라라 대화 입력창에 넣는다.
@@ -12,6 +15,8 @@ const cx = {
   checking: false,
   status: null,
   job: null,
+  live: null, // 지금 턴 { prompt, folder, mode, jobId, failed, error, at }
+  ignoreJobId: '', // 방금 내역으로 넘긴 작업 id — 그 작업의 늦은 신호는 무시
   seq: 0,
   sse: false,
   es: null,
@@ -19,8 +24,11 @@ const cx = {
   tick: null,
   scope: 'edit',
   runningSince: 0,
+  resultSeen: false,
   nodes: 0,
 };
+
+const CX_MAX_TURNS = 12; // 화면에 남기는 지난 턴 수(넘으면 오래된 것부터 버린다)
 
 const CX_LINE_CLASS = { cmd: 'cx-cmd', out: 'cx-out', msg: 'cx-msg', note: 'cx-note', err: 'cx-err', file: 'cx-file' };
 const CX_KIND_LABEL = { running: '실행 중', done: '완료', failed: '실패', stopped: '중지됨' };
@@ -134,6 +142,7 @@ function cxRenderStatus(st) {
   }
   cxShow('cxSetup', canRun);
   cxRenderFolders(st);
+  cxSyncEmpty();
 }
 
 function cxEsc(s) {
@@ -209,6 +218,9 @@ async function cxRun() {
   cxSafeSet('lara_codex_folder', folder);
   const runBtn = cxEl('cxRunBtn');
   if (runBtn) runBtn.disabled = true;
+  // ── 대화형 ── 방금 지시를 말풍선으로 올리고, 이전 턴은 위로 넘기고, 입력칸은 곧바로 비운다.
+  //   (넘기지 못하면 아래에서 지시를 입력칸에 되돌린다 — 쓰던 글이 날아가지 않게)
+  cxTurnBegin(prompt, folder, cx.scope);
   cxSetStatusBadge('running', '코덱스에게 넘기는 중…');
   const r = await cxApi('/api/codex/run', { method: 'POST', body: { folder, prompt, mode: cx.scope } });
   if (!r.ok || !r.data || !r.data.ok) {
@@ -216,6 +228,12 @@ async function cxRun() {
     cxToast(msg);
     cxSetStatusBadge('error', msg.length > 30 ? msg.slice(0, 30) + '…' : msg);
     if (r.data && Array.isArray(r.data.guide) && r.data.guide.length) cxRenderStatus({ ...(cx.status || {}), installed: false, guide: r.data.guide });
+    cxShowTurnError(msg);
+    const ta = cxEl('cxPrompt');
+    if (ta && !ta.value.trim()) {
+      ta.value = prompt;
+      ta.focus();
+    }
     if (runBtn) runBtn.disabled = false;
     return;
   }
@@ -231,15 +249,268 @@ async function cxStop() {
   cxToast(r.ok && r.data && r.data.stopped ? '코덱스를 멈췄어요' : '멈출 작업이 없어요');
 }
 
-/* ── 작업 상태 그리기 ───────────────────────────────────────────────── */
+/* ── 대화형 턴: 지시 말풍선 · 지난 턴 만들기 ──────────────────────── */
+
+function cxFolderShort(dir) {
+  const s = String(dir || '');
+  const parts = s.split(/[\\/]/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : s;
+}
+
+function cxClock(ms) {
+  const d = new Date(Number(ms) || Date.now());
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function cxSaidMetaText(live) {
+  const bits = [];
+  const name = cxFolderShort(live.folder);
+  if (name) bits.push('📁 ' + name);
+  bits.push(live.mode === 'read' ? '읽기만' : '폴더 안 수정');
+  if (live.at) bits.push(cxClock(live.at));
+  return bits.join(' · ');
+}
+
+function cxJobMetaText(job) {
+  const bits = [cxDuration(job.elapsed_ms || 0)];
+  if (job.exit_code != null) bits.push('종료 코드 ' + job.exit_code);
+  return bits.join(' · ');
+}
+
+function cxJobTitleText(job) {
+  if (!job) return '—';
+  if (job.state === 'done') return '✅ 결과';
+  if (job.state === 'stopped') return '■ 중지됨';
+  if (job.state === 'running') return '⏳ 실행 중';
+  return '⚠️ 실패';
+}
+
+/** 지금 턴의 지시 말풍선을 다시 그린다. */
+function cxRenderSaid() {
+  const live = cx.live;
+  if (!live || !live.prompt) {
+    cxShow('cxTurn', false);
+    cxSyncEmpty();
+    return;
+  }
+  cxShow('cxTurn', true);
+  cxSetText('cxSaidBody', live.prompt);
+  cxSetText('cxSaidMeta', cxSaidMetaText(live));
+  cxSyncEmpty();
+}
+
+/** 지시도 없고 지난 턴도 없을 때만 첫 안내를 보여 준다. */
+function cxSyncEmpty() {
+  const thread = cxEl('cxThread');
+  const hasThread = !!(thread && thread.childElementCount);
+  const hasLive = !!(cx.live && cx.live.prompt);
+  const runnable = !!(cx.status && cx.status.installed && cx.status.runnable !== false);
+  cxShow('cxEmpty', !hasThread && !hasLive && runnable);
+  const clearBtn = cxEl('cxClearAll');
+  if (clearBtn) {
+    if (hasThread) clearBtn.removeAttribute('hidden');
+    else clearBtn.setAttribute('hidden', '');
+  }
+}
+
+function cxNode(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = String(text);
+  return el;
+}
+
+/** 지난 턴 하나를 만든다 — 지시 말풍선 + 결과(보임) + 진행 로그(접기) + 도구. */
+function cxBuildPast(live, job) {
+  const wrap = cxNode('div', 'cx-past');
+
+  const said = cxNode('div', 'cx-said cx-said-past');
+  const head = cxNode('div', 'cx-said-head');
+  head.append(cxNode('span', 'cx-said-who', '🗣 지시'), cxNode('span', 'cx-said-meta', cxSaidMetaText(live)));
+  said.append(head, cxNode('div', 'cx-said-body', live.prompt));
+  wrap.appendChild(said);
+
+  const failed = !job && live.failed;
+  const res = cxNode('div', 'cx-past-result' + (failed || (job && job.state === 'failed') ? ' cx-past-bad' : ''));
+  const rhead = cxNode('div', 'cx-past-head');
+  rhead.append(
+    cxNode('b', '', failed ? '⚠️ 넘기지 못했어요' : cxJobTitleText(job)),
+    cxNode('span', 'cx-past-meta', job ? cxJobMetaText(job) : ''),
+  );
+  const bodyText = job
+    ? String(job.final || job.error || job.summary || '').trim()
+    : String(live.error || '').trim();
+  res.append(rhead, cxNode('div', 'cx-past-body', bodyText || '(남은 결과가 없어요)'));
+
+  const log = cxEl('cxLog');
+  const all = job && log ? Array.from(log.children) : [];
+  const lines = all.slice(-300); // 지난 턴 로그는 마지막 300줄까지만 복사본으로 남긴다
+  if (lines.length) {
+    const det = cxNode('details', 'cx-past-logwrap');
+    const cut = all.length - lines.length;
+    det.appendChild(cxNode('summary', '', `진행 로그 ${lines.length}줄` + (cut ? ` (앞 ${cut}줄 생략)` : '')));
+    const box = cxNode('div', 'cx-past-log');
+    for (const n of lines) box.appendChild(n.cloneNode(true));
+    det.appendChild(box);
+    wrap.append(res, det);
+  } else {
+    wrap.appendChild(res);
+  }
+
+  // 지난 턴도 그 결과를 라라에게 넘길 수 있게 — 버튼은 이 턴의 내용을 기억한다.
+  const ping = cxResultText(job || cxLiveAsJob(live));
+  const tools = cxNode('div', 'cx-past-tools');
+  const copyBtn = cxNode('button', '', '📋 복사');
+  copyBtn.type = 'button';
+  copyBtn.addEventListener('click', async () => {
+    const ok = await cxCopy(ping);
+    cxToast(ok ? '결과를 복사했어요' : '복사하지 못했어요');
+  });
+  const sendBtn = cxNode('button', '', '➡️ 라라에게');
+  sendBtn.type = 'button';
+  sendBtn.addEventListener('click', () => cxSendText(ping, false));
+  tools.append(copyBtn, sendBtn);
+  wrap.appendChild(tools);
+  return wrap;
+}
+
+/** 넘기지 못한 지시를 결과 텍스트 모양으로 맞춘다. */
+function cxLiveAsJob(live) {
+  return {
+    folder: live.folder,
+    prompt: live.prompt,
+    state: live.failed ? 'failed' : '',
+    elapsed_ms: 0,
+    exit_code: null,
+    final: '',
+    error: live.error || '',
+  };
+}
+
+/** 지금 턴을 지난 턴 목록 위로 넘긴다. */
+function cxArchiveLive() {
+  const live = cx.live;
+  if (!live || !live.prompt) return;
+  const thread = cxEl('cxThread');
+  if (!thread) return;
+  const job = live.jobId && cx.job && cx.job.id === live.jobId ? cx.job : null;
+  const atBottom = cxBodyAtBottom();
+  thread.appendChild(cxBuildPast(live, job));
+  while (thread.childElementCount > CX_MAX_TURNS) thread.removeChild(thread.firstElementChild);
+  cxShow('cxThread', true);
+  cx.live = null;
+  if (atBottom) cxScrollBodyToEnd();
+}
+
+/** 새 지시 하나를 시작한다: 이전 턴은 위로, 방금 지시는 말풍선으로, 입력칸은 비운다. */
+function cxTurnBegin(prompt, folder, mode) {
+  const prevJobId = cx.job ? cx.job.id : '';
+  cxArchiveLive();
+  cx.live = {
+    prompt: String(prompt || ''),
+    folder: String(folder || ''),
+    mode: mode === 'read' ? 'read' : 'edit',
+    jobId: '',
+    failed: false,
+    error: '',
+    at: Date.now(),
+  };
+  cx.job = null;
+  cx.ignoreJobId = prevJobId; // 바로 위로 넘긴 작업의 늦은 SSE 소식은 무시
+  cxClearLogQuiet();
+  cxShow('cxLogWrap', false);
+  cxShow('cxResult', false);
+  cxSetText('cxTimer', '');
+  cxSetText('cxJobTitle', '작업 로그 — ' + folder);
+  cx.resultSeen = false;
+  cxRenderSaid();
+  // 방금 올린 지시가 보이도록(그 아래에 로그가 쌓인다)
+  const body = cxEl('cxBody');
+  const turn = cxEl('cxTurn');
+  if (body && turn) {
+    body.scrollTop += turn.getBoundingClientRect().top - body.getBoundingClientRect().top - 6;
+  }
+  // 입력칸은 곧바로 비운다 — 다음 지시를 지우지 않고 바로 쓸 수 있게.
+  const ta = cxEl('cxPrompt');
+  if (ta) {
+    ta.value = '';
+    if (typeof ta.focus === 'function') ta.focus();
+  }
+}
+
+/** 넘기지 못한 지시를 결과 칸에 이유와 함께 보여 준다. */
+function cxShowTurnError(msg) {
+  if (cx.live) {
+    cx.live.failed = true;
+    cx.live.error = String(msg || '');
+  }
+  cxShow('cxResult', true);
+  cxSetText('cxResultTitle', '⚠️ 실행하지 못했어요');
+  cxSetText('cxResultMeta', '');
+  cxSetText('cxResultBody', String(msg || ''));
+  cxRenderSaid();
+  const body = cxEl('cxBody');
+  if (body) cxScrollBodyToEnd();
+}
+
+/** 지난 지시·결과를 모두 지운다(지금 턴은 남긴다). */
+function cxClearHistory() {
+  const thread = cxEl('cxThread');
+  if (thread) {
+    thread.innerHTML = '';
+    cxShow('cxThread', false);
+  }
+  cxSyncEmpty();
+  cxToast('지난 지시 내역을 지웠어요');
+}
+
+function cxBodyAtBottom() {
+  const body = cxEl('cxBody');
+  if (!body) return true;
+  return body.scrollHeight - body.scrollTop - body.clientHeight < 60;
+}
+
+function cxScrollBodyToEnd() {
+  const body = cxEl('cxBody');
+  if (body) body.scrollTop = body.scrollHeight;
+}
+
+/* ── 작업 상태 그리기 ─────────────────────────────────────────────── */
+
+/** 서버 작업과 지금 턴을 짝지음: 새 작업이면 이전 턴을 위로 넘기고 이 작업을 지금 턴으로. */
+function cxEnsureTurnFor(job) {
+  if (cx.live && cx.live.jobId === job.id) return;
+  // 방금 넣은 지시(cxTurnBegin)가 이 작업으로 확정됨
+  if (cx.live && cx.live.prompt && !cx.live.jobId && !cx.live.failed) {
+    cx.live.jobId = job.id;
+    cx.ignoreJobId = '';
+    return;
+  }
+  // 화면을 새로 열었거나 서버에서 다른 작업으로 바뀌었다 → 남은 턴은 위로, 이 작업을 지금 턴으로.
+  if (cx.live && cx.live.prompt) cxArchiveLive();
+  cx.ignoreJobId = '';
+  cx.live = {
+    prompt: String(job.prompt || ''),
+    folder: String(job.folder || ''),
+    mode: job.mode === 'read' ? 'read' : 'edit',
+    jobId: job.id,
+    failed: false,
+    error: '',
+    at: Date.parse(job.started_at || '') || Date.now(),
+  };
+  cxRenderSaid();
+}
 
 function cxApplyJob(job, opts) {
   if (!job || !job.id) return;
+  // 방금 내역으로 넘긴 작업의 늦은 신호(SSE 마지막 소식)는 새 턴에 붙이지 않는다.
+  if (cx.ignoreJobId && job.id === cx.ignoreJobId && (!cx.job || cx.job.id !== job.id)) return;
   const sameJob = cx.job && cx.job.id === job.id;
   // 뒤늦게 도착한 옛 상태(SSE 로 이미 '완료'를 받았는데 POST 응답의 '실행 중'이 나중에 옴)는 버린다.
   const rank = { running: 0, done: 1, failed: 1, stopped: 1 };
   if (sameJob && (rank[job.state] ?? 0) < (rank[cx.job.state] ?? 0)) return;
   if (!sameJob) {
+    cxEnsureTurnFor(job);
     cx.seq = 0;
     cx.resultSeen = false;
     cxClearLogQuiet();
@@ -288,9 +559,9 @@ function cxRenderResult(job) {
   // 결과가 처음 나올 때 한 번은 보이게 내려 준다(로그에 밀려 화면 밖에 있지 않게).
   if (!cx.resultSeen) {
     cx.resultSeen = true;
-    const bodyEl = cxEl('cxBody');
-    if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight;
+    cxScrollBodyToEnd();
   }
+  cxSyncEmpty();
 }
 
 function cxDuration(ms) {
@@ -329,15 +600,20 @@ function cxClearLogQuiet() {
 }
 
 function cxClearLog() {
-  cxClearLogQuiet();
-  cxShow('cxLogWrap', cx.job && cx.job.state === 'running');
+  // 지금 턴의 로그 칸만 비운다(말풍선·결과 카드는 그대로 — "지난 내역" 버튼과 다른 뜻).
+  const box = cxEl('cxLog');
+  if (box) box.innerHTML = '';
+  cx.nodes = 0;
+  cxShow('cxLogWrap', false);
   cxShow('cxResult', false);
+  cxToast('이번 턴의 진행 로그를 지웠어요');
 }
 
 function cxAppendLines(lines) {
   const box = cxEl('cxLog');
   if (!box || !Array.isArray(lines) || !lines.length) return;
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const bodyAtBottom = cxBodyAtBottom();
   const frag = document.createDocumentFragment();
   for (const line of lines) {
     const seq = Number(line && line.seq) || 0;
@@ -352,14 +628,19 @@ function cxAppendLines(lines) {
   box.appendChild(frag);
   while (box.childElementCount > 900) box.removeChild(box.firstElementChild);
   if (atBottom) box.scrollTop = box.scrollHeight;
+  // 화면이 아래에 머물러 있으면 대화도 함께 내려 준다(올려 보는 중이면 그대로 둔다).
+  if (bodyAtBottom) cxScrollBodyToEnd();
 }
 
 async function cxCatchUpLog() {
   if (!cx.job) return;
+  const id = cx.job.id;
   const r = await cxApi('/api/codex/job?since=' + cx.seq);
   if (!r.ok || !r.data) return;
+  // 물어보는 사이에 새 턴이 시작됐으면(지금 턴이 비었거나 다른 작업) 이 응답은 버린다.
+  if (!cx.job || cx.job.id !== id) return;
   const fresh = r.data.job;
-  if (fresh && (!cx.job || fresh.id === cx.job.id)) {
+  if (fresh && fresh.id === id) {
     const changed = cx.job.state !== fresh.state;
     cx.job = fresh;
     if (changed) cxApplyJob(fresh, { fromPoll: true });
@@ -386,7 +667,7 @@ async function cxCopyLog() {
 }
 
 async function cxCopyResult() {
-  const text = cx.resultText();
+  const text = cxResultText();
   if (!text) {
     cxToast('복사할 결과가 없어요');
     return;
@@ -417,12 +698,14 @@ async function cxCopy(text) {
 
 /* ── 라라에게 전달 ───────────────────────────────────────────────────── */
 
-function cxResultText() {
-  const job = cx.job;
-  if (!job) return '';
+function cxResultText(job) {
+  job = job || cx.job;
+  if (!job || !(job.prompt || job.final || job.error)) return '';
   const label = CX_KIND_LABEL[job.state] || job.state || '';
   const rows = [`🛠️ PC 작업(코덱스) — ${job.folder || ''}`];
-  rows.push(`· 상태: ${label} (${cxDuration(job.elapsed_ms || 0)}${job.exit_code == null ? '' : `, 종료 코드 ${job.exit_code}`})`);
+  const meta = [cxDuration(job.elapsed_ms || 0)];
+  if (job.exit_code != null) meta.push('종료 코드 ' + job.exit_code);
+  rows.push(`· 상태: ${label} (${meta.join(', ')})`);
   rows.push(`· 지시: ${String(job.prompt || '').replace(/\s+/g, ' ').slice(0, 240)}`);
   if (job.error && job.state !== 'done') rows.push(`· 메모: ${job.error}`);
   const final = String(job.final || '').trim();
@@ -430,8 +713,7 @@ function cxResultText() {
   return rows.join('\n');
 }
 
-function cxSendToLara(sendNow) {
-  const text = cxResultText();
+function cxSendText(text, sendNow) {
   if (!text) {
     cxToast('먼저 코덱스 작업을 실행해 주세요');
     return;
@@ -442,6 +724,10 @@ function cxSendToLara(sendNow) {
   }
   chatUsePrompt(text, !!sendNow);
   if (!sendNow) cxToast('라라 입력창에 넣었어요 — 확인하고 Enter');
+}
+
+function cxSendToLara(sendNow) {
+  cxSendText(cxResultText(), sendNow);
 }
 
 /* ── 입력창: 한글 조합 중 Enter 도 한 번에 실행 ─────────────────────── */
@@ -517,7 +803,8 @@ function cxEvents() {
     es.addEventListener('codex-log', (e) => {
       try {
         const d = JSON.parse(e.data);
-        if (d && Array.isArray(d.lines)) cxAppendLines(d.lines);
+        // 다른(지난) 작업의 줄이 이번 턴 로그에 섮이지 않게 작업 id 를 본다.
+        if (d && Array.isArray(d.lines) && cx.job && d.id === cx.job.id) cxAppendLines(d.lines);
       } catch {}
     });
     es.onopen = () => {
@@ -536,6 +823,8 @@ async function cxEnter() {
   if (!cx.loaded) await cxRefresh(false);
   else if (cx.status) cxRenderStatus({ ...cx.status, job: cx.job });
   await cxCatchUpLog();
+  cxRenderSaid();
+  cxSyncEmpty();
   if (cx.job && cx.job.state === 'running') cxStartTicker();
   // SSE 가 막힌 환경이면 1.5초마다 조용히 물어본다.
   if (!cx.poll) {

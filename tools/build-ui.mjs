@@ -234,6 +234,7 @@ ${views}
           <div class="cx-bar">
             <span class="cx-badge" id="cxBadge" data-state="checking"><i></i><span id="cxBadgeText">코덱스 확인 중…</span></span>
             <span class="cx-path" id="cxPath"></span>
+            <button class="cx-mini" id="cxClearAll" type="button" onclick="cxClearHistory()" title="지난 지시·결과를 지웁니다(지금 턴은 남깁니다)" hidden>🧹 지난 내역</button>
             <button class="cx-mini" id="cxRecheck" type="button" onclick="cxRefresh(true)" title="설치·로그인 상태를 다시 확인">↻ 다시 확인</button>
           </div>
 
@@ -245,16 +246,57 @@ ${views}
               <button class="cx-mini" type="button" onclick="cxCopyGuide()">📋 안내 복사</button>
             </div>
 
-            <div class="cx-setup" id="cxSetup">
-              <label class="cx-label" for="cxFolder">작업 폴더 <span>— 코덱스가 일할 폴더</span></label>
-              <div class="cx-folder-row">
+            <!-- 지난 지시-결과 턴 (위로 쌓인다) -->
+            <div class="cx-thread" id="cxThread" hidden></div>
+
+            <div class="cx-empty" id="cxEmpty">
+              <b>코덱스에게 이 폴더에서 할 일을 지시해 보세요</b>
+              <p>지시한 내용은 대화처럼 위로 쌓이고, 그 아래에 코덱스가 일한 로그와 결과가 이어집니다. 다음 지시는 아래 입력칸에 그대로 이어서 쓰면 됩니다.</p>
+            </div>
+
+            <!-- 지금 턴: 방금 지시한 말풍선 + 실행 로그 + 결과 -->
+            <div class="cx-turn" id="cxTurn" hidden>
+              <div class="cx-said" id="cxSaid">
+                <div class="cx-said-head"><span class="cx-said-who">🗣 지시</span><span class="cx-said-meta" id="cxSaidMeta"></span></div>
+                <div class="cx-said-body" id="cxSaidBody"></div>
+              </div>
+
+              <div class="cx-logwrap" id="cxLogWrap" hidden>
+                <div class="cx-loghead">
+                  <span id="cxJobTitle">작업 로그</span>
+                  <span class="cx-timer" id="cxTimer"></span>
+                  <span class="cx-spacer"></span>
+                  <button class="cx-mini" type="button" onclick="cxCopyLog()">📋 로그 복사</button>
+                  <button class="cx-mini" type="button" onclick="cxClearLog()">로그 지우기</button>
+                </div>
+                <div class="cx-log" id="cxLog" role="log" aria-live="polite"></div>
+              </div>
+
+              <div class="cx-result" id="cxResult" hidden>
+                <div class="cx-result-head"><b id="cxResultTitle">결과</b><span id="cxResultMeta"></span></div>
+                <pre class="cx-final" id="cxResultBody"></pre>
+                <div class="cx-result-actions">
+                  <button class="btn-primary" type="button" onclick="cxSendToLara(false)">➡️ 라라에게 전달</button>
+                  <button class="btn-secondary" type="button" onclick="cxSendToLara(true)">바로 보내기</button>
+                  <button class="btn-secondary" type="button" onclick="cxCopyResult()">📋 복사</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 지시 입력칸(대화 입력창처럼 화면 아래에 고정) -->
+          <div class="cx-setup" id="cxSetup">
+              <div class="cx-folder-line">
+                <label class="cx-label cx-label-inline" for="cxFolder">작업 폴더</label>
                 <input id="cxFolder" type="text" spellcheck="false" autocomplete="off" placeholder="C:\\ev-build">
               </div>
-              <div class="cx-chips" id="cxQuick"></div>
-              <div class="cx-chips" id="cxRecent"></div>
+              <div class="cx-chipbar">
+                <div class="cx-chips" id="cxQuick"></div>
+                <div class="cx-chips" id="cxRecent"></div>
+              </div>
 
-              <label class="cx-label" for="cxPrompt" style="margin-top:12px">지시 내용 <span>— Enter 실행 · Shift+Enter 줄바꿈</span></label>
-              <textarea id="cxPrompt" rows="4" placeholder="예) 이 폴더의 index.html 에서 글자만 조금 크게 바꿔 줘. 커밋은 하지 말고 바뀐 파일만 알려 줘."></textarea>
+              <label class="cx-label" for="cxPrompt" style="margin-top:8px">지시 내용 <span>— Enter 실행 · Shift+Enter 줄바꿈</span></label>
+              <textarea id="cxPrompt" rows="3" placeholder="예) 이 폴더의 index.html 에서 글자만 조금 크게 바꿔 줘. 커밋은 하지 말고 바뀐 파일만 알려 줘."></textarea>
 
               <div class="cx-actions">
                 <div class="mode-pill cx-scope" role="group" aria-label="작업 범위">
@@ -265,29 +307,7 @@ ${views}
                 <button class="btn-secondary" id="cxStopBtn" type="button" onclick="cxStop()" disabled>■ 중지</button>
                 <button class="btn-primary" id="cxRunBtn" type="button" onclick="cxRun()">▶ 실행</button>
               </div>
-              <p class="cx-note" id="cxScopeNote">이 폴더 안의 파일만 고칩니다. 폴더 밖 파일·윈도우 설정은 건드리지 않아요.</p>
-            </div>
-
-            <div class="cx-logwrap" id="cxLogWrap" hidden>
-              <div class="cx-loghead">
-                <span id="cxJobTitle">작업 로그</span>
-                <span class="cx-timer" id="cxTimer"></span>
-                <span class="cx-spacer"></span>
-                <button class="cx-mini" type="button" onclick="cxCopyLog()">📋 로그 복사</button>
-                <button class="cx-mini" type="button" onclick="cxClearLog()">지우기</button>
-              </div>
-              <div class="cx-log" id="cxLog" role="log" aria-live="polite"></div>
-            </div>
-
-            <div class="cx-result" id="cxResult" hidden>
-              <div class="cx-result-head"><b id="cxResultTitle">결과</b><span id="cxResultMeta"></span></div>
-              <pre class="cx-final" id="cxResultBody"></pre>
-              <div class="cx-result-actions">
-                <button class="btn-primary" type="button" onclick="cxSendToLara(false)">➡️ 라라에게 전달</button>
-                <button class="btn-secondary" type="button" onclick="cxSendToLara(true)">바로 보내기</button>
-                <button class="btn-secondary" type="button" onclick="cxCopyResult()">📋 복사</button>
-              </div>
-            </div>
+              <p class="cx-note" id="cxScopeNote" title="이 폴더 안의 파일만 고칩니다. 폴더 밖 파일·윈도우 설정은 건드리지 않아요.">이 폴더 안의 파일만 고칩니다. 폴더 밖 파일·윈도우 설정은 건드리지 않아요.</p>
           </div>
         </section>
       </section>
