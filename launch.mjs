@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import * as store from './lib/store.mjs';
+import { findBrowser } from './lib/browser.mjs';
 import { spawnShortcutSync } from './shortcut.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -47,31 +48,7 @@ async function findRunning() {
   return 0;
 }
 
-function browserCandidates() {
-  const env = process.env;
-  const list = [];
-  const add = (base, rest) => {
-    if (base) list.push(path.join(base, rest));
-  };
-  add(env['ProgramFiles(x86)'], 'Microsoft\\Edge\\Application\\msedge.exe');
-  add(env.ProgramFiles, 'Microsoft\\Edge\\Application\\msedge.exe');
-  add(env.LOCALAPPDATA, 'Microsoft\\Edge\\Application\\msedge.exe');
-  add(env.ProgramFiles, 'Google\\Chrome\\Application\\chrome.exe');
-  add(env['ProgramFiles(x86)'], 'Google\\Chrome\\Application\\chrome.exe');
-  add(env.LOCALAPPDATA, 'Google\\Chrome\\Application\\chrome.exe');
-  return list;
-}
-
-function findBrowser() {
-  for (const p of browserCandidates()) {
-    try {
-      if (fs.existsSync(p)) return p;
-    } catch {}
-  }
-  return '';
-}
-
-/** 주소창 없는 전용 창(--app). 열 수 없으면 기본 브라우저로 연다. */
+/** 주소창 없는 전용 창(--app) — Chrome 먼저, 없으면 Edge, 둘 다 없으면 기본 브라우저. */
 function openWindow(port) {
   const url = `http://${HOST}:${port}/`;
   if (process.env.LARATALK_NO_BROWSER === '1') return false;

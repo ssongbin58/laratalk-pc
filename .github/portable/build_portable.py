@@ -55,6 +55,7 @@ REQUIRED_FILES = [
     "assets/laratalk-icon-192.png",
     "assets/laratalk-icon-180.png",
     "lib/store.mjs",
+    "lib/browser.mjs",
     "lib/kakao.mjs",
     "lib/pickle.mjs",
     "lib/sse.mjs",

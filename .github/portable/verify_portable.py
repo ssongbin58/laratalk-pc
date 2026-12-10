@@ -45,6 +45,7 @@ REQUIRED = [
     "assets/laratalk-icon.png",
     "lib/shortcut.ps1",
     "lib/store.mjs",
+    "lib/browser.mjs",
     "lib/codex.mjs",
     "data",
 ]
