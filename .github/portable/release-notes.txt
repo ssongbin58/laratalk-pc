@@ -12,6 +12,7 @@
 ▶ 들어 있는 것
   · 공식 Node.js LTS 실행 파일(runtime\node.exe) — PC 에 Node.js 를 설치하지 않아도 됩니다.
   · 프로그램 파일(server.mjs · launch.mjs · update.mjs · shortcut.mjs · lib\ · public\ · assets\ · *.bat)
+  · 🛠️ PC 작업(코덱스) 탭도 들어 있습니다 — 이 PC 에 codex CLI 가 있어야 동작합니다(npm i -g @openai/codex → codex login).
   · data\ — 로그인(카카오)·오늘 일정·명함이 저장되는 폴더.
 
 ▶ 알아 둘 것

@@ -37,7 +37,7 @@ let estjs = between(src, 'const DEFAULT_CARS = [', '/* ---------- 라라 채팅'
 const before = estjs;
 estjs = estjs.replace(
   'let currentView = sessionStorage.getItem("est_view") || "single";',
-  'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","chat"].includes(v)) return v; } catch {} return "chat"; })();',
+  'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","chat","codex"].includes(v)) return v; } catch {} return "chat"; })();',
 );
 estjs = estjs.replace(
   'document.getElementById("tabLara").classList.toggle("active", currentView === "lara");',
@@ -59,16 +59,18 @@ estjs = estjs.trimEnd() + '\n\nloadReplyState();\nrenderAll();\n';
 const chatJs = readPartial('partial-chat.js');
 const dashJs = readPartial('partial-dashboard.js');
 const cardJs = readPartial('partial-card.js');
+const codexJs = readPartial('partial-codex.js');
 const cssShell = readPartial('partial-shell.css');
 const cssExtra = readPartial('partial-css-extra.css');
 const cssDash = readPartial('partial-dashboard.css');
+const cssCodex = readPartial('partial-codex.css');
 
 // ── 글자 굵기 정돈 ──────────────────────────────────────────────────────────
 // 웹폰트(Pretendard Variable)가 없을 때 윈도우는 맑은 고딕으로 떨어지는데, 이 폰트에는
 // 굵은 자리가 하나뿐이라 font-weight 800·900 이 뻥튀기(가짜 볼드)로 뭉개져 보인다.
 // 그래서 화면 CSS 의 800·900 은 700 으로 맞춘다(계층은 600·700 으로 유지).
 const capWeights = (s) => s.replace(/font-weight:\s*(800|900)\b/g, 'font-weight: 700');
-const cssAll = capWeights([css, cssShell, cssExtra, cssDash].join('\n'));
+const cssAll = capWeights([css, cssShell, cssExtra, cssDash, cssCodex].join('\n'));
 if (/font-weight:\s*(800|900)\b/.test(cssAll)) throw new Error('굵기 정리가 덜 됐습니다');
 
 // ── 개인 연락처는 코드에 넣지 않는다 ────────────────────────────────────────
@@ -151,12 +153,13 @@ ${cssAll}
   <!-- ===== 가운데·오른쪽 ===== -->
   <main class="main" id="main">
 
-    <!-- 좁은 화면(<900px)에서만 보이는 위 4탭 -->
+    <!-- 좁은 화면(<900px)에서만 보이는 위 5탭 -->
     <div class="view-tabs">
       <button id="tabChat" class="active" onclick="setView('chat')">💬 라라 대화</button>
       <button id="tabSingle" onclick="setView('single')">📄 단일 안내</button>
       <button id="tabCompare" onclick="setView('compare')">⚖️ 차종 비교</button>
       <button id="tabReply" onclick="setView('reply')">✉️ 답문의</button>
+      <button id="tabCodex" onclick="setView('codex')">🛠️ PC 작업</button>
     </div>
 
     <div class="workspace" id="workspace">
@@ -202,6 +205,7 @@ ${cssAll}
             <button id="dtabSingle" class="active" onclick="setView('single')">📄 단일 안내</button>
             <button id="dtabCompare" onclick="setView('compare')">⚖️ 차종 비교</button>
             <button id="dtabReply" onclick="setView('reply')">✉️ 답문의</button>
+            <button id="dtabCodex" onclick="setView('codex')">🛠️ PC 작업</button>
           </div>
           <div class="mode-pill" role="group" aria-label="고객 유형">
             <button id="modeCorp" onclick="setMode('corp')">법인</button>
@@ -215,6 +219,68 @@ ${carCard}
 
 ${views}
         </div>
+
+        <!-- 🛠️ PC 작업(코덱스) — 이 PC의 Codex CLI 에게 일을 시킨다 -->
+        <section class="codex-view hidden" id="codexView" aria-label="PC 작업(코덱스)">
+          <div class="cx-bar">
+            <span class="cx-badge" id="cxBadge" data-state="checking"><i></i><span id="cxBadgeText">코덱스 확인 중…</span></span>
+            <span class="cx-path" id="cxPath"></span>
+            <button class="cx-mini" id="cxRecheck" type="button" onclick="cxRefresh(true)" title="설치·로그인 상태를 다시 확인">↻ 다시 확인</button>
+          </div>
+
+          <div class="cx-body" id="cxBody">
+            <!-- 설치가 필요할 때만 보이는 안내 -->
+            <div class="cx-guide" id="cxGuide" hidden>
+              <b>이 PC에 코덱스(Codex CLI)를 연결하면 여기서 바로 일을 맡길 수 있어요</b>
+              <ol id="cxGuideList"></ol>
+              <button class="cx-mini" type="button" onclick="cxCopyGuide()">📋 안내 복사</button>
+            </div>
+
+            <div class="cx-setup" id="cxSetup">
+              <label class="cx-label" for="cxFolder">작업 폴더 <span>— 코덱스가 일할 폴더</span></label>
+              <div class="cx-folder-row">
+                <input id="cxFolder" type="text" spellcheck="false" autocomplete="off" placeholder="C:\\ev-build">
+              </div>
+              <div class="cx-chips" id="cxQuick"></div>
+              <div class="cx-chips" id="cxRecent"></div>
+
+              <label class="cx-label" for="cxPrompt" style="margin-top:12px">지시 내용 <span>— Enter 실행 · Shift+Enter 줄바꿈</span></label>
+              <textarea id="cxPrompt" rows="4" placeholder="예) 이 폴더의 index.html 에서 글자만 조금 크게 바꿔 줘. 커밋은 하지 말고 바뀐 파일만 알려 줘."></textarea>
+
+              <div class="cx-actions">
+                <div class="mode-pill cx-scope" role="group" aria-label="작업 범위">
+                  <button type="button" id="cxScopeEdit" class="active" onclick="cxScope('edit')">폴더 안 수정</button>
+                  <button type="button" id="cxScopeRead" onclick="cxScope('read')">읽기만</button>
+                </div>
+                <span class="cx-spacer"></span>
+                <button class="btn-secondary" id="cxStopBtn" type="button" onclick="cxStop()" disabled>■ 중지</button>
+                <button class="btn-primary" id="cxRunBtn" type="button" onclick="cxRun()">▶ 실행</button>
+              </div>
+              <p class="cx-note" id="cxScopeNote">이 폴더 안의 파일만 고칩니다. 폴더 밖 파일·윈도우 설정은 건드리지 않아요.</p>
+            </div>
+
+            <div class="cx-logwrap" id="cxLogWrap" hidden>
+              <div class="cx-loghead">
+                <span id="cxJobTitle">작업 로그</span>
+                <span class="cx-timer" id="cxTimer"></span>
+                <span class="cx-spacer"></span>
+                <button class="cx-mini" type="button" onclick="cxCopyLog()">📋 로그 복사</button>
+                <button class="cx-mini" type="button" onclick="cxClearLog()">지우기</button>
+              </div>
+              <div class="cx-log" id="cxLog" role="log" aria-live="polite"></div>
+            </div>
+
+            <div class="cx-result" id="cxResult" hidden>
+              <div class="cx-result-head"><b id="cxResultTitle">결과</b><span id="cxResultMeta"></span></div>
+              <pre class="cx-final" id="cxResultBody"></pre>
+              <div class="cx-result-actions">
+                <button class="btn-primary" type="button" onclick="cxSendToLara(false)">➡️ 라라에게 전달</button>
+                <button class="btn-secondary" type="button" onclick="cxSendToLara(true)">바로 보내기</button>
+                <button class="btn-secondary" type="button" onclick="cxCopyResult()">📋 복사</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
 
     </div>
@@ -266,6 +332,9 @@ ${estjs}
 </script>
 <script>
 ${chatJs}
+</script>
+<script>
+${codexJs}
 </script>
 <script>
 ${dashJs}

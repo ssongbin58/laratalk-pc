@@ -57,6 +57,7 @@ REQUIRED_FILES = [
     "lib/pickle.mjs",
     "lib/sse.mjs",
     "lib/dashboard.mjs",
+    "lib/codex.mjs",
     "lib/shortcut.ps1",
 ]
 

@@ -43,6 +43,7 @@ REQUIRED = [
     "assets/laratalk-icon.png",
     "lib/shortcut.ps1",
     "lib/store.mjs",
+    "lib/codex.mjs",
     "data",
 ]
 FORBIDDEN_NAMES = {"session.json", "github_token.txt", "laratalk.log", "server.out", "runtime.json", ".gitignore", ".DS_Store"}

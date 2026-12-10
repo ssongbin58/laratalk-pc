@@ -33,7 +33,7 @@ async function waitFor(fn, { timeout = 8000, step = 120, label = '조건' } = {}
   throw new Error(`${label} 대기 시간 초과: ${last && last.message ? last.message : JSON.stringify(last)}`);
 }
 
-async function startApp({ home, port, baseUrl, seedSession }) {
+async function startApp({ home, port, baseUrl, seedSession, extraEnv }) {
   if (seedSession) {
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(path.join(home, 'session.json'), JSON.stringify(seedSession), 'utf8');
@@ -47,6 +47,7 @@ async function startApp({ home, port, baseUrl, seedSession }) {
       LARATALK_BASE_URL: baseUrl,
       LARATALK_NO_BROWSER: '1',
       LARATALK_VERBOSE: '1',
+      ...(extraEnv || {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -710,5 +711,233 @@ test('요약판: 빈 채로 시작 → 채우면 저장 → 새로 읽어도 유
     await app.stop();
     await mock.close();
     fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+/* =====================================================================
+   🛠️ PC 작업(코덱스) — 이 PC의 codex CLI 를 불러 일을 시키는 흐름
+   진짜 코덱스는 부르지 않는다. 시험용 가짜 `codex` 스크립트를 만들어
+   설치 확인 · 실행 · 로그 수집 · 중지 · 보안 경계를 검증한다.
+   ===================================================================== */
+
+const FAKE_CODEX = `#!${process.execPath}
+const args = process.argv.slice(2);
+const say = (o) => process.stdout.write(JSON.stringify(o) + '\\n');
+if (args[0] === '--version') { console.log('codex-cli 9.9.9'); process.exit(0); }
+if (args[0] === 'exec' && args.includes('--help')) {
+  console.log('Usage: codex exec [OPTIONS] [PROMPT]\\n  --json  --cd  --sandbox  --skip-git-repo-check');
+  process.exit(0);
+}
+if (args[0] === 'exec') {
+  let input = '';
+  process.stdin.on('data', (d) => (input += d));
+  process.stdin.on('end', () => {
+    if (input.includes('느리게')) {
+      // 중지 시험: 결과를 내지 않고 기다린다.
+      setTimeout(() => { say({ type: 'turn.completed' }); process.exit(0); }, 60000);
+      return;
+    }
+    if (input.includes('실패해')) {
+      say({ type: 'turn.failed', error: { message: '일부러 실패' } });
+      process.exit(3);
+    }
+    say({ type: 'thread.started' });
+    say({ type: 'turn.started' });
+    say({ type: 'item.started', item: { type: 'command_execution', command: 'ls' } });
+    say({ type: 'item.completed', item: { type: 'command_execution', command: 'ls', aggregated_output: 'a.txt', exit_code: 0 } });
+    say({ type: 'item.completed', item: { type: 'file_change', changes: [{ path: 'a.txt' }] } });
+    say({ type: 'item.completed', item: { type: 'agent_message', text: '받은 지시: ' + input.trim() } });
+    say({ type: 'turn.completed', usage: { input_tokens: 120, output_tokens: 7 } });
+    setTimeout(() => process.exit(0), 20);
+  });
+  return;
+}
+process.exit(2);
+`;
+
+async function startFakeCodex(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'codex');
+  fs.writeFileSync(file, FAKE_CODEX, 'utf8');
+  fs.chmodSync(file, 0o755);
+  return file;
+}
+
+test('PC 작업(코덱스): 설치 확인 → 실행 → 로그·결과 → 최근 폴더', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-cx-'));
+  const fake = await startFakeCodex(path.join(base, 'bin'));
+  const work = path.join(base, 'project');
+  fs.mkdirSync(work, { recursive: true });
+  const home = path.join(base, 'lt');
+  // PATH 끝에 두어 나중에 지워도 다른 테스트에 영향이 없게(가짜 codex 가 진짜보다 앞서지 않게)
+  const app = await startApp({ home, port: 49300, extraEnv: { LARATALK_CODEX_PATH: fake } });
+  const H = { 'x-laratalk': '1', 'content-type': 'application/json' };
+  try {
+    // ① 설치 확인
+    const st = await getJson(app.base, '/api/codex/status?refresh=1');
+    assert.equal(st.status, 200);
+    assert.equal(st.data.installed, true, '가짜 codex 를 찾아야 한다');
+    assert.equal(st.data.version, 'codex-cli 9.9.9');
+    assert.equal(st.data.path, fake);
+    assert.equal(st.data.exec.json, true, '--json 지원 여부를 --help 로 확인한다');
+    assert.equal(st.data.auth.state, 'missing', 'auth.json 이 없으면 로그인이 필요하다고 알린다');
+    assert.ok(Array.isArray(st.data.folders), '빠른 선택 폴더');
+
+    // ② 폴더가 없으면 실행하지 않는다
+    const noFolder = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: path.join(base, 'nope'), prompt: '안녕' }),
+    });
+    assert.equal(noFolder.status, 400);
+    assert.ok(noFolder.data.error.includes('찾지 못했어요'));
+
+    // ③ 지시가 비면 실행하지 않는다
+    const noPrompt = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '   ' }),
+    });
+    assert.equal(noPrompt.status, 400);
+
+    // ④ 화면 밖(헤더 없는) 실행 요구는 막는다
+    const noHeader = await fetch(app.base + '/api/codex/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ folder: work, prompt: '안녕' }),
+    });
+    assert.equal(noHeader.status, 403);
+
+    // ⑤ SSE 로 진행 로그가 흐르는지 먼저 듣고, 실행한다
+    const listening = readLocalEvents(app.base, (e) => e.event === 'codex-log' && (e.data.lines || []).some((l) => l.kind === 'msg'), 8000);
+    await sleep(200);
+    const ran = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '파일 개수 알려 줘', mode: 'edit' }),
+    });
+    assert.equal(ran.status, 200, JSON.stringify(ran.data));
+    assert.equal(ran.data.ok, true);
+    assert.equal(ran.data.job.state, 'running');
+    assert.equal(ran.data.job.folder, work);
+    assert.equal(ran.data.job.mode, 'edit');
+
+    const done = await waitFor(
+      async () => {
+        const j = await getJson(app.base, '/api/codex/job?since=0');
+        return j.data.job && j.data.job.state !== 'running' ? j.data : null;
+      },
+      { timeout: 15000, label: '코덱스 작업 종료' },
+    );
+    assert.equal(done.job.state, 'done');
+    assert.equal(done.job.exit_code, 0);
+    assert.equal(done.job.final, '받은 지시: 파일 개수 알려 줘', '지시는 stdin 으로 전달된다');
+    const kinds = done.lines.map((l) => l.kind);
+    assert.ok(kinds.includes('cmd'), '실행한 명령을 보여 준다');
+    assert.ok(kinds.includes('file'), '고친 파일을 보여 준다');
+    assert.ok(kinds.includes('msg'), '코덱스 답변을 보여 준다');
+    assert.ok(done.lines.some((l) => l.text.includes('작업 폴더: ' + work)), '어느 폴더에서 일했는지 남긴다');
+    assert.ok(done.job.summary.includes('파일 개수 알려 줘'), '라라에게 전달할 요약이 있다');
+    assert.ok(done.job.summary.includes('완료'));
+
+    const sse = await listening;
+    assert.ok(sse.match, 'SSE codex-log 이 와야 한다: ' + JSON.stringify(sse.events.map((e) => e.event)));
+
+    // ⑥ 최근 폴더에 남는다
+    const st2 = await getJson(app.base, '/api/codex/status');
+    assert.ok((st2.data.recents || []).includes(work), '최근에 쓴 폴더를 기억한다');
+    assert.ok(st2.data.job && st2.data.job.state === 'done', '마지막 작업 상태를 함께 준다');
+  } finally {
+    await app.stop();
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('PC 작업(코덱스): 실패·중지 — 상태와 이유를 남긴다', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-cx2-'));
+  const fake = await startFakeCodex(path.join(base, 'bin'));
+  const work = path.join(base, 'project');
+  fs.mkdirSync(work, { recursive: true });
+  const home = path.join(base, 'lt');
+  const app = await startApp({ home, port: 49400, extraEnv: { LARATALK_CODEX_PATH: fake } });
+  const H = { 'x-laratalk': '1', 'content-type': 'application/json' };
+  try {
+    // 실패는 실패로 남고, 코덱스가 한 말을 그대로 보여 준다
+    await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '일부러 실패해 줘', mode: 'read' }),
+    });
+    const failed = await waitFor(
+      async () => {
+        const j = await getJson(app.base, '/api/codex/job?since=0');
+        return j.data.job && j.data.job.state !== 'running' ? j.data.job : null;
+      },
+      { timeout: 15000, label: '실패 종료' },
+    );
+    assert.equal(failed.state, 'failed');
+    assert.equal(failed.exit_code, 3);
+    assert.equal(failed.mode, 'read', '읽기만 모드는 그대로 전달된다');
+    assert.ok(String(failed.error || '').includes('3'), '종료 코드를 알려 준다');
+
+    // 오래 걸리는 작업은 [중지]로 끝낸다
+    const running = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '느리게 해 줘' }),
+    });
+    assert.equal(running.status, 200);
+    await sleep(400);
+    const stopped = await getJson(app.base, '/api/codex/stop', { method: 'POST', headers: H, body: '{}' });
+    assert.equal(stopped.status, 200);
+    assert.equal(stopped.data.stopped, true);
+    const after = await waitFor(
+      async () => {
+        const j = await getJson(app.base, '/api/codex/job?since=0');
+        return j.data.job && j.data.job.id === running.data.job.id && j.data.job.state === 'stopped' ? j.data.job : null;
+      },
+      { timeout: 10000, label: '중지 반영' },
+    );
+    assert.equal(after.state, 'stopped');
+    // 중지 뒤에는 새 작업을 받는다
+    const again = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '다시 해 줘' }),
+    });
+    assert.equal(again.status, 200);
+  } finally {
+    await app.stop();
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('PC 작업(코덱스): 미설치면 실행하지 않고 설치 안내를 준다', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-cx3-'));
+  const work = path.join(base, 'project');
+  fs.mkdirSync(work, { recursive: true });
+  const home = path.join(base, 'lt');
+  // PATH 와 전역 설치 자리를 모두 비운다(이 컨테이너에 codex 가 있어도 못 찾게)
+  const app = await startApp({
+    home,
+    port: 49500,
+    extraEnv: { PATH: path.join(base, 'empty'), HOME: path.join(base, 'emptyhome'), LARATALK_CODEX_PATH: '' },
+  });
+  const H = { 'x-laratalk': '1', 'content-type': 'application/json' };
+  try {
+    const st = await getJson(app.base, '/api/codex/status?refresh=1');
+    assert.equal(st.data.installed, false);
+    assert.ok(st.data.guide.some((g) => g.includes('npm i -g @openai/codex')));
+    assert.ok(st.data.guide.some((g) => g.includes('codex login')));
+    const ran = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '해 줘' }),
+    });
+    assert.equal(ran.status, 409);
+    assert.equal(ran.data.installed, false);
+  } finally {
+    await app.stop();
+    fs.rmSync(base, { recursive: true, force: true });
   }
 });

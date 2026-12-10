@@ -1,0 +1,172 @@
+  /* =====================================================================
+     🛠️ PC 작업(코덱스) — 오른쪽 작업판의 네 번째 탭
+     · 라라톡과 같은 웜 크림·노란 톤. 로그만 어두운 종이색으로 살짝 구분한다.
+     · 왼쪽 대화(라라)는 그대로 두고 오른쪽만 바뀐다.
+     ===================================================================== */
+
+  .codex-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-2);
+  }
+  .codex-view.hidden { display: none !important; }
+
+  .cx-bar {
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    padding: 8px 12px; background: #FFFFFF; border-bottom: 1px solid var(--border);
+  }
+  .cx-badge {
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+    font-size: 11.5px; font-weight: 800; color: var(--text);
+    background: var(--surface-sub); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px 4px 8px;
+  }
+  .cx-badge i { width: 7px; height: 7px; border-radius: 50%; background: #C3B79A; flex: 0 0 auto; }
+  .cx-badge[data-state="ready"] { background: #F3F7EA; border-color: #CBD9B4; color: #3F5A1E; }
+  .cx-badge[data-state="ready"] i { background: #7AA83F; }
+  .cx-badge[data-state="running"] { background: var(--gold-soft); border-color: #E2CE93; color: var(--gold-ink); }
+  .cx-badge[data-state="running"] i { background: var(--gold); animation: cxPulse 1.1s ease-in-out infinite; }
+  .cx-badge[data-state="warn"] { background: #FDF4E3; border-color: #EBD59F; color: #7A5B10; }
+  .cx-badge[data-state="warn"] i { background: #E0A62A; }
+  .cx-badge[data-state="missing"],
+  .cx-badge[data-state="error"] { background: var(--red-soft); border-color: #E4B9A9; color: var(--red); }
+  .cx-badge[data-state="missing"] i,
+  .cx-badge[data-state="error"] i { background: var(--red); }
+  @keyframes cxPulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+  .cx-path {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 11px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+  }
+  .cx-mini {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-sub);
+    color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 4px 9px; border-radius: 8px; cursor: pointer;
+  }
+  .cx-mini:hover { background: #FFFFFF; color: var(--text); border-color: var(--border-2); }
+
+  .cx-body {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+
+  /* 설치 안내 */
+  .cx-guide {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 13px 14px;
+  }
+  .cx-guide b { display: block; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+  .cx-guide ol { margin: 0 0 10px; padding-left: 4px; list-style: none; }
+  .cx-guide li {
+    font-size: 12.5px; color: var(--text); line-height: 1.6;
+    padding: 3px 0 3px 2px;
+  }
+  .cx-guide li b { display: inline; font-size: 12.5px; color: var(--gold-ink); margin-right: 4px; }
+
+  /* 입력 */
+  .cx-setup {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 13px 14px 11px;
+  }
+  .cx-setup.hidden { display: none !important; }
+  .cx-label {
+    display: block; font-size: 11.5px; font-weight: 800; color: var(--text);
+    margin: 0 0 6px;
+  }
+  .cx-label span { font-weight: 600; color: var(--muted); }
+  .cx-folder-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .cx-folder-row input {
+    flex: 1 1 240px; min-width: 0;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cx-folder-row input:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .cx-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  .cx-chip {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 4px 9px; border-radius: 999px; cursor: pointer; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cx-chip:hover { background: var(--gold-soft); border-color: #E2CE93; color: var(--gold-ink); }
+  .cx-chip-path { font-weight: 600; color: var(--muted); }
+
+  #cxPrompt {
+    width: 100%; box-sizing: border-box;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 10px; padding: 9px 11px; font-family: inherit; font-size: 13px; line-height: 1.55;
+    resize: vertical; min-height: 78px; max-height: 40vh;
+  }
+  #cxPrompt:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+
+  .cx-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .cx-spacer { flex: 1 1 auto; }
+  .cx-scope { flex: 0 0 auto; }
+  .cx-note { margin: 8px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .cx-actions .btn-primary,
+  .cx-actions .btn-secondary {
+    font-family: inherit; font-size: 12.5px; font-weight: 800;
+    padding: 8px 16px; border-radius: 10px; cursor: pointer;
+  }
+  .cx-actions .btn-primary:disabled,
+  .cx-actions .btn-secondary:disabled { opacity: .45; cursor: default; }
+
+  /* 로그 */
+  .cx-logwrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 160px;
+  }
+  .cx-logwrap.hidden { display: none !important; }
+  .cx-loghead {
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    padding: 7px 10px; border-bottom: 1px solid var(--border);
+    font-size: 11.5px; font-weight: 800; color: var(--text);
+  }
+  .cx-loghead > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cx-timer { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cx-log {
+    flex: 1 1 auto; min-height: 120px; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 10px; background: #FBF8F0;
+    font-family: 'Consolas', 'D2Coding', 'Malgun Gothic', monospace;
+    font-size: 12px; line-height: 1.5; color: #4A4238;
+  }
+  .cx-line { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1px 0; }
+  .cx-line.cx-cmd { color: #6B4E08; font-weight: 700; }
+  .cx-line.cx-out { color: #6E6558; }
+  .cx-line.cx-msg { color: #2C2721; background: #F4EDDC; border-radius: 6px; padding: 6px 8px; margin: 4px 0; }
+  .cx-line.cx-note { color: #8A8073; }
+  .cx-line.cx-err { color: var(--red); }
+  .cx-line.cx-file { color: #3F5A1E; }
+
+  /* 결과 */
+  .cx-result {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px 14px 11px;
+  }
+  .cx-result.hidden { display: none !important; }
+  .cx-result-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .cx-result-head b { font-size: 13px; font-weight: 800; }
+  .cx-result-head span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cx-final {
+    margin: 0 0 10px; padding: 9px 11px; border-radius: 9px; background: var(--surface-sub);
+    border: 1px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere;
+    font-family: inherit; font-size: 12.5px; line-height: 1.6; color: var(--text);
+    max-height: 46vh; overflow: auto;
+  }
+  .cx-result-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cx-result-actions .btn-primary,
+  .cx-result-actions .btn-secondary {
+    font-family: inherit; font-size: 12px; font-weight: 800;
+    padding: 7px 13px; border-radius: 9px; cursor: pointer;
+  }
+
+  /* 좁은 화면: 여백을 줄여 로그가 넓게 보이게 */
+  @media (max-width: 900px) {
+    .cx-body { padding: 9px; }
+    .cx-log { max-height: 38vh; }
+    .cx-final { max-height: 34vh; }
+  }

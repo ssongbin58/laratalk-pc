@@ -14,6 +14,7 @@ import * as kakao from '../lib/kakao.mjs';
 import { decodeJwtExp, attachmentMime, attachmentKind, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from '../lib/pickle.mjs';
 import * as dashboard from '../lib/dashboard.mjs';
 import * as store from '../lib/store.mjs';
+import * as codex from '../lib/codex.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '..');
@@ -412,4 +413,229 @@ test('요약판: 날짜 더하기·표시 형식', () => {
   const s = dashboard.dashboardSummary({ events: [], tasks: [], leads: [], note: '' }, new Date(2026, 11, 9));
   assert.equal(s.stale, true, '오늘 일정이 하나도 없으면 stale');
   assert.equal(s.next, null);
+});
+
+/* =====================================================================
+   🛠️ PC 작업(코덱스)
+   ===================================================================== */
+
+const WIN_ENV = {
+  USERPROFILE: 'C:\\Users\\tester',
+  APPDATA: 'C:\\Users\\tester\\AppData\\Roaming',
+  LOCALAPPDATA: 'C:\\Users\\tester\\AppData\\Local',
+  SystemRoot: 'C:\\Windows',
+  ProgramFiles: 'C:\\Program Files',
+  'ProgramFiles(x86)': 'C:\\Program Files (x86)',
+  ProgramData: 'C:\\ProgramData',
+  ComSpec: 'C:\\Windows\\System32\\cmd.exe',
+  PATH: 'C:\\Windows\\system32;C:\\Users\\tester\\AppData\\Roaming\\npm',
+};
+
+const isDirStub = () => ({ isDirectory: () => true });
+
+test('코덱스: PATH·npm 전역 폴더에서 찾는다', () => {
+  const found = codex.findOnPath({
+    env: WIN_ENV,
+    platform: 'win32',
+    isFile: (p) => p.toLowerCase() === 'c:\\users\\tester\\appdata\\roaming\\npm\\codex.cmd',
+  });
+  assert.ok(found, 'PATH 의 npm 폴더에서 찾는다');
+  assert.equal(found.kind, 'cmd');
+
+  // PATH 에 없어도 npm 전역 폴더(기본 설치 자리)는 본다
+  const noPath = codex.findOnPath({
+    env: { ...WIN_ENV, PATH: 'C:\\Windows\\system32' },
+    platform: 'win32',
+    isFile: (p) => p.toLowerCase().endsWith('appdata\\local\\programs\\codex\\codex.exe'),
+  });
+  assert.equal(noPath.path, 'C:\\Users\\tester\\AppData\\Local\\Programs\\codex\\codex.exe');
+  assert.equal(noPath.kind, 'exe');
+
+  // 없으면 null
+  assert.equal(codex.findOnPath({ env: WIN_ENV, platform: 'win32', isFile: () => false }), null);
+
+  // 리눅스/맥: PATH 의 codex
+  const posix = codex.findOnPath({
+    env: { HOME: '/home/tester', PATH: '/usr/bin:/home/tester/.local/bin:/usr/local/bin' },
+    platform: 'linux',
+    isFile: (p) => p === '/home/tester/.local/bin/codex',
+  });
+  assert.equal(posix.kind, 'bin');
+});
+
+test('코덱스: 윈도우 .cmd 는 안쪽 codex.js 로 바로 띄우고, 못 찾으면 cmd.exe 로', () => {
+  const cmd = 'C:\\Users\\tester\\AppData\\Roaming\\npm\\codex.cmd';
+  const shim = `@ECHO off\r\nSETLOCAL\r\n"%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n`;
+  const inner = 'C:\\Users\\tester\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\bin\\codex.js';
+  const target = codex.shimTarget(cmd, { readFile: () => shim, isFile: (p) => p === inner });
+  assert.equal(target, inner);
+
+  const spec = codex.spawnSpec({ path: cmd, kind: 'cmd' }, ['exec', '--json', '-'], {
+    platform: 'win32',
+    env: WIN_ENV,
+    isFile: (p) => p === inner,
+    readFile: () => shim,
+  });
+  assert.equal(spec.kind, 'node-shim');
+  assert.deepEqual(spec.args, [inner, 'exec', '--json', '-'], '셸 없이 node 로 실행');
+  assert.equal(spec.shell, false);
+
+  // shim 안쪽을 못 찾으면 cmd.exe /c 로 (그래도 shell:true 는 쓰지 않는다)
+  const fallback = codex.spawnSpec({ path: cmd, kind: 'cmd' }, ['exec', '--json', '-'], {
+    platform: 'win32',
+    env: WIN_ENV,
+    isFile: () => false,
+  });
+  assert.equal(fallback.kind, 'cmd-shell');
+  assert.equal(fallback.file, WIN_ENV.ComSpec);
+  assert.deepEqual(fallback.args.slice(0, 3), ['/d', '/s', '/c']);
+  assert.ok(fallback.args[3].includes('codex.cmd'));
+
+  // .exe 는 그대로
+  const exe = codex.spawnSpec({ path: 'C:\\Tools\\codex.exe', kind: 'exe' }, ['--version'], { platform: 'win32', env: WIN_ENV });
+  assert.deepEqual(exe, { file: 'C:\\Tools\\codex.exe', args: ['--version'], kind: 'exe', shell: false });
+});
+
+test('코덱스: 작업 폴더 — 따옴표·%환경변수%·~ 풀기', () => {
+  const opts = { env: WIN_ENV, platform: 'win32' };
+  assert.equal(codex.expandFolder('"C:\\ev-build"', opts), 'C:\\ev-build');
+  assert.equal(codex.expandFolder('%USERPROFILE%\\Desktop', opts), 'C:\\Users\\tester\\Desktop');
+  assert.equal(codex.expandFolder('~/ev-build', opts), 'C:\\Users\\tester\\ev-build');
+  assert.equal(codex.expandFolder('ev-build', opts), 'C:\\Users\\tester\\ev-build', '상대 경로는 홈 기준');
+  assert.equal(codex.expandFolder('  ', opts), '');
+  const posix = { env: { HOME: '/home/tester' }, platform: 'linux' };
+  assert.equal(codex.expandFolder('$HOME/proj', posix), '/home/tester/proj');
+  assert.equal(codex.expandFolder('${HOME}/proj', posix), '/home/tester/proj');
+});
+
+test('코덱스: 작업 폴더 — 있는 폴더만, 너무 넓은 곳은 거부', () => {
+  const base = { env: WIN_ENV, platform: 'win32', stat: isDirStub };
+  assert.equal(codex.resolveWorkdir('C:\\ev-build', base).ok, true);
+  assert.equal(codex.resolveWorkdir('C:\\', base).ok, false, '드라이브 전체는 안 된다');
+  assert.equal(codex.resolveWorkdir('C:\\Windows\\System32', base).ok, false, '윈도우 폴더는 안 된다');
+  assert.equal(codex.resolveWorkdir('C:\\Program Files\\x', base).ok, false, '프로그램 폴더는 안 된다');
+  assert.equal(codex.resolveWorkdir('', base).ok, false, '빈 값');
+  assert.equal(codex.resolveWorkdir('C:\\a&b', base).ok, false, '셸 문자가 든 경로는 거부');
+  const missing = codex.resolveWorkdir('C:\\nope', { ...base, stat: () => null });
+  assert.equal(missing.ok, false);
+  assert.ok(missing.error.includes('찾지 못했어요'));
+  const file = codex.resolveWorkdir('C:\\a.txt', { ...base, stat: () => ({ isDirectory: () => false }) });
+  assert.equal(file.ok, false, '파일은 작업 폴더가 아니다');
+  assert.equal(codex.resolveWorkdir('/', { env: {}, platform: 'linux', stat: isDirStub }).ok, false, '루트는 안 된다');
+});
+
+test('코덱스: 실행 인자 — 프롬프트는 인자에 넣지 않는다(stdin)', () => {
+  const args = codex.buildExecArgs({ workdir: 'C:\\ev-build', sandbox: 'workspace-write' });
+  assert.deepEqual(args, ['exec', '--json', '--cd', 'C:\\ev-build', '--sandbox', 'workspace-write', '--skip-git-repo-check', '-']);
+  assert.equal(args[args.length - 1], '-', '지시는 stdin 에서 읽는다');
+
+  // 옛 버전(--json 이 없음)에서는 그 옵션을 빼고 돌린다
+  const old = codex.buildExecArgs({ workdir: '/tmp/p', features: { json: false }, sandbox: 'read-only' });
+  assert.ok(!old.includes('--json'));
+  assert.ok(old.includes('read-only'));
+  assert.equal(old[old.length - 1], '-');
+
+  // 이상한 샌드박스 값은 안전한 기본값으로
+  const odd = codex.buildExecArgs({ workdir: '/tmp/p', sandbox: 'yolo' });
+  assert.ok(odd.includes('workspace-write'));
+  assert.equal(codex.sandboxMode('read'), 'read-only');
+  assert.equal(codex.sandboxMode('edit'), 'workspace-write');
+  assert.equal(codex.sandboxMode(undefined), 'workspace-write');
+});
+
+test('코덱스: JSONL 이벤트를 화면 줄로 바꾼다', () => {
+  const cmd = codex.parseCodexEvent({ type: 'item.started', item: { type: 'command_execution', command: 'npm test' } });
+  assert.deepEqual(cmd, [{ kind: 'cmd', text: '$ npm test' }]);
+  const out = codex.parseCodexEvent({
+    type: 'item.completed',
+    item: { type: 'command_execution', command: 'npm test', aggregated_output: 'ok\n', exit_code: 0 },
+  });
+  assert.equal(out[0].kind, 'out');
+  assert.equal(out[0].text, 'ok');
+  assert.equal(out[1].kind, 'note', '성공한 명령은 안내색');
+  const bad = codex.parseCodexEvent({ type: 'item.completed', item: { type: 'command_execution', exit_code: 1 } });
+  assert.equal(bad[bad.length - 1].kind, 'err', '실패한 명령은 빨간색');
+  const msg = codex.parseCodexEvent({ type: 'item.completed', item: { type: 'agent_message', text: '다 했어요' } });
+  assert.deepEqual(msg, [{ kind: 'msg', text: '다 했어요' }]);
+  const file = codex.parseCodexEvent({ type: 'item.completed', item: { type: 'file_change', changes: [{ path: 'a.txt' }] } });
+  assert.deepEqual(file, [{ kind: 'file', text: '📝 a.txt' }]);
+  assert.deepEqual(codex.parseCodexEvent({ type: 'turn.completed', usage: { input_tokens: 1200, output_tokens: 34 } }), [
+    { kind: 'note', text: '작업 완료 (입력 1,200 · 출력 34 토큰)' },
+  ]);
+  assert.equal(codex.parseCodexEvent({ type: 'error', message: 'boom' })[0].kind, 'err');
+  assert.deepEqual(codex.parseCodexEvent({ type: '모르는것' }), [], '모르는 이벤트는 조용히 넘긴다');
+  assert.deepEqual(codex.parseCodexEvent(null), []);
+
+  const events = [
+    { type: 'item.completed', item: { type: 'agent_message', text: '첫 답' } },
+    { type: 'item.completed', item: { type: 'agent_message', text: '마지막 답' } },
+  ];
+  assert.equal(codex.lastAgentMessage(events), '마지막 답');
+  assert.equal(codex.lastAgentMessage([]), '');
+  assert.equal(codex.humanDuration(130000), '2분 10초');
+});
+
+test('코덱스: 로그인 확인 — auth.json 이 있으면 로그인됨', () => {
+  const env = { HOME: '/home/tester' };
+  const missing = codex.authStatus({ env, platform: 'linux', fileExists: () => false });
+  assert.equal(missing.state, 'missing');
+  const ok = codex.authStatus({
+    env,
+    platform: 'linux',
+    fileExists: () => true,
+    readFile: () => JSON.stringify({ tokens: { access_token: 'x' } }),
+  });
+  assert.equal(ok.state, 'ok');
+  const broken = codex.authStatus({ env, platform: 'linux', fileExists: () => true, readFile: () => 'not json' });
+  assert.equal(broken.state, 'unknown');
+  const envKey = codex.authStatus({ env: { ...env, OPENAI_API_KEY: 'sk-test' }, platform: 'linux', fileExists: () => false });
+  assert.equal(envKey.state, 'ok', '환경변수 키도 로그인으로 본다');
+});
+
+test('코덱스: 설치 확인 — 없으면 안내, 있으면 버전·옵션', async () => {
+  const none = await codex.detect({
+    env: { HOME: '/home/tester', PATH: '/usr/bin' },
+    platform: 'linux',
+    isFile: () => false,
+    run: async () => ({ code: 1, stdout: '', stderr: '', timedOut: false }),
+  });
+  assert.equal(none.installed, false);
+  assert.ok(none.guide.some((g) => g.includes('npm i -g @openai/codex')), '설치 명령을 알려 준다');
+  assert.ok(none.guide.some((g) => g.includes('codex login')), '로그인 방법도 알려 준다');
+
+  const bin = '/home/tester/.local/bin/codex';
+  const calls = [];
+  const found = await codex.detect({
+    env: { HOME: '/home/tester', PATH: '/home/tester/.local/bin' },
+    platform: 'linux',
+    isFile: (p) => p === bin,
+    readFile: () => '',
+    run: async (spec) => {
+      calls.push(spec.args);
+      if (spec.args[0] === '--version') return { code: 0, stdout: 'codex-cli 0.172.0\n', stderr: '', timedOut: false };
+      return { code: 0, stdout: '  --json\n  --cd\n  --sandbox\n  --skip-git-repo-check\n', stderr: '', timedOut: false };
+    },
+  });
+  assert.equal(found.installed, true);
+  assert.equal(found.version, 'codex-cli 0.172.0');
+  assert.deepEqual(found.exec, { json: true, cd: true, sandbox: true, skipGitRepoCheck: true, probed: true });
+  assert.equal(calls.length, 2, '--version 과 exec --help 를 한 번씩');
+  assert.equal(found.auth.state, 'missing', 'auth.json 이 없으면 로그인 필요');
+});
+
+test('배포 화면: 🛠️ PC 작업 탭과 화면이 들어 있다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  assert.ok(html.includes('id="dtabCodex"'), '작업판 네 번째 탭');
+  assert.ok(html.includes('id="tabCodex"'), '좁은 화면 탭');
+  assert.ok(html.includes('id="codexView"'), 'PC 작업 화면');
+  assert.ok(html.includes('id="cxFolder"') && html.includes('id="cxPrompt"'), '폴더·지시 입력');
+  assert.ok(html.includes('id="cxRunBtn"') && html.includes('id="cxStopBtn"'), '실행·중지');
+  assert.ok(html.includes('onclick="cxSendToLara(false)"'), '라라에게 전달 단추');
+  const js = fs.readFileSync(path.join(APP, 'tools', 'partial-codex.js'), 'utf8');
+  assert.ok(html.includes(js.trim()), 'tools/build-ui.mjs 로 다시 빌드해야 한다');
+  assert.ok(js.includes('cxRun'), '실행 함수');
+  assert.ok(js.includes("chatUsePrompt(text, !!sendNow)"), '결과를 라라 입력창으로 넘긴다');
+  assert.ok(js.includes('e.isComposing || e.keyCode === 229 || ime.composing'), '한글 조합 중 Enter 처리');
+  // 작업판 탭 4개(단일 안내·차종 비교·답문의·PC 작업)
+  assert.ok(html.includes('grid-template-columns: repeat(4, 1fr)'), '작업판 탭 4칸');
 });

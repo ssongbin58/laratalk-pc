@@ -37,7 +37,7 @@ const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAUAAAADICAIAAAAWZq/8AAADVklEQVR42u3TsQ0AMQwDsew/7ddfZYhUOtALEJBx53+47+G4XO67ewzN5QrY0FyugLlcroC5XAEbmssVsKG5XAFzuVwBc7kCNjSXK2AulytgLlfAhuZyBWxoLlfAXC5XwFyugA3N5QrYg7lcAXO5XAFzuZGAjcXl7roC5nIFbGguV8BcLlfAXK6ADc3lCtjQXK6AuVyugLlcARuayxUwl8sVMJcrYENzuQI2NJcrYC6XK2AuV8CG5nIF7MFcroC5XK6AudxKwMbicnddAXO5AjY0lytgLpcrYC5XwIbmcgVsaC5XwFwuV8BcroANzeUKmMvlCpjLFbChuVwBG5rLFTCXyxUwlytgQ3O5AvZgLlfAXC5XwFxuJWBjcbm7roC5XAEbmssVMJfLFTCXK2BDc7kCNjSXK2AulytgLlfAhuZyBczlcgXM5QrY0FyugA3N5QqYy+UKmMsVsKG5XAF7MJcrYC6XK2AutxKwsbjcXVfAXK6ADc3lCpjL5QqYyxWwoblcARuayxUwl8sVMJcrYENzuQLmcrkC5nIFbGguV8CG5nIFzOVyBczlCtjQXK6APZjLFTCXyxUwl1sJ2Fhc7q4rYC5XwIbmcgXM5XIFzOUK2NBcroANzeUKmMvlCpjLFbChuVwBc7lcAXO5AjY0lytgQ3O5AuZyuQLmcgVsaC5XwB7M5QqYy+UKmMutBGwsLnfXFTCXK2BDc7kC5nK5AuZyBWxoLlfAhuZyBczlcgXM5QrY0FyugLlcroC5XAEbmssVsKG5XAFzuVwBc7kCNjSXK2AP5nIFzOVyBczlVgI2Fpe76wqYyxWwoblcAXO5XAFzuQI2NJcrYENzuQLmcrkC5nIFbGguV8BcLlfAXK6ADc3lCtjQXK6AuVyugLlcARuayxWwB3O5AuZyuQLmcisBG4vL3XUFzOUK2NBcroC5XK6AuVwBG5rLFbChuVwBc7lcAXO5AjY0lytgLpcrYC5XwIbmcgVsaC5XwFwuV8BcroANzeUK2IO5XAFzuVwBc7mVgI3F5e66AuZyBWxoLlfAXC5XwFyugA3N5QrY0FyugLlcroC5XAEbmssVMJfLFTCXK2BDc7kCNjSXK2AulytgLlfAhuZyBezBXK6AuVyugLnciHsBtXvwBGBDumQAAAAASUVORK5CYII=';
 const PNG = Buffer.from(PNG_B64, 'base64');
 
-async function startApp({ home, port, baseUrl, seed }) {
+async function startApp({ home, port, baseUrl, seed, extraEnv }) {
   if (seed) {
     fs.mkdirSync(home, { recursive: true });
     fs.writeFileSync(path.join(home, 'session.json'), JSON.stringify(seed), 'utf8');
@@ -51,6 +51,7 @@ async function startApp({ home, port, baseUrl, seed }) {
       LARATALK_BASE_URL: baseUrl,
       LARATALK_NO_BROWSER: '1',
       LARATALK_VERBOSE: '1',
+      ...(extraEnv || {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -98,11 +99,43 @@ async function main() {
 
   const mock = await startMockPickle();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-browser-'));
+  // 🛠️ PC 작업(코덱스) 시험용 가짜 codex (진짜 코덱스는 부르지 않는다)
+  const codexBin = path.join(home, 'fakebin');
+  fs.mkdirSync(codexBin, { recursive: true });
+  const codexFile = path.join(codexBin, 'codex');
+  fs.writeFileSync(
+    codexFile,
+    `#!${process.execPath}\n` +
+      "const args = process.argv.slice(2);\n" +
+      "const say = (o) => process.stdout.write(JSON.stringify(o) + '\\n');\n" +
+      "if (args[0] === '--version') { console.log('codex-cli 9.9.9'); process.exit(0); }\n" +
+      "if (args[0] === 'exec' && args.includes('--help')) { console.log('  --json  --cd  --sandbox  --skip-git-repo-check'); process.exit(0); }\n" +
+      "let input = '';\n" +
+      "process.stdin.on('data', (d) => (input += d));\n" +
+      "process.stdin.on('end', () => {\n" +
+      "  say({ type: 'thread.started' });\n" +
+      "  say({ type: 'item.started', item: { type: 'command_execution', command: 'dir' } });\n" +
+      "  say({ type: 'item.completed', item: { type: 'command_execution', command: 'dir', aggregated_output: 'a.txt\\nb.txt', exit_code: 0 } });\n" +
+      "  say({ type: 'item.completed', item: { type: 'file_change', changes: [{ path: 'a.txt' }] } });\n" +
+      "  say({ type: 'item.completed', item: { type: 'agent_message', text: '받은 지시: ' + input.trim() } });\n" +
+      "  say({ type: 'turn.completed', usage: { input_tokens: 120, output_tokens: 7 } });\n" +
+      "  setTimeout(() => process.exit(0), 20);\n" +
+      "});\n",
+    'utf8',
+  );
+  fs.chmodSync(codexFile, 0o755);
+  const codexWork = path.join(home, 'codex-project');
+  fs.mkdirSync(codexWork, { recursive: true });
+  // 코덱스 로그인(auth.json)까지 갖춘 상태로 시험한다 — 실제 PC 와 같은 '준비됨'.
+  const codexHome = path.join(home, 'codex-home');
+  fs.mkdirSync(codexHome, { recursive: true });
+  fs.writeFileSync(path.join(codexHome, 'auth.json'), JSON.stringify({ tokens: { access_token: 'test' } }), 'utf8');
   const app = await startApp({
     home,
     port: 48960,
     baseUrl: mock.baseUrl,
     seed: { login_session_token: 'ls_mock_1', room_id: 'mock-room', user_id: 'user-live-test' },
+    extraEnv: { LARATALK_CODEX_PATH: codexFile, CODEX_HOME: codexHome },
   });
 
   const browser = await chromium.launch({
@@ -142,10 +175,10 @@ async function main() {
   check('대화 머리에 연결 배지·새로고침', (await page.locator('#chatConnBadge').isVisible()) && (await page.locator('#chatRefreshBtn').isVisible()));
   check('오른쪽은 기본이 📄 단일 안내', await page.locator('#singleView').isVisible());
   check('비교·답문의는 이때 숨는다', !(await page.locator('#compareView').isVisible()) && !(await page.locator('#replyView').isVisible()));
-  check('작업판 탭 3개가 보인다', (await page.locator('.doc-tabs button').count()) === 3 && (await page.locator('#dtabSingle').isVisible()));
-  check('위의 4개 탭은 넓은 창에서 숨는다', !(await page.locator('#tabSingle').isVisible()));
+  check('작업판 탭 4개가 보인다', (await page.locator('.doc-tabs button').count()) === 4 && (await page.locator('#dtabSingle').isVisible()));
+  check('위의 5개 탭은 넓은 창에서 숨는다', !(await page.locator('#tabSingle').isVisible()));
   check('가운데 폭 조절 손잡이가 있다', await page.locator('#paneResizer').isVisible());
-  check('4개 탭이 DOM에는 그대로 있다(기존 기능 보존)', (await page.locator('.view-tabs button').count()) === 4);
+  check('5개 탭이 DOM에는 그대로 있다(기존 기능 보존)', (await page.locator('.view-tabs button').count()) === 5);
   const seedText = await page.locator('#chatBody').innerText();
   check('불러온 대화가 보인다', seedText.includes('오후 2시에 상담'));
   check('마크다운 굵게가 렌더된다', (await page.locator('#chatBody .bubble strong').count()) >= 1);
@@ -584,6 +617,54 @@ async function main() {
   await page.fill('#chatInput', '');
   await page.screenshot({ path: path.join(ART, '05b-card-font.png') });
 
+  console.log('\n[5c] 🛠️ PC 작업(코덱스) — 작업판 네 번째 탭');
+  await page.click('#dtabCodex');
+  await sleep(600);
+  check('PC 작업 화면이 열린다', await page.locator('#codexView').isVisible());
+  check('단일 안내는 그때 숨는다', !(await page.locator('#docScroll').isVisible()) && !(await page.locator('#singleView').isVisible()));
+  const badgeText = await page.locator('#cxBadge').innerText();
+  check('상태 배지가 코덱스 버전을 보여 준다', badgeText.includes('9.9.9'), badgeText);
+  check('설치 안내 상자는 뜨지 않는다', !(await page.locator('#cxGuide').isVisible()));
+  check('작업 폴더·지시 입력칸이 있다', (await page.locator('#cxFolder').isVisible()) && (await page.locator('#cxPrompt').isVisible()));
+  check('빠른 폴더 칩이 있다', (await page.locator('#cxQuick .cx-chip').count()) >= 1);
+  check('고객 유형(법인/개인)·명함 단추는 숨는다', !(await page.locator('#paneDoc > .doc-head .mode-pill').isVisible()) && !(await page.locator('#cardBtn').isVisible()));
+  await page.fill('#cxFolder', codexWork);
+  await page.fill('#cxPrompt', '파일 개수 알려 줘');
+  await page.press('#cxPrompt', 'Enter'); // Enter 한 번으로 실행(한글 조합 중 Enter 도 같은 길)
+  await page.waitForSelector('#cxLogWrap:not(.hidden)', { timeout: 5000 });
+  await page.waitForFunction(
+    () => {
+      const el = document.getElementById('cxResult');
+      return !!el && !el.hasAttribute('hidden') && !el.classList.contains('hidden') && document.getElementById('cxResultBody').textContent.trim().length > 0;
+    },
+    null,
+    { timeout: 20000 },
+  );
+  check('로그에 실행한 명령이 보인다', (await page.locator('#cxLog .cx-cmd').count()) >= 1);
+  check('로그에 고친 파일이 보인다', (await page.locator('#cxLog .cx-file').count()) >= 1);
+  const resultText = await page.locator('#cxResultBody').innerText();
+  check('결과 카드에 코덱스 답변이 있다', resultText.includes('받은 지시'), resultText.slice(0, 80));
+  check('상태 배지가 작업 완료로 바뀐다', (await page.locator('#cxBadge').innerText()).includes('완료'));
+  const cxFit = await page.evaluate(() => {
+    const body = document.getElementById('cxBody');
+    const acts = document.querySelector('.cx-result-actions');
+    const b = body.getBoundingClientRect();
+    const a = acts.getBoundingClientRect();
+    return { scrolled: body.scrollTop > 0, fits: a.bottom <= b.bottom + 1, a: Math.round(a.bottom), b: Math.round(b.bottom) };
+  });
+  check('끝나면 결과 카드가 화면 안에 들어온다', cxFit.fits, JSON.stringify(cxFit));
+  await page.screenshot({ path: path.join(ART, '14-codex.png') });
+  await page.click('.cx-result-actions .btn-primary');
+  await sleep(300);
+  const handed = await page.inputValue('#chatInput');
+  check('➡️ 라라에게 전달 이 대화 입력창을 채운다', handed.includes('🛠️ PC 작업(코덱스)') && handed.includes('받은 지시'), handed.slice(0, 80));
+  await page.screenshot({ path: path.join(ART, '15-codex-to-lara.png') });
+  await page.fill('#chatInput', '');
+  await page.click('#dtabSingle');
+  await sleep(400);
+  check('PC 작업 뒤 단일 안내로 돌아온다', (await page.locator('#singleView').isVisible()) && !(await page.locator('#codexView').isVisible()));
+  check('작업판 탭·고객 유형 단추가 돌아온다', (await page.locator('#paneDoc > .doc-head .mode-pill').isVisible()));
+
   console.log('\n[6] 첨부 — 파일 선택 · 붙여넣기 · 끌어놓기 · 전송');
   await page.setInputFiles('#attachInput', samplePng);
   await page.waitForFunction(() => {
@@ -839,7 +920,7 @@ async function main() {
   check('중간 화면에서는 사이드바가 접혀 있다', !(await sideOnScreen()));
   check('대화와 작업판은 나란히 보인다', (await page.locator('#chatView').isVisible()) && (await page.locator('#paneDoc').isVisible()));
   check('☰ 로 사이드바를 열 수 있다', await page.locator('#sideOpenBtn').isVisible());
-  check('작업판 탭은 그대로 3개', (await page.locator('#dtabSingle').isVisible()) && !(await page.locator('#tabSingle').isVisible()));
+  check('작업판 탭은 그대로 4개', (await page.locator('#dtabSingle').isVisible()) && !(await page.locator('#tabSingle').isVisible()));
   const midGrid = await page.evaluate(() => {
     const kids = [...document.getElementById('singleView').children].map((el) => Math.round(el.getBoundingClientRect().left));
     return { cols: getComputedStyle(document.getElementById('singleView')).gridTemplateColumns, kids };
@@ -857,10 +938,10 @@ async function main() {
   check('가림막을 누르면 서랍이 닫힌다', !(await sideOnScreen()) && !(await page.locator('#sideScrim').evaluate((el) => el.classList.contains('on'))));
   await page.screenshot({ path: path.join(ART, '10-mid-2col.png') });
 
-  console.log('\n[9] 760×800 — 위 4탭 전환');
+  console.log('\n[9] 760×800 — 위 5탭 전환');
   await page.setViewportSize({ width: 760, height: 800 });
   await sleep(500);
-  check('좁은 창에서는 위 4개 탭이 보인다', await page.locator('#tabChat').isVisible());
+  check('좁은 창에서는 위 5개 탭이 보인다', await page.locator('#tabChat').isVisible());
   check('오른쪽 전용 탭은 숨는다', !(await page.locator('#dtabSingle').isVisible()));
   check('폭 조절 손잡이도 숨는다', !(await page.locator('#paneResizer').isVisible()));
   await page.click('#tabChat');
@@ -874,6 +955,10 @@ async function main() {
   await page.click('#tabReply');
   await sleep(300);
   check('좁은 창 답문의: 차종 카드는 숨는다', (await page.locator('#replyView').isVisible()) && !(await page.locator('#carCard').isVisible()));
+  await page.click('#tabCodex');
+  await sleep(500);
+  check('좁은 창 PC 작업 탭이 열린다', (await page.locator('#codexView').isVisible()) && !(await page.locator('#chatView').isVisible()));
+  check('좁은 창 PC 작업에서도 폴더·지시 입력칸이 보인다', (await page.locator('#cxFolder').isVisible()) && (await page.locator('#cxPrompt').isVisible()));
   await page.screenshot({ path: path.join(ART, '11-narrow.png') });
   await page.click('#tabChat');
   await sleep(300);

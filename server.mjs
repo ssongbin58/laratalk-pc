@@ -8,10 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { PickleApi, PickleError, decodeJwtExp, attachmentMime, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from './lib/pickle.mjs';
 import * as kakao from './lib/kakao.mjs';
 import * as store from './lib/store.mjs';
 import * as dashboard from './lib/dashboard.mjs';
+import * as codexlib from './lib/codex.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(HERE, 'public');
@@ -25,7 +27,7 @@ const ICON_ALIASES = new Map([
   ['/icon-192.png', 'laratalk-icon-192.png'],
   ['/apple-touch-icon.png', 'laratalk-icon-180.png'],
 ]);
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 const PORT_START = Number(process.env.LARATALK_PORT || 48700);
 const PORT_TRIES = 20;
 const HOST = '127.0.0.1';
@@ -106,6 +108,335 @@ function saveDashboard(next) {
     store.log('요약판 저장 실패', e && e.message ? e.message : String(e));
   }
   broadcast('dashboard', next);
+}
+
+// ── PC 작업(코덱스) ─────────────────────────────────────────────────────────
+//
+// 이 PC에 깔린 Codex CLI(`codex`)를 불러 `codex exec` 로 일을 시키고, 그 진행 로그를
+// 화면(🛠️ PC 작업 탭)에 그대로 흘려보낸다. 새 API 키가 아니라 이미 로그인해 둔
+// 코덱스 계정을 쓴다. 지시(프롬프트)는 명령줄이 아니라 stdin 으로 넣는다.
+//
+//   GET  /api/codex/status   설치·로그인·실행 가능 여부 + 최근 폴더 + 지금 작업 상태
+//   POST /api/codex/run      { folder, prompt, mode: 'edit'|'read' } → 실행
+//   POST /api/codex/stop     실행 중인 작업을 그 아래 프로세스까지 함께 중지
+//   GET  /api/codex/job      ?since=N 이후의 로그 줄(SSE 가 끊겼을 때의 보충)
+
+const cx = {
+  found: null, // 마지막으로 찾은 codex 실행 파일
+  status: null, // 마지막 확인 결과(60초 동안 그대로 쓴다)
+  statusAt: 0,
+  job: null, // 지금(또는 마지막) 작업
+  child: null,
+};
+
+function cxRecentsFile() {
+  return path.join(paths.home, 'codex-recents.json');
+}
+
+function cxRecents() {
+  const raw = store.readJson(cxRecentsFile());
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((d) => typeof d === 'string' && d).slice(0, 8);
+}
+
+function cxPushRecent(dir) {
+  const list = [dir, ...cxRecents().filter((d) => d !== dir)].slice(0, 8);
+  try {
+    store.writeJson(cxRecentsFile(), list);
+  } catch {}
+  return list;
+}
+
+function cxJobMeta() {
+  const j = cx.job;
+  if (!j) return null;
+  return {
+    id: j.id,
+    state: j.state, // running | done | failed | stopped
+    folder: j.folder,
+    mode: j.mode,
+    prompt: j.prompt,
+    started_at: j.started_at,
+    ended_at: j.ended_at,
+    elapsed_ms: j.elapsed_ms,
+    exit_code: j.exit_code,
+    final: j.final,
+    summary: j.summary,
+    error: j.error,
+    seq: j.seq,
+    line_count: j.lines.length,
+    truncated: !!j.truncated,
+  };
+}
+
+function cxFlush(job) {
+  if (job.flushTimer) {
+    clearTimeout(job.flushTimer);
+    job.flushTimer = 0;
+  }
+  const lines = job.pending.splice(0, job.pending.length);
+  if (lines.length) broadcast('codex-log', { id: job.id, lines });
+}
+
+function cxPushLine(job, kind, text) {
+  const t = String(text == null ? '' : text);
+  if (!t.trim()) return;
+  job.seq += 1;
+  const line = {
+    seq: job.seq,
+    kind,
+    text: t.length > codexlib.MAX_LINE_CHARS ? t.slice(0, codexlib.MAX_LINE_CHARS) + ' …' : t,
+    at: new Date().toISOString(),
+  };
+  job.lines.push(line);
+  if (job.lines.length > codexlib.MAX_LINES) {
+    job.lines.splice(0, job.lines.length - codexlib.MAX_LINES);
+    job.truncated = true;
+  }
+  job.pending.push(line);
+  if (!job.flushTimer) {
+    // 코덱스는 한꺼번에 여러 줄을 뱉는다 — 80ms 모아서 한 번에 보낸다.
+    job.flushTimer = setTimeout(() => cxFlush(job), 80);
+    if (job.flushTimer.unref) job.flushTimer.unref();
+  }
+}
+
+function cxProgress(job) {
+  broadcast('codex', { job: cxJobMeta() });
+}
+
+function cxSummary(job) {
+  const stateLabel = { done: '완료', failed: '실패', stopped: '중지됨', running: '실행 중' }[job.state] || job.state;
+  const rows = [`🛠️ PC 작업(코덱스) — ${job.folder}`];
+  rows.push(`· 상태: ${stateLabel} (${codexlib.humanDuration(job.elapsed_ms || 0)}${job.exit_code == null ? '' : `, 종료 코드 ${job.exit_code}`})`);
+  rows.push(`· 지시: ${String(job.prompt || '').replace(/\s+/g, ' ').slice(0, 240)}`);
+  if (job.error) rows.push(`· 메모: ${job.error}`);
+  const final = String(job.final || '').trim();
+  if (final) rows.push('', final.length > 2500 ? final.slice(0, 2500) + '\n…(뒤는 줄였어요)' : final);
+  else if (job.state === 'running') rows.push('', '(아직 결과가 없어요)');
+  return rows.join('\n');
+}
+
+async function cxStatus({ refresh = false } = {}) {
+  const now = Date.now();
+  if (!refresh && cx.status && now - cx.statusAt < 60000) {
+    return { ...cx.status, recents: cxRecents(), job: cxJobMeta() };
+  }
+  const det = await codexlib.detect({
+    env: process.env,
+    platform: process.platform,
+    home: process.env.LARATALK_CODEX_HOME || undefined,
+    override: process.env.LARATALK_CODEX_PATH || '',
+  });
+  cx.status = det;
+  cx.statusAt = now;
+  store.log('코덱스 확인', det.installed ? det.path : '미설치', det.version || '');
+  return { ...det, recents: cxRecents(), job: cxJobMeta() };
+}
+
+function cxOnStdoutLine(job, rawLine) {
+  const line = String(rawLine == null ? '' : rawLine).replace(/\r$/, '');
+  if (!line.trim()) return;
+  if (!job.json) {
+    job.textOut = (job.textOut ? job.textOut + '\n' : '') + line;
+    cxPushLine(job, 'msg', line);
+    return;
+  }
+  let ev;
+  try {
+    ev = JSON.parse(line);
+  } catch {
+    // JSONL 이 아닌 줄(경고문 등)은 그대로 보여 준다.
+    cxPushLine(job, 'out', line);
+    return;
+  }
+  job.events.push(ev);
+  if (job.events.length > 4000) job.events.splice(0, 1000);
+  for (const row of codexlib.parseCodexEvent(ev)) cxPushLine(job, row.kind, row.text);
+  if (ev && ev.type === 'turn.completed' && ev.usage) job.usage = ev.usage;
+}
+
+function cxFail(job, message) {
+  job.state = job.state === 'stopped' ? 'stopped' : 'failed';
+  job.error = job.error || message || '코덱스를 실행하지 못했습니다';
+  job.ended_at = job.ended_at || new Date().toISOString();
+  job.elapsed_ms = job.elapsed_ms || Date.now() - job.startedMs;
+  cxPushLine(job, 'err', job.error);
+  job.summary = cxSummary(job);
+  cxFlush(job);
+  cxProgress(job);
+  cx.child = null;
+}
+
+async function cxStart(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  if (cx.job && cx.job.state === 'running') {
+    return { status: 409, body: { ok: false, error: '아직 코덱스가 일하는 중이에요. [■ 중지]를 누른 뒤 다시 실행해 주세요.' } };
+  }
+  const st = await cxStatus();
+  if (!st.installed) {
+    return { status: 409, body: { ok: false, error: st.message, guide: st.guide, installed: false } };
+  }
+  const check = codexlib.resolveWorkdir(b.folder, {
+    env: process.env,
+    platform: process.platform,
+    home: process.env.LARATALK_CODEX_HOME || codexlib.userHome(),
+  });
+  if (!check.ok) return { status: 400, body: { ok: false, error: check.error } };
+  const prompt = String(b.prompt == null ? '' : b.prompt).trim();
+  if (!prompt) return { status: 400, body: { ok: false, error: '코덱스에게 시킬 일을 적어 주세요.' } };
+  if (prompt.length > codexlib.MAX_PROMPT_CHARS) {
+    return { status: 400, body: { ok: false, error: `지시가 너무 깁니다 (${codexlib.MAX_PROMPT_CHARS.toLocaleString('ko-KR')}자까지)` } };
+  }
+  const sandbox = codexlib.sandboxMode(b.mode);
+  const mode = sandbox === 'read-only' ? 'read' : 'edit';
+
+  const job = {
+    id: 'cx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    state: 'running',
+    folder: check.dir,
+    is_git: check.isGit,
+    mode,
+    prompt,
+    started_at: new Date().toISOString(),
+    startedMs: Date.now(),
+    ended_at: '',
+    elapsed_ms: 0,
+    exit_code: null,
+    final: '',
+    summary: '',
+    error: '',
+    lines: [],
+    pending: [],
+    events: [],
+    seq: 0,
+    json: st.exec ? !!st.exec.json : false,
+    textOut: '',
+    flushTimer: 0,
+    timer: 0,
+    truncated: false,
+    usage: null,
+    stopped_by_user: false,
+  };
+  cx.job = job;
+  cxPushRecent(check.dir);
+  cxPushLine(job, 'note', `작업 폴더: ${check.dir}`);
+  cxPushLine(job, 'note', mode === 'read' ? '범위: 읽기만 — 파일을 고치지 않습니다.' : '범위: 이 폴더 안의 파일 수정을 허용합니다.');
+  cxProgress(job);
+
+  const args = codexlib.buildExecArgs({ workdir: check.dir, features: st.exec || {}, sandbox });
+  const spec = codexlib.spawnSpec({ path: st.path, kind: st.kind }, args, { platform: process.platform, env: process.env });
+  store.log('코덱스 실행', job.id, spec.kind, check.dir);
+
+  let child;
+  try {
+    child = spawn(spec.file, spec.args, {
+      cwd: HERE,
+      env: process.env,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      shell: !!spec.shell,
+      detached: process.platform !== 'win32',
+    });
+  } catch (e) {
+    cxFail(job, '코덱스를 띄우지 못했습니다: ' + (e && e.message ? e.message : String(e)));
+    return { status: 502, body: { ok: false, error: job.error, job: cxJobMeta() } };
+  }
+  cx.child = child;
+  store.log('코덱스 프로세스', job.id, `pid=${child.pid}`, `stdin=${!!child.stdin}`);
+
+  // 지시는 stdin 으로 넣고 닫는다(명령줄 인용 문제·셸 해석을 피한다).
+  try {
+    child.stdin.on('error', (e) => store.log('코덱스 stdin 오류', job.id, e && e.message ? e.message : String(e)));
+    child.stdin.write(prompt + '\n');
+    child.stdin.end();
+  } catch (e) {
+    store.log('코덱스 stdin 실패', job.id, e && e.message ? e.message : String(e));
+  }
+
+  let buf = '';
+  child.stdout?.setEncoding('utf8');
+  child.stderr?.setEncoding('utf8');
+  child.stdout?.on('data', (d) => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 1);
+      cxOnStdoutLine(job, line);
+    }
+    if (buf.length > 200000) {
+      cxOnStdoutLine(job, buf);
+      buf = '';
+    }
+  });
+  let errBuf = '';
+  child.stderr?.on('data', (d) => {
+    errBuf += d;
+    let i;
+    while ((i = errBuf.indexOf('\n')) >= 0) {
+      const line = errBuf.slice(0, i);
+      errBuf = errBuf.slice(i + 1);
+      if (line.trim()) cxPushLine(job, 'out', line);
+    }
+    if (errBuf.length > 100000) errBuf = '';
+  });
+
+  child.on('error', (e) => {
+    clearTimeout(job.timer);
+    cxFail(job, '코덱스 실행 오류: ' + (e && e.message ? e.message : String(e)));
+  });
+
+  child.on('close', (code) => {
+    clearTimeout(job.timer);
+    if (buf.trim()) cxOnStdoutLine(job, buf);
+    if (errBuf.trim()) cxPushLine(job, 'out', errBuf);
+    buf = '';
+    errBuf = '';
+    job.exit_code = code;
+    job.ended_at = new Date().toISOString();
+    job.elapsed_ms = Date.now() - job.startedMs;
+    job.final = job.json ? codexlib.lastAgentMessage(job.events) : job.textOut.trim();
+    if (job.state === 'running') job.state = code === 0 ? 'done' : 'failed';
+    if (job.state === 'failed' && !job.error) {
+      job.error = `코덱스가 오류로 끝났어요 (종료 코드 ${code == null ? '없음' : code}).`;
+      cxPushLine(job, 'err', job.error);
+    } else if (job.state === 'done') {
+      cxPushLine(job, 'note', `끝났습니다 — ${codexlib.humanDuration(job.elapsed_ms)} 걸렸어요.`);
+    }
+    job.summary = cxSummary(job);
+    cxFlush(job);
+    cxProgress(job);
+    cx.child = null;
+    store.log('코덱스 끝', job.id, job.state, `${codexlib.humanDuration(job.elapsed_ms)}`);
+  });
+
+  const limit = Number(process.env.LARATALK_CODEX_TIMEOUT_MS) || codexlib.DEFAULT_TIMEOUT_MS;
+  job.timer = setTimeout(() => {
+    if (job.state !== 'running') return;
+    job.error = `시간이 너무 오래 걸려 스스로 멈췄어요 (${codexlib.humanDuration(limit)}).`;
+    cxPushLine(job, 'err', job.error);
+    job.state = 'failed';
+    job.ended_at = new Date().toISOString();
+    job.elapsed_ms = Date.now() - job.startedMs;
+    codexlib.killTree(child, { platform: process.platform, env: process.env });
+  }, Math.max(10000, limit));
+  if (job.timer.unref) job.timer.unref();
+
+  return { status: 200, body: { ok: true, job: cxJobMeta(), guide: st.guide || [] } };
+}
+
+function cxStop() {
+  const job = cx.job;
+  if (!job || job.state !== 'running' || !cx.child) return { ok: true, stopped: false, job: cxJobMeta() };
+  job.state = 'stopped';
+  job.stopped_by_user = true;
+  job.error = '중지했습니다.';
+  cxPushLine(job, 'note', '■ 중지했습니다.');
+  codexlib.killTree(cx.child, { platform: process.platform, env: process.env });
+  cxProgress(job);
+  store.log('코덱스 중지', job.id);
+  return { ok: true, stopped: true, job: cxJobMeta() };
 }
 
 // ── 화면(브라우저)으로 보내는 이벤트 ─────────────────────────────────────────
@@ -803,6 +1134,35 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, { ok: true, dashboard: next, summary: dashboard.dashboardSummary(next) });
   }
 
+  // ── PC 작업(코덱스) ─────────────────────────────────────────────────────
+  if (p === '/api/codex/status' && method === 'GET') {
+    try {
+      const st = await cxStatus({ refresh: urlObj.searchParams.get('refresh') === '1' });
+      return sendJson(res, 200, { ok: true, ...st });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: e && e.message ? e.message : '코덱스를 확인하지 못했습니다' });
+    }
+  }
+
+  if (p === '/api/codex/job' && method === 'GET') {
+    const job = cx.job;
+    if (!job) return sendJson(res, 200, { ok: true, job: null, lines: [] });
+    const since = Number(urlObj.searchParams.get('since')) || 0;
+    const lines = job.lines.filter((l) => l.seq > since);
+    return sendJson(res, 200, { ok: true, job: cxJobMeta(), lines });
+  }
+
+  if (p === '/api/codex/run' && method === 'POST') {
+    const body = await readJsonBody(req);
+    const out = await cxStart(body);
+    return sendJson(res, out.status, out.body);
+  }
+
+  if (p === '/api/codex/stop' && method === 'POST') {
+    const out = cxStop();
+    return sendJson(res, 200, out);
+  }
+
   if (p === '/api/local/answer' && method === 'POST') {
     if (!app.api || app.phase !== 'connected') return sendJson(res, 409, { error: 'not_connected' });
     const body = await readJsonBody(req);
@@ -970,6 +1330,11 @@ function writeRuntime() {
 function shutdown(code = 0) {
   stopEvents();
   restoreScheme();
+  if (cx.child) {
+    try {
+      codexlib.killTree(cx.child, { platform: process.platform, env: process.env });
+    } catch {}
+  }
   try {
     if (server) {
       server.closeAllConnections?.();

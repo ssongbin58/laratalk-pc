@@ -164,7 +164,7 @@
 
   /* ---------- 위 4탭 (좁은 화면) ---------- */
   .view-tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
     margin: 10px 12px 0; padding: 4px;
     background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px;
     box-shadow: var(--shadow); flex: 0 0 auto;
@@ -257,7 +257,7 @@
   }
   .doc-view-title { display: none; font-size: 12px; font-weight: 800; color: var(--text); white-space: nowrap; }
   .doc-tabs {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
     background: #F6F1E4; border: 1px solid var(--border); border-radius: 11px;
     padding: 3px; min-width: 0;
   }
