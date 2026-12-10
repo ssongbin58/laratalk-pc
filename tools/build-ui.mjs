@@ -24,7 +24,16 @@ function between(text, startMark, endMark) {
 }
 
 const css = between(src, '<style>', '</style>').replace(/^<style>\s*/, '').replace(/\s*$/, '');
-const carCard = between(src, '<!-- Car Strip -->', '<!-- View Switcher -->').trim();
+let carCard = between(src, '<!-- Car Strip -->', '<!-- View Switcher -->').trim();
+// 📸 새 견적서 사진 버튼은 원래 피클 앱(미니앱)에서만 뜻이 있는 prompt: 링크다.
+// 라라톡 PC(윈도우 브라우저)에서는 눌러도 아무 일이 없으므로, partial-chat.js 가 이 버튼만
+// 골라 '사진 고르기 → 문구 채우기'로 받도록 표시를 달아 둔다(버튼 문구가 바뀌어도 계속 찾는다).
+const pickEstimateAnchor = /<a\b[^>]*class="btn-prompt"[^>]*href="prompt:[^"]*견적서[^"]*"[^>]*>/;
+if (!pickEstimateAnchor.test(carCard)) throw new Error('📸 새 견적서 사진 버튼을 찾지 못했습니다');
+carCard = carCard.replace(pickEstimateAnchor, (tag) =>
+  tag.includes('data-action=') ? tag : tag.replace('<a ', '<a data-action="pick-estimate" '),
+);
+if (!carCard.includes('data-action="pick-estimate"')) throw new Error('견적서 사진 버튼 표시를 달지 못했습니다');
 const views = between(src, '<!-- SINGLE VIEW -->', '<!-- LARA CHAT VIEW -->').trim();
 const modal = between(src, '<!-- Add Car Modal -->', '<canvas id="exportCanvas"').trim();
 // 끝 표시를 `</div>` 앞에서 끊으면 토스트(<div class="toast">)가 닫히지 않아

@@ -872,6 +872,140 @@ async function main() {
   await page.keyboard.press('Escape');
   fs.rmSync(py2, { force: true });
 
+  console.log('\n[6d] 📸 새 견적서 사진 — prompt: 버튼이 라라톡 PC 에서도 동작');
+  const EST_PROMPT = '새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.';
+  const acceptBefore = await page.getAttribute('#attachInput', 'accept');
+  const pickBtn = page.locator('#carCard a.btn-prompt[data-action="pick-estimate"]');
+  check('차종 카드에 📸 새 견적서 사진 버튼이 있다', (await pickBtn.count()) === 1 && (await pickBtn.isVisible()));
+  check('버튼은 피클 앱용 prompt: 주소 그대로다', (await pickBtn.getAttribute('href')) === 'prompt:' + EST_PROMPT, String(await pickBtn.getAttribute('href')));
+
+  const [estimateChooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 6000 }), pickBtn.click()]);
+  check('누르면 사진 고르기 창이 바로 열린다', !!estimateChooser);
+  const upBeforeEst = mock.state.uploads.length;
+  const acceptDuring = (await page.getAttribute('#attachInput', 'accept')) || '';
+  check('고르는 동안은 사진 형식만 보인다', /^image\//.test(acceptDuring) && !/pdf|zip|text/.test(acceptDuring), acceptDuring || '없음');
+  await estimateChooser.setFiles(samplePng);
+  await page.waitForFunction((t) => document.getElementById('chatInput').value === t, EST_PROMPT, { timeout: 5000 });
+  check('사진을 고르면 견적서 문구가 입력창에 채워진다', (await page.inputValue('#chatInput')) === EST_PROMPT);
+  check('입력창에 포커스가 간다', await page.evaluate(() => !!document.activeElement && document.activeElement.id === 'chatInput'));
+  check('사진을 고른 뒤에는 원래 파일 형식으로 돌아온다', (await page.getAttribute('#attachInput', 'accept')) === acceptBefore);
+  await page.waitForFunction(
+    () => {
+      const chip = document.querySelector('.att-chip');
+      return !!chip && !chip.querySelector('small').textContent.includes('올리는 중');
+    },
+    null,
+    { timeout: 8000 },
+  );
+  const estUploads = mock.state.uploads.slice(upBeforeEst);
+  check(
+    '고른 견적서 사진이 서버에 올라간다',
+    estUploads.length === 1 && String(estUploads[0].filename || '').includes('attach-sample'),
+    JSON.stringify(estUploads),
+  );
+
+  const estSentBefore = mock.state.sent.length;
+  const estImgBefore = await page.locator('#chatBody .msg.me .md-img').count();
+  await page.press('#chatInput', 'Enter');
+  let estSent = null;
+  for (let i = 0; i < 60; i++) {
+    await sleep(100);
+    if (mock.state.sent.length > estSentBefore) {
+      estSent = mock.state.sent[estSentBefore];
+      break;
+    }
+  }
+  check(
+    'Enter 한 번으로 견적서 문구와 사진이 함께 간다',
+    !!estSent && estSent.text === EST_PROMPT && (estSent.attachments || []).length === 1,
+    JSON.stringify(estSent && { text: estSent.text, att: estSent.attachments }),
+  );
+  check('보낸 견적서 사진이 내 말풍선에 보인다', (await page.locator('#chatBody .msg.me .md-img').count()) > estImgBefore);
+  check('보낸 뒤 대기 줄이 비워진다', (await page.locator('.att-chip').count()) === 0);
+
+  // 그 밖의 prompt: 링크도 입력창으로 받는다(브라우저가 모르는 주소로 넘어가지 않게)
+  await page.evaluate(() => {
+    const a = document.createElement('a');
+    a.id = 'probePromptLink';
+    a.className = 'btn-prompt';
+    a.setAttribute('href', 'prompt:' + encodeURIComponent('이번 달 프로모션 조건 알려 줘'));
+    a.textContent = '프로모션 문의';
+    document.getElementById('carCard').appendChild(a);
+  });
+  const urlBefore = page.url();
+  await page.click('#probePromptLink');
+  await sleep(300);
+  check('일반 prompt: 링크는 그 문구를 입력창에 넣는다', (await page.inputValue('#chatInput')) === '이번 달 프로모션 조건 알려 줘', await page.inputValue('#chatInput'));
+  check('prompt: 주소로 화면이 넘어가지 않는다', page.url() === urlBefore, page.url());
+  check('포커스도 입력창으로 간다', await page.evaluate(() => !!document.activeElement && document.activeElement.id === 'chatInput'));
+  await page.evaluate(() => {
+    const a = document.getElementById('probePromptLink');
+    if (a) a.remove();
+    const ta = document.getElementById('chatInput');
+    ta.value = '';
+    if (typeof chatAutoGrow === 'function') chatAutoGrow(ta);
+  });
+
+  // 좁은 화면: 단일 안내 탭에서 눌러도 대화 탭으로 돌아와 입력창을 채운다
+  await page.setViewportSize({ width: 760, height: 800 });
+  await sleep(450);
+  await page.click('#tabSingle');
+  await sleep(350);
+  check('좁은 화면: 단일 안내에서는 대화가 숨어 있다', (await page.locator('#singleView').isVisible()) && !(await page.locator('#chatView').isVisible()));
+  const [narrowChooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 6000 }),
+    page.locator('#carCard a.btn-prompt[data-action="pick-estimate"]').click(),
+  ]);
+  await sleep(200);
+  check('좁은 화면: 누르면 대화 탭으로 돌아온다', await page.locator('#chatView').isVisible());
+  check('좁은 화면: 사진 고르기 창도 열린다', !!narrowChooser);
+  await narrowChooser.setFiles(samplePng);
+  await page.waitForFunction((t) => document.getElementById('chatInput').value === t, EST_PROMPT, { timeout: 5000 });
+  check(
+    '좁은 화면: 고른 뒤 문구가 채워지고 입력창이 보인다',
+    (await page.inputValue('#chatInput')) === EST_PROMPT && (await page.locator('#chatInput').isVisible()),
+  );
+  await page.waitForFunction(
+    () => {
+      const chip = document.querySelector('.att-chip');
+      return !!chip && !chip.querySelector('small').textContent.includes('올리는 중');
+    },
+    null,
+    { timeout: 8000 },
+  );
+  const narrowSentBefore = mock.state.sent.length;
+  await page.press('#chatInput', 'Enter');
+  let narrowSent = false;
+  for (let i = 0; i < 60; i++) {
+    await sleep(100);
+    if (mock.state.sent.length > narrowSentBefore) {
+      narrowSent = true;
+      break;
+    }
+  }
+  check('좁은 화면에서도 Enter 한 번으로 보내진다', narrowSent && (await page.locator('.att-chip').count()) === 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await sleep(500);
+  await page.click('#dtabSingle');
+  await sleep(300);
+
+  // 사진 고르기를 취소하면 형식을 되돌리고 입력창은 건드리지 않는다(그 뒤 📎 첨부가 막히지 않게)
+  await page.evaluate(() => {
+    document.getElementById('chatInput').value = '';
+  });
+  const [cancelChooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 6000 }), pickBtn.click()]);
+  check('취소 시험: 사진 고르기 창이 다시 열린다', !!cancelChooser);
+  await page.evaluate(() => document.getElementById('attachInput').dispatchEvent(new Event('cancel')));
+  await cancelChooser.setFiles([]);
+  await sleep(250);
+  check(
+    '사진 고르기를 취소하면 원래 파일 형식으로 돌아온다',
+    (await page.getAttribute('#attachInput', 'accept')) === acceptBefore,
+    String(await page.getAttribute('#attachInput', 'accept')),
+  );
+  check('취소하면 입력창은 그대로 둔다', (await page.inputValue('#chatInput')) === '');
+  check('취소해도 첨부 대기 줄은 비어 있다', (await page.locator('.att-chip').count()) === 0);
+
   console.log('\n[7] 사이드바 — 오늘 일정·할 일·스레드 리드·메모');
   check('요약판이 늘 펼쳐져 있다', await page.locator('#dashBody').isVisible());
   const dashText = await page.locator('#dashBody').innerText();

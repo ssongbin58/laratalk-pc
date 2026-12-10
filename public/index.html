@@ -1738,7 +1738,7 @@
       <span id="carCountBadge" style="font-size:12px;color:var(--blue)"></span>
     </div>
     <div class="car-strip" id="carStrip"></div>
-    <a class="btn-prompt" href="prompt:새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.">
+    <a data-action="pick-estimate" class="btn-prompt" href="prompt:새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.">
       📸 새 견적서 사진 라라에게 보내기
     </a>
   </div>
@@ -3520,6 +3520,97 @@ function chatUsePrompt(text, sendNow) {
   }
 }
 
+/* ── prompt: 링크 · 📸 새 견적서 사진 (피클 앱 미니앱용 주소를 PC 에서도) ──────────
+   피클 앱 안에서는 `prompt:` 주소가 '그 문구를 라라에게 보내기'를 뜻한다. 하지만 라라톡 PC 는
+   그냥 브라우저라서, 눌러도 아무 일이 없다(브라우저가 모르는 주소). 그래서 여기서 가로채
+   대화 입력창으로 받아 준다.
+   · 📸 새 견적서 사진(data-action="pick-estimate"): 사진 고르기 창을 바로 열고, 사진을 고르면
+     견적서 문구를 입력창에 채워 Enter 한 번이면 보내지게 한다(좁은 화면이면 대화 탭으로 전환).
+   · 그 밖의 prompt: 링크: 그 문구를 입력창에 넣고 포커스한다. */
+const ESTIMATE_PROMPT = '새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.';
+const ESTIMATE_ACCEPT = 'image/jpeg,image/png,image/heic,image/gif,image/webp';
+const promptPick = { imageOnly: false, text: '', savedAccept: null };
+
+/** 좁은 화면이면 대화 탭으로 돌아오고, 넣을 글이 있으면 입력창에 넣은 뒤 포커스한다. */
+function chatRevealComposer(text) {
+  const view = typeof currentView === 'undefined' ? 'chat' : currentView;
+  if (view !== 'chat' && layoutMode() === 'narrow' && typeof window.setView === 'function') {
+    window.setView('chat');
+  }
+  const ta = document.getElementById('chatInput');
+  if (!ta) return null;
+  if (typeof text === 'string' && text) {
+    ta.value = text;
+    chatAutoGrow(ta);
+  }
+  ta.focus();
+  laraScroll(true);
+  return ta;
+}
+
+/** 사진 고르기 창을 연다 — 고르는 동안만 이미지 형식으로 좁히고, 끝나면 원래대로 되돌린다. */
+function attachPickImages() {
+  const input = document.getElementById('attachInput');
+  if (!input) return;
+  if (promptPick.savedAccept == null) promptPick.savedAccept = input.getAttribute('accept') || '';
+  promptPick.imageOnly = true;
+  input.setAttribute('accept', ESTIMATE_ACCEPT);
+  input.click();
+}
+
+/** 견적서 사진 고르기가 끝났다(골랐든 취소했든) — 파일 형식·대기 상태를 되돌린다. */
+function promptPickDone() {
+  const input = document.getElementById('attachInput');
+  if (input && promptPick.savedAccept != null) input.setAttribute('accept', promptPick.savedAccept);
+  promptPick.savedAccept = null;
+  promptPick.imageOnly = false;
+  promptPick.text = '';
+}
+
+/** prompt: 링크 하나를 처리한다. 처리했으면 true. */
+function chatPromptLink(a) {
+  if (!a) return false;
+  const href = a.getAttribute('href') || '';
+  if (!/^prompt:/i.test(href)) return false;
+  let text = href.replace(/^prompt:!?/i, '');
+  try {
+    text = decodeURIComponent(text);
+  } catch {}
+  text = text.trim();
+
+  // 📸 새 견적서 사진: 사진을 고르고 돌아왔을 때 입력창이 보이도록 대화 탭부터 연다.
+  if (a.dataset.action === 'pick-estimate') {
+    chatRevealComposer('');
+    if (!lara.connected) {
+      showToast('피클에 연결된 뒤에 사진을 보낼 수 있어요');
+      toggleConnPanel(true);
+      return true;
+    }
+    // 문구는 사진을 고른 뒤에 채운다 — 창을 취소하면 입력창은 건드리지 않는다.
+    promptPick.text = text || ESTIMATE_PROMPT;
+    attachPickImages();
+    return true;
+  }
+
+  chatRevealComposer(text);
+  showToast('입력창에 넣었어요 · Enter 로 보내면 돼요');
+  return true;
+}
+
+/* prompt: 링크는 화면이 다시 그려져도(차종 카드·미리보기) 그대로 눌리도록 문서 하나에 건다. */
+function promptLinkInit() {
+  if (document.body.dataset.promptLink === '1') return;
+  document.body.dataset.promptLink = '1';
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const a = t && typeof t.closest === 'function' ? t.closest('a[href^="prompt:"]') : null;
+    if (!a) return;
+    // 기본 동작(브라우저가 모르는 주소로 이동)을 막고 라라톡 안에서 받는다.
+    e.preventDefault();
+    chatPromptLink(a);
+  });
+}
+
 async function chatSend(retry) {
   if (lara.sending) return;
   const ta = document.getElementById('chatInput');
@@ -3646,8 +3737,20 @@ function attachPick() {
 
 function attachFromInput(input) {
   if (!input) return;
-  attachAdd(input.files);
+  const files = input.files;
+  // input.value='' 로 비우면 FileList 도 비므로, 골랐는지는 그 전에 기억한다.
+  const picked = !!(files && files.length);
+  const text = promptPick.imageOnly ? promptPick.text : '';
+  attachAdd(files);
   input.value = '';
+  // 📸 새 견적서 사진: 사진을 골랐으면 견적서 문구를 채워 Enter 한 번이면 보내지게 한다.
+  if (promptPick.imageOnly) {
+    promptPickDone();
+    if (picked) {
+      chatRevealComposer(text);
+      showToast('견적서 사진을 붙였어요 · Enter 로 보내면 돼요');
+    }
+  }
 }
 
 function attachPastedName(file) {
@@ -4340,6 +4443,10 @@ function attachInit() {
   if (input && input.dataset.bound !== '1') {
     input.dataset.bound = '1';
     input.addEventListener('change', () => attachFromInput(input));
+    // 사진 고르기 창을 취소하면(크로미움은 cancel 을 보낸다) 형식·대기를 원래대로 되돌린다.
+    input.addEventListener('cancel', () => {
+      if (promptPick.imageOnly) promptPickDone();
+    });
   }
   const tray = document.getElementById('attachTray');
   if (tray && tray.dataset.bound !== '1') {
@@ -4404,6 +4511,7 @@ function attachInit() {
 function chatInit() {
   chatInitComposer();
   attachInit();
+  promptLinkInit();
   chatInitEvents();
   laraFetchState();
   laraRender();

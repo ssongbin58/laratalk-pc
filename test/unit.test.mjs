@@ -365,6 +365,42 @@ test('사진·파일 확대 팝업: 빌드에 라이트박스가 들어 있다',
   assert.ok(html.includes('className = \'lb-img\'') || html.includes('class="lb-img"'), '사진 팝업 그림');
 });
 
+test('📸 새 견적서 사진: prompt: 버튼이 PC 대화 입력창으로 이어진다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(APP, 'tools', 'partial-chat.js'), 'utf8');
+  const gen = fs.readFileSync(path.join(APP, 'tools', 'build-ui.mjs'), 'utf8');
+
+  // 1) 빌드 결과: 견적서 사진 버튼 하나만 prompt: 링크로 남아 있고, 표시(data-action)가 달려 있다.
+  const promptLinks = html.match(/href="prompt:[^"]*"/g) || [];
+  assert.equal(promptLinks.length, 1, 'prompt: 링크는 새 견적서 사진 버튼 하나뿐이어야 한다');
+  assert.ok(promptLinks[0].includes('새 견적서 사진'), promptLinks[0]);
+  assert.ok(
+    /<a data-action="pick-estimate" class="btn-prompt" href="prompt:새 견적서 사진/.test(html),
+    '견적서 사진 버튼에 data-action="pick-estimate" 가 붙어 있어야 한다(빌드 결과)',
+  );
+  assert.ok(gen.includes('pick-estimate') && gen.includes('pickEstimateAnchor'), 'tools/build-ui.mjs 가 표시를 달아야 한다');
+
+  // 2) 클릭 처리: prompt: 링크를 가로채 입력창으로 받는다(브라우저가 모르는 주소로 이동하지 않게).
+  assert.ok(html.includes('closest(\'a[href^="prompt:"]\')'), '문서 하나에 prompt: 링크 클릭 처리가 걸려 있다');
+  assert.ok(html.includes('e.preventDefault();\n    chatPromptLink(a);'), '기본 이동을 막고 chatPromptLink 로 넘긴다');
+  assert.ok(html.includes('function promptLinkInit'), '초기화 함수가 있다');
+  assert.ok(/promptLinkInit\(\);/.test(html), 'chatInit 이 promptLinkInit 을 부른다');
+
+  // 3) 견적서 사진: 사진 고르기 창(이미지) → 문구 채우기 → Enter 로 전송.
+  assert.ok(html.includes("const ESTIMATE_ACCEPT = 'image/jpeg,image/png,image/heic,image/gif,image/webp'"), '이미지 형식만 고르게 한다');
+  assert.ok(html.includes("a.dataset.action === 'pick-estimate'"), '견적서 사진 버튼을 구분한다');
+  assert.ok(html.includes('input.click();'), '파일 선택 창을 바로 연다');
+  assert.ok(html.includes('function attachPickImages'), '이미지 전용 파일 선택');
+  assert.ok(html.includes('function promptPickDone'), '고르기 취소·완료 뒤 형식을 되돌린다');
+  assert.ok(html.includes('function chatRevealComposer'), '좁은 화면이면 대화 탭으로 전환');
+  assert.ok(/window\.setView\('chat'\)/.test(html), '대화 탭 전환은 window.setView 로 한다');
+  assert.ok(
+    js.includes('새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.'),
+    '견적서 문구 기본값이 있다',
+  );
+  assert.ok(html.includes("showToast('견적서 사진을 붙였어요 · Enter 로 보내면 돼요')"), '고른 뒤 Enter 안내');
+});
+
 test('한글 IME: 조합 중 Enter 를 확정 뒤에 보내도록 빌드되어 있다', () => {
   const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
   // 조합이 끝난 직후(80ms) Enter 를 막던 옛 가드가 남아 있으면 또 두 번 눌러야 한다.
