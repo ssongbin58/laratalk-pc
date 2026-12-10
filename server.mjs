@@ -15,7 +15,17 @@ import * as dashboard from './lib/dashboard.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(HERE, 'public');
-const VERSION = '1.2.0';
+// 라라랜드 가족 일러스트 아이콘(assets\laratalk-icon.png · assets\laratalk.ico).
+// 브라우저 탭·Edge/Chrome 전용 창(--app)의 창/작업표시줄 아이콘이 여기서 나온다.
+const ASSETS_DIR = path.join(HERE, 'assets');
+const ICON_ALIASES = new Map([
+  ['/favicon.ico', 'laratalk.ico'],
+  ['/icon.png', 'laratalk-icon.png'],
+  ['/icon-512.png', 'laratalk-icon.png'],
+  ['/icon-192.png', 'laratalk-icon-192.png'],
+  ['/apple-touch-icon.png', 'laratalk-icon-180.png'],
+]);
+const VERSION = '1.2.1';
 const PORT_START = Number(process.env.LARATALK_PORT || 48700);
 const PORT_TRIES = 20;
 const HOST = '127.0.0.1';
@@ -540,23 +550,45 @@ function requiresHeader(req) {
   return String(req.headers['x-laratalk'] || '') === '1';
 }
 
+function sendFile(res, file, mime) {
+  return fs.promises.readFile(file).then(
+    (data) => {
+      res.writeHead(200, {
+        'content-type': mime || 'application/octet-stream',
+        'cache-control': 'no-cache',
+        'content-length': data.length,
+      });
+      res.end(data);
+    },
+    () => sendJson(res, 404, { error: 'not found' }),
+  );
+}
+
+/** assets\ 안의 파일을 보낸다. 없거나 폴더 밖이면 Promise<false> — 부르는 쪽이 화면 폴더로 넘어간다. */
+function serveFromAssets(res, rel, mime) {
+  const file = path.normalize(path.join(ASSETS_DIR, rel));
+  if (file !== ASSETS_DIR && !file.startsWith(ASSETS_DIR + path.sep)) return Promise.resolve(false);
+  if (!fs.existsSync(file)) return Promise.resolve(false);
+  return sendFile(res, file, mime).then(() => true);
+}
+
 async function serveStatic(req, res, pathname) {
+  // ① 아이콘: /favicon.ico · /icon.png · /icon-192.png · /icon-512.png · /apple-touch-icon.png
+  const alias = ICON_ALIASES.get(pathname);
+  if (alias) {
+    if (await serveFromAssets(res, alias, MIME[path.extname(alias).toLowerCase()])) return;
+  }
+  // ② assets\ 안의 파일을 그대로 부르는 경우(/assets/laratalk.ico 등)
+  if (pathname.startsWith('/assets/')) {
+    const rel = pathname.slice('/assets/'.length);
+    if (rel && !rel.includes('..') && (await serveFromAssets(res, rel, MIME[path.extname(rel).toLowerCase()]))) return;
+  }
+  // ③ 화면(public\)
   const rel = pathname === '/' ? '/index.html' : pathname;
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) return sendJson(res, 403, { error: 'forbidden' });
-  let data;
-  try {
-    data = await fs.promises.readFile(file);
-  } catch {
-    return sendJson(res, 404, { error: 'not found' });
-  }
   const ext = path.extname(file).toLowerCase();
-  res.writeHead(200, {
-    'content-type': MIME[ext] || 'application/octet-stream',
-    'cache-control': 'no-cache',
-    'content-length': data.length,
-  });
-  res.end(data);
+  return sendFile(res, file, MIME[ext]);
 }
 
 async function handleApi(req, res, urlObj) {

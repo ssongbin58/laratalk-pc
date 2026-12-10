@@ -31,12 +31,17 @@ REQUIRED = [
     "server.mjs",
     "launch.mjs",
     "update.mjs",
+    "shortcut.mjs",
     "callback.mjs",
     "README.txt",
     "라라톡PC.bat",
     "업데이트.bat",
     "종료.bat",
+    "바탕화면_바로가기_만들기.bat",
     "public/index.html",
+    "assets/laratalk.ico",
+    "assets/laratalk-icon.png",
+    "lib/shortcut.ps1",
     "lib/store.mjs",
     "data",
 ]
@@ -94,14 +99,14 @@ def check_contents(pkg: Path, names: list[str]) -> None:
 
 
 def run_tests(repo: Path, engine: Path) -> None:
-    tests = [repo / "test" / "unit.test.mjs", repo / "test" / "update.test.mjs"]
+    tests = [repo / "test" / "unit.test.mjs", repo / "test" / "update.test.mjs", repo / "test" / "shortcut.test.mjs"]
     missing = [str(p) for p in tests if not p.is_file()]
     if missing:
         log(f"(건너뜀) 저장소 테스트 파일이 없습니다: {missing}")
         return
-    log(f"테스트: {engine.name} --test unit·update")
+    log(f"테스트: {engine.name} --test unit·update·shortcut")
     proc = subprocess.run(
-        [str(engine), "--test", str(tests[0]), str(tests[1])],
+        [str(engine), "--test", *[str(t) for t in tests]],
         cwd=str(repo),
         capture_output=True,
         text=True,

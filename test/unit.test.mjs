@@ -210,6 +210,18 @@ test('배포 화면: 사이드바 폭과 카드 스타일이 반영돼 있다', 
   assert.deepEqual(phones, [], '개인 전화번호가 코드에 없다(입력 예시 자리표시자만 허용)');
 });
 
+test('배포 화면: 탭·홈화면 아이콘이 라라랜드 가족 일러스트로 연결되어 있다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  assert.ok(html.includes('<link rel="icon" href="/favicon.ico" sizes="any">'), '.ico 아이콘');
+  assert.ok(html.includes('href="/icon-192.png"'), '192 아이콘');
+  assert.ok(html.includes('href="/icon-512.png"'), '512 아이콘');
+  assert.ok(/<link rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/.test(html), '홈화면 아이콘');
+  // 다시 빌드해도 아이콘 연결이 남아 있어야 한다(생성기 쪽에도 같은 줄이 있어야 함)
+  const gen = fs.readFileSync(path.join(APP, 'tools', 'build-ui.mjs'), 'utf8');
+  assert.ok(gen.includes('<link rel="icon" href="/favicon.ico" sizes="any">'), 'tools/build-ui.mjs 헤더에도 아이콘 연결');
+  assert.ok(gen.includes('apple-touch-icon'), 'tools/build-ui.mjs 헤더에도 홈화면 아이콘');
+});
+
 test('배포 화면: partial-chat.js 최신본이 index.html 에 그대로 들어 있다', () => {
   const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(APP, 'tools', 'partial-chat.js'), 'utf8');

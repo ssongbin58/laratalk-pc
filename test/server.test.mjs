@@ -465,6 +465,42 @@ test('종료 요청으로 서버가 스스로 끝난다', async () => {
 
 /* ── 첨부·요약판 ────────────────────────────────────────────────────────── */
 
+test('아이콘: /favicon.ico · /icon.png 를 assets 의 가족 일러스트로 보낸다', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-icon-'));
+  const app = await startApp({ home, port: 48960 });
+  try {
+    const ico = path.join(APP, 'assets', 'laratalk.ico');
+    const cases = [
+      ['/favicon.ico', 'image/x-icon', ico],
+      ['/icon.png', 'image/png', path.join(APP, 'assets', 'laratalk-icon.png')],
+      ['/icon-512.png', 'image/png', path.join(APP, 'assets', 'laratalk-icon.png')],
+      ['/icon-192.png', 'image/png', path.join(APP, 'assets', 'laratalk-icon-192.png')],
+      ['/apple-touch-icon.png', 'image/png', path.join(APP, 'assets', 'laratalk-icon-180.png')],
+      ['/assets/laratalk.ico', 'image/x-icon', ico],
+    ];
+    for (const [p, type, file] of cases) {
+      const res = await fetch(app.base + p);
+      assert.equal(res.status, 200, p);
+      assert.equal(res.headers.get('content-type'), type, p);
+      const got = Buffer.from(await res.arrayBuffer());
+      assert.ok(got.equals(fs.readFileSync(file)), `${p} 는 ${path.basename(file)} 과 같은 파일`);
+    }
+
+    // 화면(HTML)도 아이콘을 가리킨다 — Edge/Chrome --app 창의 탭·창 아이콘이 이걸 쓴다
+    const html = await (await fetch(app.base + '/')).text();
+    assert.ok(html.includes('href="/favicon.ico"'));
+    assert.ok(html.includes('href="/apple-touch-icon.png"'));
+
+    // 없거나 폴더 밖을 가리키면 그대로 막힌다
+    assert.equal((await fetch(app.base + '/icon-999.png')).status, 404);
+    assert.equal((await fetch(app.base + '/assets/%2e%2e/server.mjs')).status, 404);
+    assert.equal((await fetch(app.base + '/assets/none.ico')).status, 404);
+  } finally {
+    await app.stop();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAJUlEQVR42mP8z8Dwn4GBgYGJgYGBgYGBgYGBgYGBgYGBgYEBAG9RA/8AAAAASUVORK5CYII=',
   'base64',

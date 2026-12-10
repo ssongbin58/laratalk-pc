@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import * as store from './lib/store.mjs';
+import { spawnShortcutSync } from './shortcut.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT_START = Number(process.env.LARATALK_PORT || 48700);
@@ -200,6 +201,9 @@ async function main() {
     console.error('라라톡 PC 서버를 시작하지 못했습니다. 로그를 확인해 주세요: ' + paths.log);
     return 1;
   }
+  // 바탕화면 바로가기에 가족 일러스트 아이콘을 입힌다. 따로 띄워서 창 여는 일을 막지 않는다
+  // (실패해도 조용히 넘어간다 — 바로가기 아이콘 때문에 실행이 늦어지거나 막히면 안 된다).
+  spawnShortcutSync({ root: HERE, home: paths.home });
   openWindow(port);
   return 0;
 }

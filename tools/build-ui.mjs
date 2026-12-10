@@ -94,7 +94,11 @@ const header = `<!DOCTYPE html>
 <title>라라톡 PC</title>
 <meta name="theme-color" content="#EFE9DB">
 <meta name="color-scheme" content="light">
-<link rel="icon" href="icon-192.png">
+<!-- 라라랜드 가족 일러스트 아이콘 (assets 폴더 — server.mjs 가 내보낸다) -->
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <!-- Pretendard 웹폰트: 있으면 또렷하게, 없으면(오프라인) 맑은 고딕으로 떨어진다.
      media="print" + onload 로 두어 인터넷이 느리거나 끊겨도 화면이 먼저 뜬다. -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
