@@ -108,6 +108,128 @@ test('JWT: exp 만 읽는다 (서명 검증 없음)', () => {
   assert.equal(decodeJwtExp(''), 0);
 });
 
+/* ── 라라가 적은 파일 경로 → 화면 주소 (public/lara-paths.js) ─────────────────
+   라라는 downloads/ · work/ · browser/ · sheets/ 에도 그림을 만든다. 피클이 메시지에 적어 주는
+   inline_images·inline_files(적힌 경로 → 저장된 attachments/ 경로)를 거쳐 띄우고,
+   폴더 밖(..) · 절대경로 · http: 같은 스킴은 언제나 막는다. */
+function loadLaraPaths() {
+  const code = fs.readFileSync(path.join(APP, 'public', 'lara-paths.js'), 'utf8');
+  const ctx = {};
+  vm.runInNewContext(code, ctx);
+  assert.ok(ctx.LaraPaths && typeof ctx.LaraPaths.safePath === 'function', 'LaraPaths 를 내보내야 한다');
+  return ctx.LaraPaths;
+}
+
+test('파일 경로: 워크스페이스 폴더의 그림·파일을 중계 주소로 바꾼다', () => {
+  const P = loadLaraPaths();
+  const url = (p) => '/api/local/attachment?path=' + encodeURIComponent(p);
+
+  assert.equal(P.url('attachments/2026-12-10/a.png'), url('attachments/2026-12-10/a.png'));
+  assert.equal(P.url('downloads/lao-baby-tiger-2026-12-10.png'), url('downloads/lao-baby-tiger-2026-12-10.png'));
+  assert.equal(P.url('work/laratalk-pc/shot.png'), url('work/laratalk-pc/shot.png'));
+  assert.equal(P.url('browser/2026-12-10/화면.png'), url('browser/2026-12-10/화면.png'));
+  assert.equal(P.url('sheets/견적표.csv'), url('sheets/견적표.csv'));
+  assert.equal(P.url('./downloads/a.png'), url('downloads/a.png'), '앞의 ./ 는 떼고 본다');
+  assert.equal(P.url(' downloads/a.png '), url('downloads/a.png'), '앞뒤 공백은 경로가 아니다');
+});
+
+test('파일 경로: 폴더 밖·절대경로·스킴·허용 밖 폴더는 막는다', () => {
+  const P = loadLaraPaths();
+  for (const bad of [
+    '',
+    '   ',
+    '../secret.png',
+    'downloads/../../etc/passwd',
+    'downloads/../secret.png',
+    '/etc/passwd',
+    '/downloads/a.png',
+    'C:\\Windows\\win.ini',
+    'c:/windows/win.ini',
+    'downloads\\a.png',
+    'http://evil.test/a.png',
+    'https://evil.test/a.png',
+    'file:///etc/passwd',
+    'javascript:alert(1)',
+    'memory/SOUL.md',
+    'handoffs/x/plan.md',
+    'server.mjs',
+    'downloads//a.png',
+    'downloads/./a.png',
+    'downloads/a.png\u0000.txt',
+    'downloads/' + 'a'.repeat(500),
+  ]) {
+    assert.equal(P.safePath(bad), '', `막아야 한다: ${JSON.stringify(bad)}`);
+    assert.equal(P.url(bad), '', `주소를 만들면 안 된다: ${JSON.stringify(bad)}`);
+  }
+});
+
+test('파일 경로: 피클이 알려 준 inline 표를 먼저 본다', () => {
+  const P = loadLaraPaths();
+  const m = {
+    text: '![아기맹수 라오](downloads/lao-baby-tiger-2026-12-10.png)',
+    inline_images: { 'downloads/lao-baby-tiger-2026-12-10.png': 'attachments/2026-12-10/lao-baby-tiger-8a1f.png' },
+    inline_files: { 'downloads/견적서.pdf': 'attachments/2026-12-10/견적서-2c9d.pdf' },
+  };
+  const resolve = P.resolver(m);
+  assert.equal(
+    resolve('downloads/lao-baby-tiger-2026-12-10.png'),
+    '/api/local/attachment?path=' + encodeURIComponent('attachments/2026-12-10/lao-baby-tiger-8a1f.png'),
+    '저장된 attachments 경로로 바뀐다 (폰 앱·피클 데스크톱과 같은 길)',
+  );
+  assert.equal(
+    resolve('downloads/' + encodeURIComponent('견적서') + '.pdf'),
+    '/api/local/attachment?path=' + encodeURIComponent('attachments/2026-12-10/견적서-2c9d.pdf'),
+    '본문에서 %XX 로 적힌 경로도 같은 파일로 본다',
+  );
+  assert.equal(
+    resolve('attachment:attachments/2026-12-10/x.png'),
+    '/api/local/attachment?path=' + encodeURIComponent('attachments/2026-12-10/x.png'),
+    'attachment: 접두사도 받는다',
+  );
+  // 표에 있어도 저장된 경로가 수상하면 적힌 경로로 돌아가고, 그마저 위험하면 빈 값
+  assert.equal(
+    P.resolver({ inline_images: { 'downloads/a.png': 'http://evil.test/a.png' } })('downloads/a.png'),
+    '/api/local/attachment?path=' + encodeURIComponent('downloads/a.png'),
+  );
+  assert.equal(P.resolver({})('../secret.png'), '');
+  assert.equal(P.resolver(null)(''), '');
+  // 표에 올라온 그림·문서 목록 (vm 안에서 만든 객체라 JSON 으로 견준다)
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  assert.deepEqual(plain(P.inlineImages(m)), [{ alias: 'downloads/lao-baby-tiger-2026-12-10.png', path: 'attachments/2026-12-10/lao-baby-tiger-8a1f.png' }]);
+  assert.deepEqual(plain(P.inlineDocs(m)), [{ alias: 'downloads/견적서.pdf', path: 'attachments/2026-12-10/견적서-2c9d.pdf' }]);
+});
+
+test('마크다운: downloads/ 그림도 말풍선에 그려진다', () => {
+  const mdCode = fs.readFileSync(path.join(APP, 'public', 'md.js'), 'utf8');
+  const mdCtx = {};
+  vm.runInNewContext(mdCode, mdCtx);
+  const P = loadLaraPaths();
+  const m = { inline_images: { 'downloads/lao.png': 'attachments/2026-12-10/lao.png' } };
+
+  const mapped = mdCtx.LaraMD.render('![라오](downloads/lao.png)', { resolveUrl: P.resolver(m) });
+  assert.ok(
+    mapped.includes('<img class="md-img" src="/api/local/attachment?path=attachments%2F2026-12-10%2Flao.png"'),
+    'inline 표를 거친 주소',
+  );
+
+  const direct = mdCtx.LaraMD.render('![라오](downloads/lao.png)', { resolveUrl: P.resolver({}) });
+  assert.ok(direct.includes('src="/api/local/attachment?path=downloads%2Flao.png"'), '표가 없어도 워크스페이스 경로로 중계');
+
+  const blocked = mdCtx.LaraMD.render('![x](../../etc/passwd)', { resolveUrl: P.resolver({}) });
+  assert.ok(!blocked.includes('/api/local/attachment'), '폴더 밖 경로는 주소를 만들지 않는다');
+});
+
+test('배포 화면: 경로 규칙 스크립트가 마크다운보다 먼저 실려 있다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  const rules = html.indexOf('<script src="lara-paths.js">');
+  const md = html.indexOf('<script src="md.js">');
+  assert.ok(rules > 0, 'public/index.html 에 lara-paths.js 가 있어야 한다 (tools/build-ui.mjs 로 빌드)');
+  assert.ok(md > rules, 'lara-paths.js 가 md.js 보다 먼저 와야 한다');
+  const js = fs.readFileSync(path.join(APP, 'tools', 'partial-chat.js'), 'utf8');
+  assert.ok(js.includes('window.LaraPaths.resolver(m)'), '말풍선이 메시지별 표를 쓴다');
+  assert.ok(/inline_images: laraInlineField\(it\.inline_images\)/.test(js), '메시지에서 inline 표를 보관한다');
+});
+
 test('마크다운: HTML 은 이스케이프되고 허용된 링크만 남는다', () => {
   const code = fs.readFileSync(path.join(APP, 'public', 'md.js'), 'utf8');
   const ctx = {};

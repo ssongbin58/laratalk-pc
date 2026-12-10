@@ -48,15 +48,19 @@ function laraEsc(v) {
   return window.LaraMD ? window.LaraMD.esc(v) : String(v == null ? '' : v);
 }
 
+/* 경로 규칙은 public/lara-paths.js 한 곳 — 라라가 적은 downloads/ · work/ · browser/ · sheets/
+   경로도 메시지의 inline_images·inline_files 표를 거쳐 attachments/ 주소로 바뀐다.
+   (lara-paths.js 가 없는 예전 화면을 만나도 attachments/ 만은 그대로 띄운다) */
 function laraResolveUrl(u) {
   const s = String(u || '').trim();
-  if (/^attachments\//.test(s)) return '/api/local/attachment?path=' + encodeURIComponent(s);
+  if (/^attachments\//.test(s) && !s.includes('..')) return '/api/local/attachment?path=' + encodeURIComponent(s);
   return '';
 }
 
-function laraMarkdown(text) {
+function laraMarkdown(text, m) {
   if (!window.LaraMD) return laraEsc(text).replace(/\n/g, '<br>');
-  return window.LaraMD.render(text, { resolveUrl: laraResolveUrl });
+  const resolveUrl = window.LaraPaths ? window.LaraPaths.resolver(m) : laraResolveUrl;
+  return window.LaraMD.render(text, { resolveUrl: resolveUrl });
 }
 
 async function laraApi(path, opts) {
@@ -102,7 +106,21 @@ function laraNorm(it) {
     path: it.path || '',
     attachments: Array.isArray(it.attachments) ? it.attachments : [],
     files: Array.isArray(it.files) ? it.files : [],
+    // 라라가 답장에 적은 경로 → 피클이 첨부로 저장한 경로 (그림·문서를 띄울 때 쓴다)
+    inline_images: laraInlineField(it.inline_images),
+    inline_files: laraInlineField(it.inline_files),
   };
+}
+
+/** inline_images · inline_files 처럼 '적힌 경로 → 저장된 경로' 표만 골라 담는다. */
+function laraInlineField(src) {
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  for (const k of Object.keys(src)) {
+    const v = src[k];
+    if (typeof v === 'string' && v) out[k] = v;
+  }
+  return out;
 }
 
 function laraMerge(items, replace) {
@@ -193,12 +211,32 @@ function laraImageTag(m) {
     if (/\.(png|jpe?g|gif|webp|bmp)$/i.test(String(p))) imgs.push(p);
     else docs.push(p);
   }
+  // 라라가 답장에 적은 경로(downloads/… · work/…)의 그림은 피클이 첨부로 저장해 두고
+  // inline_images 표로 알려 준다. 본문에서 이미 그려진 것은 건너뛰고 나머지만 띄운다.
+  const body = String(m.text || '');
+  if (window.LaraPaths) {
+    for (const hit of window.LaraPaths.inlineImages(m)) {
+      if (!hit || !hit.path || shown.has(hit.path)) continue;
+      if (body.includes(hit.alias) || body.includes(hit.path)) continue;
+      imgs.push(hit.path);
+      shown.add(hit.path);
+    }
+  }
   for (const p of imgs) {
     out += `<img class="md-img" src="/api/local/attachment?path=${encodeURIComponent(p)}" alt="첨부 그림" title="눌러서 크게 보기" loading="lazy">`;
   }
   for (const p of docs) {
     const name = String(p).split('/').pop() || '파일';
     out += `<a class="file-chip" href="/api/local/attachment?path=${encodeURIComponent(p)}" target="_blank" rel="noopener" title="눌러서 미리보기" data-file-name="${laraEsc(name)}" data-file-path="${laraEsc(p)}">📎 ${laraEsc(name)}</a>`;
+  }
+  if (window.LaraPaths) {
+    for (const hit of window.LaraPaths.inlineDocs(m)) {
+      if (!hit || !hit.path || shown.has(hit.path)) continue;
+      if (body.includes(hit.alias) || body.includes(hit.path)) continue;
+      shown.add(hit.path);
+      const name = hit.path.split('/').pop() || '파일';
+      out += `<a class="file-chip" href="/api/local/attachment?path=${encodeURIComponent(hit.path)}" target="_blank" rel="noopener" title="눌러서 미리보기" data-file-name="${laraEsc(name)}" data-file-path="${laraEsc(hit.path)}">📎 ${laraEsc(name)}</a>`;
+    }
   }
   if (path) {
     if (/\.(png|jpe?g|gif|webp)$/i.test(path)) {
@@ -322,7 +360,7 @@ function laraRenderMessage(m, lastDayRef) {
     html +=
       '<div class="msg her">' +
       (i === 0 ? '<div class="who">' + laraEsc(laraAvatarLetter()) + '</div>' : '<div class="who" style="visibility:hidden"></div>') +
-      '<div class="col"><div class="bubble md">' + laraMarkdown(b) +
+      '<div class="col"><div class="bubble md">' + laraMarkdown(b, m) +
       (i === 0 ? laraImageTag(m) : '') +
       '</div>' +
       (i === list.length - 1 ? '<div class="msg-meta"><span>' + laraEsc(laraTime(m.at)) + '</span></div>' : '') +
@@ -1229,11 +1267,14 @@ function laraOnServerState(s) {
 function laraOnChat(d) {
   if (!d || typeof d !== 'object') return;
   const kind = d.kind;
+  // 그림·파일 정보(attachments·files·path·inline 표)도 함께 넘겨야 방금 온 답장도 사진이 뜬다.
+  const files = { attachments: d.attachments, files: d.files, path: d.path };
+  const inline = { inline_images: d.inline_images, inline_files: d.inline_files };
   if (kind === 'user') {
-    laraMerge([{ role: 'user', id: d.id, text: d.text, at: d.at, seq: d.seq }]);
+    laraMerge([{ role: 'user', id: d.id, text: d.text, at: d.at, seq: d.seq, ...files }]);
     lara.typing = '';
   } else if (kind === 'assistant') {
-    laraMerge([{ role: 'assistant', id: d.id, text: d.text, at: d.at, seq: d.seq, parts: d.parts }]);
+    laraMerge([{ role: 'assistant', id: d.id, text: d.text, at: d.at, seq: d.seq, parts: d.parts, ...files, ...inline }]);
   } else if (kind === 'agent_request') {
     laraMerge([{ role: 'agent_request', id: d.id, seq: d.seq, at: d.at, state: d.state, request: d.request }]);
   } else if (kind === 'subagent') {

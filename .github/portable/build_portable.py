@@ -48,6 +48,8 @@ REQUIRED_FILES = [
     "종료.bat",
     "바탕화면_바로가기_만들기.bat",
     "public/index.html",
+    "public/md.js",
+    "public/lara-paths.js",
     "assets/laratalk.ico",
     "assets/laratalk-icon.png",
     "assets/laratalk-icon-192.png",

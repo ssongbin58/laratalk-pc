@@ -160,7 +160,7 @@ test('덮어쓰기: 무설치 판의 실행 엔진(runtime/)·데이터(data/)�
   assert.ok(res.skipped.includes('data/session.json'));
 });
 
-test('업데이트: 아이콘(assets)·바로가기 단추도 빠짐없이 내려받는다', () => {
+test('업데이트: 아이콘(assets)·바로가기 단추·경로 규칙 파일도 빠짐없이 내려받는다', () => {
   const root = tmpDir('laratalk-upd-icons-');
   const tar = makeTarGz([
     ['server.mjs', '// 새 서버\n'],
@@ -169,6 +169,8 @@ test('업데이트: 아이콘(assets)·바로가기 단추도 빠짐없이 내�
     ['lib/shortcut.ps1', '# just a stand-in\n'],
     ['shortcut.mjs', '// 바로가기 도우미\n'],
     ['바탕화면_바로가기_만들기.bat', '@echo off\r\n'],
+    ['public/lara-paths.js', '// 경로 규칙\n'],
+    ['public/md.js', '// 마크다운\n'],
   ]);
   const res = update.applyArchive(update.parseTarGz(tar), { root });
   const want = {
@@ -177,6 +179,9 @@ test('업데이트: 아이콘(assets)·바로가기 단추도 빠짐없이 내�
     'lib/shortcut.ps1': '# just a stand-in\n',
     'shortcut.mjs': '// 바로가기 도우미\n',
     '바탕화면_바로가기_만들기.bat': '@echo off\r\n',
+    // server.mjs 가 import 하는 화면 파일 — 이게 없으면 새 서버가 뜨지 않는다
+    'public/lara-paths.js': '// 경로 규칙\n',
+    'public/md.js': '// 마크다운\n',
   };
   for (const [rel, body] of Object.entries(want)) {
     assert.ok(res.written.includes(rel), `${rel} 를 내려받아야 한다`);

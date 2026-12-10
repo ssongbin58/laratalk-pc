@@ -323,6 +323,7 @@ ${tail}
   </div>
 </div>
 
+<script src="lara-paths.js"></script>
 <script src="md.js"></script>
 <script>
 ${cardJs}

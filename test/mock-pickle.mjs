@@ -28,6 +28,7 @@ export function startMockPickle({ port = 0, roomId = 'mock-room', token: initial
     uploads: [],
     pending: new Map(),
     released: [],
+    attachmentPaths: [],
   };
 
   const push = (event, data) => {
@@ -293,6 +294,8 @@ export function startMockPickle({ port = 0, roomId = 'mock-room', token: initial
     }
 
     if (p.startsWith('/api/attachments/')) {
+      // 어떤 경로로 왔는지 남긴다 (앱 서버가 경로를 그대로 중계하는지 확인용)
+      state.attachmentPaths.push(p.slice('/api/attachments/'.length));
       res.writeHead(200, { 'content-type': 'image/png', 'content-length': PNG.length });
       return res.end(PNG);
     }

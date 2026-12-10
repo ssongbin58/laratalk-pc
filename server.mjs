@@ -14,6 +14,8 @@ import * as kakao from './lib/kakao.mjs';
 import * as store from './lib/store.mjs';
 import * as dashboard from './lib/dashboard.mjs';
 import * as codexlib from './lib/codex.mjs';
+// 화면(partial-chat.js)과 같은 경로 규칙 — public/lara-paths.js 한 곳에서 온다.
+import laraPaths from './public/lara-paths.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(HERE, 'public');
@@ -27,7 +29,7 @@ const ICON_ALIASES = new Map([
   ['/icon-192.png', 'laratalk-icon-192.png'],
   ['/apple-touch-icon.png', 'laratalk-icon-180.png'],
 ]);
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const PORT_START = Number(process.env.LARATALK_PORT || 48700);
 const PORT_TRIES = 20;
 const HOST = '127.0.0.1';
@@ -1204,9 +1206,12 @@ async function handleApi(req, res, urlObj) {
   if (p === '/api/local/attachment' && method === 'GET') {
     if (!app.api) return sendJson(res, 409, { error: 'not_connected' });
     const attPath = String(urlObj.searchParams.get('path') || '');
-    if (!attPath.startsWith('attachments/')) return sendJson(res, 400, { error: 'bad path' });
+    // 라라는 downloads/ · work/ · browser/ · sheets/ 에도 그림을 만든다 — 그 경로도 중계한다.
+    // (폴더 밖 `..` · 절대경로 · http: 같은 스킴은 그대로 400. 규칙은 lara-paths.js 한 곳)
+    const safeAtt = laraPaths.safePath(attPath);
+    if (!safeAtt || safeAtt !== attPath) return sendJson(res, 400, { error: 'bad path' });
     try {
-      const upstream = await app.api.attachment(attPath);
+      const upstream = await app.api.attachment(safeAtt);
       res.writeHead(200, {
         'content-type': upstream.headers.get('content-type') || 'application/octet-stream',
         'cache-control': 'private, max-age=3600',

@@ -246,6 +246,37 @@ async function main() {
   check('메시지 수가 늘었다', (await page.locator('#chatBody .msg').count()) > before);
   await page.screenshot({ path: path.join(ART, '02-live.png') });
 
+  console.log('\n[2a] 라라가 downloads/ 에 만든 그림도 대화창에 뜬다');
+  await fetch(mock.baseUrl + '/__mock/emit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      role: 'assistant',
+      id: 'live-inline-img-1',
+      text: '<bubble>![아기맹수 라오](downloads/lao-baby-tiger-2026-12-10.png)</bubble>',
+      inline_images: { 'downloads/lao-baby-tiger-2026-12-10.png': 'attachments/2026-12-10/lao-baby-tiger-8a1f.png' },
+    }),
+  });
+  let inlineSrc = '';
+  for (let i = 0; i < 30; i++) {
+    await sleep(100);
+    inlineSrc = await page.evaluate(() => {
+      const img = Array.from(document.querySelectorAll('#chatBody img')).find((el) => (el.getAttribute('alt') || '').includes('라오'));
+      return img ? img.getAttribute('src') : '';
+    });
+    if (inlineSrc) break;
+  }
+  check(
+    'downloads/ 그림이 첨부 주소로 바뀌어 그려진다',
+    inlineSrc === '/api/local/attachment?path=attachments%2F2026-12-10%2Flao-baby-tiger-8a1f.png',
+    inlineSrc || '그림 없음',
+  );
+  const inlineLoaded = await page.evaluate(async () => {
+    const img = Array.from(document.querySelectorAll('#chatBody img')).find((el) => (el.getAttribute('alt') || '').includes('라오'));
+    return img ? img.complete && img.naturalWidth > 0 : false;
+  });
+  check('그림이 실제로 받아졌다(깨지지 않음)', inlineLoaded);
+
   console.log('\n[2b] 줄기가 끊겼다가 다시 붙을 때 배지');
   await fetch(mock.baseUrl + '/__mock/drop', { method: 'POST' });
   let sawReconnect = false;

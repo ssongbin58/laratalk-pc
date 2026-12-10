@@ -248,6 +248,116 @@ test('실시간 수신(SSE 중계) · 메시지 전송 · 카드 답변', async 
   }
 });
 
+test('첨부 중계: downloads/·work/·browser/·sheets/ 그림도 보내고 폴더 밖은 400', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-att-'));
+  const app = await startApp({
+    home,
+    port: 48935,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_mock_1', room_id: 'mock-room', user_id: 'user-live-test' },
+  });
+  try {
+    await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return r.data && r.data.phase === 'connected' ? r.data : null;
+      },
+      { label: '연결' },
+    );
+
+    // 라라가 만든 그림은 attachments/ 밖(downloads · work · browser · sheets)에 있다.
+    const ok = [
+      'attachments/2026-12-10/a.png',
+      'downloads/lao-baby-tiger-2026-12-10.png',
+      'work/laratalk-pc/스크린샷.png',
+      'browser/2026-12-10/화면.png',
+      'sheets/견적표.csv',
+    ];
+    for (const p of ok) {
+      const res = await fetch(app.base + '/api/local/attachment?path=' + encodeURIComponent(p));
+      assert.equal(res.status, 200, `허용해야 한다: ${p}`);
+      assert.equal(res.headers.get('content-type'), 'image/png');
+      assert.ok((await res.arrayBuffer()).byteLength > 10);
+    }
+    // 피클 서버로는 적힌 경로 그대로 나간다
+    assert.deepEqual(
+      mock.state.attachmentPaths.slice(-ok.length),
+      ok.map((p) => p.split('/').map((seg) => encodeURIComponent(seg)).join('/')),
+      '경로가 조각마다 인코딩되어 그대로 중계된다',
+    );
+
+    // 폴더 밖 · 절대경로 · 다른 스킴 · 허용 밖 폴더는 서버에서 막는다
+    const bad = [
+      '',
+      '../secret.png',
+      'downloads/../../etc/passwd',
+      '/etc/passwd',
+      'C:\\Windows\\win.ini',
+      'http://evil.test/a.png',
+      'memory/SOUL.md',
+      'handoffs/x/plan.md',
+    ];
+    const before = mock.state.attachmentPaths.length;
+    for (const p of bad) {
+      const r = await getJson(app.base, '/api/local/attachment?path=' + encodeURIComponent(p));
+      assert.equal(r.status, 400, `막아야 한다: ${JSON.stringify(p)}`);
+      assert.equal(r.data.error, 'bad path');
+    }
+    assert.equal(mock.state.attachmentPaths.length, before, '막힌 경로는 피클로 나가지 않는다');
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('라라 답장의 inline_images·inline_files 표가 화면까지 그대로 온다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-inline-'));
+  const app = await startApp({
+    home,
+    port: 48937,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_mock_1', room_id: 'mock-room', user_id: 'user-live-test' },
+  });
+  try {
+    await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return r.data && r.data.phase === 'connected' ? r.data : null;
+      },
+      { label: '연결' },
+    );
+    // 라라가 downloads/ 그림을 말풍선에 적으면 피클이 첨부로 저장하고 표를 붙여 준다.
+    await fetch(mock.baseUrl + '/__mock/emit', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        role: 'assistant',
+        id: 'inline-1',
+        text: '<bubble>![아기맹수 라오](downloads/lao-baby-tiger-2026-12-10.png)</bubble>',
+        inline_images: { 'downloads/lao-baby-tiger-2026-12-10.png': 'attachments/2026-12-10/lao-baby-tiger-8a1f.png' },
+      }),
+    });
+    const got = await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/history');
+        const items = (r.data && r.data.messages) || [];
+        return items.find((x) => x.id === 'inline-1') || null;
+      },
+      { label: '기록 반영' },
+    );
+    assert.deepEqual(got.inline_images, {
+      'downloads/lao-baby-tiger-2026-12-10.png': 'attachments/2026-12-10/lao-baby-tiger-8a1f.png',
+    });
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('세션이 죽으면 로그아웃 상태로 되돌리고 저장된 세션을 지운다', async () => {
   const mock = await startMockPickle();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));
