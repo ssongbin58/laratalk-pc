@@ -798,3 +798,58 @@ test('배포 화면: 🛠️ PC 작업 탭과 화면이 들어 있다', () => {
   // 작업판 탭 4개(단일 안내·차종 비교·답문의·PC 작업)
   assert.ok(html.includes('grid-template-columns: repeat(4, 1fr)'), '작업판 탭 4칸');
 });
+
+test('마크다운: 번호 목록은 문단이 끼어도 원문 숫자(2., 3.)로 이어진다', () => {
+  const code = fs.readFileSync(path.join(APP, 'public', 'md.js'), 'utf8');
+  const ctx = {};
+  vm.runInNewContext(code, ctx);
+  const md = ctx.LaraMD;
+
+  // 스크린샷 그대로: 번호 목록 사이에 설명 문단이 끼어 목록이 끊기는 글
+  const broken = md.render('1. 항목1\n설명1\n\n2. 항목2\n설명2\n\n3. 항목3');
+  assert.ok(broken.includes('<ol><li>항목1</li></ol>'), '첫 목록은 1부터');
+  assert.ok(broken.includes('<ol start="2"><li>항목2</li></ol>'), '둘째 목록은 2부터');
+  assert.ok(broken.includes('<ol start="3"><li>항목3</li></ol>'), '셋째 목록은 3부터');
+  assert.ok(!/<ol start="1"/.test(broken), '1부터 시작하는 목록에 start 를 붙이지 않는다');
+
+  // 번호가 이어지는 목록은 한 덩어리로 그대로 (start 없음)
+  const plain = md.render('1. 하나\n2. 둘\n3. 셋');
+  assert.equal(plain, '<ol><li>하나</li><li>둘</li><li>셋</li></ol>');
+
+  // 1, 2, 4 처럼 건너뛰면 그 숫자부터 새 목록
+  const jump = md.render('1. 하나\n2. 둘\n4. 넷');
+  assert.ok(jump.includes('<ol><li>하나</li><li>둘</li></ol>'), '이어지는 두 개는 한 목록');
+  assert.ok(jump.includes('<ol start="4"><li>넷</li></ol>'), '4부터 다시 센다');
+
+  // 불릿 목록에는 start 가 붙지 않는다
+  const ul = md.render('- 하나\n- 둘');
+  assert.equal(ul, '<ul><li>하나</li><li>둘</li></ul>');
+
+  // ```card 안의 번호 목록도 같은 규칙
+  const card = md.render('```card\n## 안내\n1. 첫째\n\n2. 둘째\n```');
+  assert.ok(card.includes('<ol class="mc-list"><li>첫째</li></ol>'), '카드 첫 목록');
+  assert.ok(card.includes('<ol start="2" class="mc-list"><li>둘째</li></ol>'), '카드 둘째 목록은 2부터');
+});
+
+test('배포 화면: 말풍선·카드에 📋 복사 · 🛠️ 코덱스로 전달 단추가 있다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(APP, 'tools', 'partial-chat.js'), 'utf8');
+  assert.ok(html.includes(js.trim()), 'tools/build-ui.mjs 로 다시 빌드해야 한다');
+
+  // 라라 말풍선·카드마다 단추를 그린다(본문 글자만, 단추 라벨은 빼고)
+  assert.ok(js.includes('function laraActsHtml('), '단추 줄 생성');
+  assert.ok(js.includes('data-copy-msg=') && js.includes('data-copy-card='), '복사 단추 표시');
+  assert.ok(js.includes('data-codex-msg=') && js.includes('data-codex-card='), '코덱스 전달 단추 표시');
+  assert.ok(/laraActsHtml\(m, 'card'\)/.test(js), '카드 아래에 단추');
+  assert.ok(/laraActsHtml\(m, 'bubble', i\)/.test(js), '말풍선마다 단추');
+  assert.ok(js.includes('laraPlainText'), '본문만 골라내는 함수');
+  assert.ok(js.includes('navigator.clipboard.writeText'), '클립보드 우선');
+  assert.ok(js.includes("document.execCommand('copy')"), '클립보드 권한이 없을 때 대체');
+  // 코덱스 지시칸에 이어 붙이고 포커스 이동
+  assert.ok(js.includes("document.getElementById('cxPrompt')"), '#cxPrompt');
+  assert.ok(js.includes("cur + '\\n\\n' + body"), '쓰던 지시는 지우지 않고 두 줄 띄워 잇는다');
+  assert.ok(js.includes("window.setView('codex')"), '좁은 화면은 코덱스 탭으로 전환');
+  // 단추 스타일이 배포 화면에 들어 있다
+  assert.ok(html.includes('.msg-acts .msg-act'), '단추 스타일');
+  assert.ok(html.includes('data-copy-part='), '말풍선별(버블별) 복사');
+});

@@ -193,6 +193,25 @@
     font-family: 'JetBrains Mono', 'D2Coding', monospace; overflow-wrap: anywhere;
   }
 
+  /* ===== 말풍선·카드 아래 📋 복사 · 🛠️ 코덱스로 전달 =====
+     라라가 보낸 말풍선과 카드 밑에 작은 알약 단추 두 개를 둔다.
+     눈에 거슬리지 않게 흐리게 두었다가, 그 말풍선에 마우스를 올리면 또렷해진다. */
+  .msg-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .msg-acts .msg-act {
+    display: inline-flex; align-items: center; gap: 2px;
+    border: 1px solid var(--border); background: #FFFFFF; color: var(--muted);
+    font-family: inherit; font-size: 10.5px; font-weight: 700; line-height: 1.2;
+    padding: 3px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    opacity: .66; transition: opacity .12s ease, background .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .msg .col:hover .msg-acts .msg-act,
+  .msg-acts .msg-act:focus-visible { opacity: 1; }
+  .msg-acts .msg-act:hover {
+    background: var(--gold-soft); border-color: #E2CE93; color: var(--gold-ink); opacity: 1;
+  }
+  .msg-acts .msg-act:focus-visible { outline: 2px solid #E9CE7F; outline-offset: 1px; }
+  .pcard .msg-acts { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
   /* ===== 사진·파일 확대 팝업(라이트박스) =====
      말풍선 사진은 눌러서 화면에 꽉 차게(비율 그대로 contain),
      텍스트·코드·로그 파일은 누르면 내용을 보여 준다. */

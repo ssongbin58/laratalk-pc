@@ -648,6 +648,77 @@ async function main() {
   await page.fill('#chatInput', '');
   await page.screenshot({ path: path.join(ART, '05b-card-font.png') });
 
+  console.log('\n[5b-2] 📋 복사 · 🛠️ 코덱스로 전달 단추');
+  await page.bringToFront();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.base });
+  const copyBtns = page.locator('#chatBody .msg.her .msg-act[data-copy-msg]');
+  const codexBtns = page.locator('#chatBody .msg.her .msg-act[data-codex-msg]');
+  check('라라 말풍선마다 📋 복사 단추가 있다', (await copyBtns.count()) >= 2, String(await copyBtns.count()));
+  check('라라 말풍선마다 🛠️ 코덱스로 전달 단추가 있다', (await codexBtns.count()) === (await copyBtns.count()), String(await codexBtns.count()));
+  check('단추 글자가 📋 복사 · 🛠️ 코덱스로 전달', (await copyBtns.first().innerText()).includes('복사') && (await codexBtns.first().innerText()).includes('코덱스로 전달'));
+  await copyBtns.first().click();
+  await sleep(250);
+  const copiedText = await page.evaluate(() => navigator.clipboard.readText());
+  check('복사 단추가 말풍선 본문을 클립보드로 넣는다', copiedText === '오후 2시에 상담 한 건 있어요.', JSON.stringify(copiedText));
+  check('복사 토스트가 뜬다', (await page.locator('#toast').innerText()).includes('복사했어요'), await page.locator('#toast').innerText());
+  const cardActs = page.locator('#chatBody .pcard .msg-act');
+  check('선택 카드에도 📋 복사·🛠️ 코덱스 단추가 있다', (await cardActs.count()) === 2, String(await cardActs.count()));
+  await page.locator('#chatBody .pcard .msg-act[data-copy-card]').first().click();
+  await sleep(250);
+  const cardCopied = await page.evaluate(() => navigator.clipboard.readText());
+  check('카드 복사는 질문 글자만 담는다(단추 라벨은 빼고)', cardCopied.includes('윙바디 안내문, 어떤 톤으로 보낼까요?') && !cardCopied.includes('복사') && !cardCopied.includes('정중한 안내문'), JSON.stringify(cardCopied));
+  await page.screenshot({ path: path.join(ART, '05c-msg-acts.png') });
+
+  // 코덱스로 전달 — 지시칸에 이어 붙이고 포커스를 옮긴다(쓰던 글은 지우지 않는다)
+  await page.click('#dtabCodex');
+  await sleep(500);
+  await page.fill('#cxPrompt', '이미 쓰던 지시');
+  await page.click('#dtabSingle');
+  await sleep(400);
+  await codexBtns.first().click();
+  await sleep(500);
+  const handedPrompt = await page.inputValue('#cxPrompt');
+  check(
+    '코덱스 전달: 쓰던 지시는 지우지 않고 두 줄 띄워 잇는다',
+    handedPrompt === '이미 쓰던 지시\n\n오후 2시에 상담 한 건 있어요.',
+    JSON.stringify(handedPrompt),
+  );
+  check('코덱스 전달: PC 작업 탭이 열린다', await page.locator('#codexView').isVisible());
+  check(
+    '코덱스 전달: 지시칸에 포커스가 간다',
+    await page.evaluate(() => !!document.activeElement && document.activeElement.id === 'cxPrompt'),
+  );
+  check('코덱스 전달 토스트가 뜬다', (await page.locator('#toast').innerText()).includes('PC 작업 지시칸'), await page.locator('#toast').innerText());
+  check('코덱스 전달은 지시를 실행까지 하지 않는다', (await page.locator('#cxSaid').isHidden()) || (await page.locator('#cxSaidBody').innerText()).trim() === '', '아직 실행 안 함');
+  await page.screenshot({ path: path.join(ART, '05d-codex-handoff.png') });
+  await page.fill('#cxPrompt', '');
+  await page.click('#dtabSingle');
+  await sleep(400);
+
+  console.log('\n[5b-3] 번호 목록 — 문단이 끼어도 2. 3. 으로 보인다');
+  await fetch(mock.baseUrl + '/__mock/emit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      role: 'assistant',
+      id: 'num-msg-1',
+      text: '1. 서류 챙기기\n방문 전에 확인해 두세요\n\n2. 견적 다시 보기\n금리 조건도 함께\n\n3. 계약 일정 정하기',
+    }),
+  });
+  await page.waitForSelector('#chatBody ol[start="2"]', { timeout: 5000 });
+  const numLists = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('#chatBody .msg.her')].find((m) => m.textContent.includes('서류 챙기기'));
+    if (!el) return null;
+    return [...el.querySelectorAll('ol')].map((o) => ({ start: o.getAttribute('start'), first: (o.querySelector('li') || {}).textContent || '' }));
+  });
+  check(
+    '번호 목록이 끊겨도 1 → 2 → 3 으로 이어진다',
+    !!numLists && numLists.length === 3 && numLists[0].start === null && numLists[1].start === '2' && numLists[2].start === '3',
+    JSON.stringify(numLists),
+  );
+  check('목록 항목 글자는 그대로다', !!numLists && numLists[1].first === '견적 다시 보기', JSON.stringify(numLists));
+  await page.screenshot({ path: path.join(ART, '05e-numbered-list.png') });
+
   console.log('\n[5c] 🛠️ PC 작업(코덱스) — 작업판 네 번째 탭');
   await page.click('#dtabCodex');
   await sleep(600);
@@ -1146,6 +1217,13 @@ async function main() {
   await sleep(300);
   check('대화 탭이 먼저 보인다', (await page.locator('#chatView').isVisible()) && !(await page.locator('#paneDoc').isVisible()));
   check('좁은 창 대화 머리에 ☰ 가 있다', await page.locator('#sideOpenBtn').isVisible());
+  await page.locator('#chatBody .msg.her .msg-act[data-codex-msg]').first().click();
+  await sleep(600);
+  check('좁은 창에서 코덱스로 전달하면 PC 작업 탭이 열린다', (await page.locator('#codexView').isVisible()) && !(await page.locator('#chatView').isVisible()));
+  check('넘긴 글이 좁은 창 지시칸에 들어 있다', (await page.inputValue('#cxPrompt')).includes('오후 2시에 상담'), JSON.stringify(await page.inputValue('#cxPrompt')));
+  await page.fill('#cxPrompt', '');
+  await page.click('#tabChat');
+  await sleep(350);
   await page.click('#tabSingle');
   await sleep(350);
   check('좁은 창 단일 안내: 대화는 숨는다', (await page.locator('#singleView').isVisible()) && !(await page.locator('#chatView').isVisible()));

@@ -69,7 +69,9 @@
           return '<li>' + t + '</li>';
         })
         .join('');
-      blocks.push('<' + list.type + ' class="mc-list">' + items + '</' + list.type + '>');
+      // 번호 목록은 원문 숫자(2., 3. …)에서 다시 시작할 수 있게 start 를 남긴다.
+      var startAttr = list.type === 'ol' && list.start && list.start !== 1 ? ' start="' + list.start + '"' : '';
+      blocks.push('<' + list.type + startAttr + ' class="mc-list">' + items + '</' + list.type + '>');
       list = null;
     }
 
@@ -129,14 +131,17 @@
         );
         continue;
       }
-      var ol = /^\d+[.)]\s+(.*)$/.exec(t);
+      var ol = /^(\d+)[.)]\s+(.*)$/.exec(t);
       var ul = /^[-*•]\s+(.*)$/.exec(t);
       if (ol || ul) {
         flushPara();
         var type = ol ? 'ol' : 'ul';
-        if (list && list.type !== type) flushList();
-        if (!list) list = { type: type, items: [] };
-        list.items.push(inline(ol ? ol[1] : ul[1], resolveUrl));
+        var num = ol ? parseInt(ol[1], 10) : 0;
+        // 번호가 이어지지 않으면(2. → 5.) 새 목록으로 끊어 원문 숫자를 지킨다.
+        if (list && (list.type !== type || (type === 'ol' && num && list.next != null && num !== list.next))) flushList();
+        if (!list) list = { type: type, items: [], start: type === 'ol' ? num : 0, next: type === 'ol' ? num : 0 };
+        list.items.push(inline(ol ? ol[2] : ul[1], resolveUrl));
+        if (type === 'ol') list.next = num + 1;
         continue;
       }
       flushList();
@@ -164,7 +169,9 @@
     function flushList() {
       if (!list) return;
       var items = list.items.map(function (li) { return '<li>' + inline(li, resolveUrl) + '</li>'; }).join('');
-      out.push('<' + list.type + '>' + items + '</' + list.type + '>');
+      // 문단이 끼어 목록이 끊겨도 원문 숫자(2., 3. …)부터 다시 세도록 start 를 붙인다.
+      var startAttr = list.type === 'ol' && list.start && list.start !== 1 ? ' start="' + list.start + '"' : '';
+      out.push('<' + list.type + startAttr + '>' + items + '</' + list.type + '>');
       list = null;
     }
 
@@ -225,9 +232,12 @@
       if (ul || ol) {
         flushPara();
         var type = ul ? 'ul' : 'ol';
-        if (list && list.type !== type) flushList();
-        if (!list) list = { type: type, items: [] };
+        var num = ol ? parseInt(ol[1], 10) : 0;
+        // 번호가 이어지지 않으면(2. → 5.) 새 목록으로 끊어 원문 숫자를 지킨다.
+        if (list && (list.type !== type || (type === 'ol' && num && list.next != null && num !== list.next))) flushList();
+        if (!list) list = { type: type, items: [], start: type === 'ol' ? num : 0, next: type === 'ol' ? num : 0 };
         list.items.push(ul ? ul[1] : ol[2]);
+        if (type === 'ol') list.next = num + 1;
         continue;
       }
       flushList();

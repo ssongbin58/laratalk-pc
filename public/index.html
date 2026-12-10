@@ -1253,6 +1253,25 @@
     font-family: 'JetBrains Mono', 'D2Coding', monospace; overflow-wrap: anywhere;
   }
 
+  /* ===== 말풍선·카드 아래 📋 복사 · 🛠️ 코덱스로 전달 =====
+     라라가 보낸 말풍선과 카드 밑에 작은 알약 단추 두 개를 둔다.
+     눈에 거슬리지 않게 흐리게 두었다가, 그 말풍선에 마우스를 올리면 또렷해진다. */
+  .msg-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .msg-acts .msg-act {
+    display: inline-flex; align-items: center; gap: 2px;
+    border: 1px solid var(--border); background: #FFFFFF; color: var(--muted);
+    font-family: inherit; font-size: 10.5px; font-weight: 700; line-height: 1.2;
+    padding: 3px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    opacity: .66; transition: opacity .12s ease, background .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .msg .col:hover .msg-acts .msg-act,
+  .msg-acts .msg-act:focus-visible { opacity: 1; }
+  .msg-acts .msg-act:hover {
+    background: var(--gold-soft); border-color: #E2CE93; color: var(--gold-ink); opacity: 1;
+  }
+  .msg-acts .msg-act:focus-visible { outline: 2px solid #E9CE7F; outline-offset: 1px; }
+  .pcard .msg-acts { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
   /* ===== 사진·파일 확대 팝업(라이트박스) =====
      말풍선 사진은 눌러서 화면에 꽉 차게(비율 그대로 contain),
      텍스트·코드·로그 파일은 누르면 내용을 보여 준다. */
@@ -3098,6 +3117,115 @@ function laraSplitBubbles(text) {
   return plain ? [plain] : [];
 }
 
+/* ── 말풍선·카드 액션: 📋 복사 · 🛠️ 코덱스로 전달 ─────────────────────
+   라라가 보낸 말풍선·카드 아래에 붙는 작은 단추 두 개.
+   · 복사: 그 말풍선(카드)의 본문 글자를 클립보드로 — 단추 글자는 섞이지 않는다.
+   · 코덱스로 전달: 같은 글자를 오른쪽 🛠️ PC 작업(코덱스) 지시칸에 넣고 포커스를 옮긴다.
+     쓰던 지시가 있으면 지우지 않고 두 줄 띄워 뒤에 잇는다. */
+
+function laraFindMsg(id) {
+  const key = String(id || '');
+  if (!key) return null;
+  return lara.messages.find((x) => String(x.id) === key) || null;
+}
+
+/** 말풍선(part 번째 버블)·카드에서 읽어 낸 순수 텍스트. */
+function laraPlainText(kind, m, part) {
+  if (!m) return '';
+  if (kind === 'card') {
+    const r = m.request || {};
+    const rows = [];
+    const q = String(r.question || r.title || r.subject || '').trim();
+    if (q) rows.push(q);
+    const where = [r.service, r.site]
+      .map((v) => String(v || '').trim())
+      .filter(Boolean)
+      .join(' · ');
+    if (where) rows.push(where);
+    return rows.join('\n');
+  }
+  if (m.role === 'assistant') {
+    const bubbles = laraSplitBubbles(m.text);
+    if (typeof part === 'number' && bubbles[part] != null) return bubbles[part];
+    return bubbles.length ? bubbles.join('\n\n') : String(m.text || '');
+  }
+  return String(m.text == null ? '' : m.text);
+}
+
+/** 말풍선·카드 아래 단추 줄. kind: 'bubble' | 'card', part: 버블 번호 */
+function laraActsHtml(m, kind, part) {
+  const id = laraEsc(m.id);
+  const isBubble = kind === 'bubble';
+  const p = isBubble ? ` data-copy-part="${Number(part) || 0}"` : '';
+  const copy = isBubble ? ` data-copy-msg="${id}"` : ` data-copy-card="${id}"`;
+  const codex = isBubble ? ` data-codex-msg="${id}"` : ` data-codex-card="${id}"`;
+  return (
+    '<div class="msg-acts">' +
+    `<button type="button" class="msg-act"${copy}${p} title="이 내용을 클립보드로 복사" aria-label="이 내용을 복사">📋 복사</button>` +
+    `<button type="button" class="msg-act"${codex}${p} title="🛠️ PC 작업(코덱스) 지시칸에 넣기" aria-label="코덱스로 전달">🛠️ 코덱스로 전달</button>` +
+    '</div>'
+  );
+}
+
+/** 클립보드 복사 — 권한이 없으면 임시 입력칸으로 대신한다. */
+async function laraCopyText(text, okMsg) {
+  const s = String(text == null ? '' : text);
+  if (!s.trim()) {
+    showToast('복사할 내용이 없어요');
+    return false;
+  }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(s);
+      showToast(okMsg || '복사했어요');
+      return true;
+    }
+  } catch {}
+  let ok = false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = s;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ok = document.execCommand('copy');
+    ta.remove();
+  } catch {
+    ok = false;
+  }
+  showToast(ok ? okMsg || '복사했어요' : '복사하지 못했어요');
+  return ok;
+}
+
+/** 코덱스 지시칸(#cxPrompt)에 넣고 포커스를 옮긴다. 쓰던 글은 지우지 않고 뒤에 잇는다. */
+function laraToCodex(text) {
+  const body = String(text == null ? '' : text).replace(/\s+$/, '');
+  if (!body.trim()) {
+    showToast('코덱스로 전달할 내용이 없어요');
+    return false;
+  }
+  // 작업판을 🛠️ PC 작업으로 바꿔 넣은 곳이 보이게 한다(좁은 화면은 단일 탭이라 자동 전환).
+  if (typeof window.setView === 'function') window.setView('codex');
+  const ta = document.getElementById('cxPrompt');
+  if (!ta) {
+    showToast('🛠️ PC 작업 지시칸을 찾지 못했어요');
+    return false;
+  }
+  const cur = String(ta.value || '').replace(/\s+$/, '');
+  ta.value = cur ? cur + '\n\n' + body : body;
+  try {
+    ta.focus();
+    const end = ta.value.length;
+    ta.setSelectionRange(end, end);
+  } catch {}
+  showToast('🛠️ PC 작업 지시칸에 넣었어요 · ▶ 실행을 누르면 돼요');
+  return true;
+}
+
 /* ── 시간 ──────────────────────────────────────────────────────────── */
 
 function laraTime(at) {
@@ -3262,6 +3390,7 @@ function laraRenderCard(m) {
   else if (kind === 'browser' || kind === 'otp') stateText = '';
   else if (!pending) stateText = '처리됨';
   if (stateText) html += `<div class="pcard-state">${laraEsc(stateText)}</div>`;
+  html += laraActsHtml(m, 'card');
   html += '</div><div class="msg-meta"><span>' + laraEsc(laraTime(m.at)) + '</span></div></div></div>';
   return html;
 }
@@ -3306,6 +3435,7 @@ function laraRenderMessage(m, lastDayRef) {
       '<div class="col"><div class="bubble md">' + laraMarkdown(b, m) +
       (i === 0 ? laraImageTag(m) : '') +
       '</div>' +
+      laraActsHtml(m, 'bubble', i) +
       (i === list.length - 1 ? '<div class="msg-meta"><span>' + laraEsc(laraTime(m.at)) + '</span></div>' : '') +
       '</div></div>';
   });
@@ -4511,6 +4641,20 @@ function chatInitComposer() {
   });
   chatAutoGrow(ta);
   document.getElementById('chatBody').addEventListener('click', (e) => {
+    // 말풍선·카드 아래 📋 복사 · 🛠️ 코덱스로 전달
+    const act = e.target.closest('[data-copy-msg],[data-copy-card],[data-codex-msg],[data-codex-card]');
+    if (act) {
+      e.preventDefault();
+      const d = act.dataset;
+      const isCopy = d.copyMsg != null || d.copyCard != null;
+      const isCardBtn = d.copyCard != null || d.codexCard != null;
+      const msg = laraFindMsg(d.copyMsg || d.copyCard || d.codexMsg || d.codexCard);
+      const part = d.copyPart != null ? Number(d.copyPart) : null;
+      const text = laraPlainText(isCardBtn ? 'card' : 'bubble', msg, isCardBtn ? null : part);
+      if (isCopy) laraCopyText(text);
+      else laraToCodex(text);
+      return;
+    }
     // 사진·파일: 누르면 팝업으로 크게(사진) 또는 내용(텍스트)을 보여 준다.
     const zoomImg = e.target.closest('img.md-img, img.pcard-shot');
     if (zoomImg) {
