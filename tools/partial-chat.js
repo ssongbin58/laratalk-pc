@@ -704,6 +704,15 @@ const ESTIMATE_PROMPT = '새 견적서 사진 보낼게요. 라라톡에 추가�
 const ESTIMATE_ACCEPT = 'image/jpeg,image/png,image/heic,image/gif,image/webp';
 const promptPick = { imageOnly: false, text: '', savedAccept: null };
 
+/** 입력창에 문구를 채운다 — 쓰던 글이 있으면 지우지 않고 다음 줄에 더한다. */
+function chatWritePrompt(text, ta) {
+  const body = String(text == null ? '' : text).trim();
+  if (!body) return;
+  const cur = ta.value.replace(/\s+$/, '');
+  ta.value = cur ? cur + '\n' + body : body;
+  chatAutoGrow(ta);
+}
+
 /** 좁은 화면이면 대화 탭으로 돌아오고, 넣을 글이 있으면 입력창에 넣은 뒤 포커스한다. */
 function chatRevealComposer(text) {
   const view = typeof currentView === 'undefined' ? 'chat' : currentView;
@@ -712,10 +721,7 @@ function chatRevealComposer(text) {
   }
   const ta = document.getElementById('chatInput');
   if (!ta) return null;
-  if (typeof text === 'string' && text) {
-    ta.value = text;
-    chatAutoGrow(ta);
-  }
+  if (typeof text === 'string' && text) chatWritePrompt(text, ta);
   ta.focus();
   laraScroll(true);
   return ta;

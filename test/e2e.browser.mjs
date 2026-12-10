@@ -933,9 +933,14 @@ async function main() {
     document.getElementById('carCard').appendChild(a);
   });
   const urlBefore = page.url();
+  await page.fill('#chatInput', '초안');
   await page.click('#probePromptLink');
   await sleep(300);
-  check('일반 prompt: 링크는 그 문구를 입력창에 넣는다', (await page.inputValue('#chatInput')) === '이번 달 프로모션 조건 알려 줘', await page.inputValue('#chatInput'));
+  check(
+    '일반 prompt: 링크는 그 문구를 입력창에 넣는다(쓰던 글은 지우지 않는다)',
+    (await page.inputValue('#chatInput')) === '초안\n이번 달 프로모션 조건 알려 줘',
+    await page.inputValue('#chatInput'),
+  );
   check('prompt: 주소로 화면이 넘어가지 않는다', page.url() === urlBefore, page.url());
   check('포커스도 입력창으로 간다', await page.evaluate(() => !!document.activeElement && document.activeElement.id === 'chatInput'));
   await page.evaluate(() => {

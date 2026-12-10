@@ -393,6 +393,7 @@ test('📸 새 견적서 사진: prompt: 버튼이 PC 대화 입력창으로 이
   assert.ok(html.includes('function attachPickImages'), '이미지 전용 파일 선택');
   assert.ok(html.includes('function promptPickDone'), '고르기 취소·완료 뒤 형식을 되돌린다');
   assert.ok(html.includes('function chatRevealComposer'), '좁은 화면이면 대화 탭으로 전환');
+  assert.ok(html.includes('function chatWritePrompt'), '입력창에 쓰던 글은 지우지 않고 다음 줄에 더한다');
   assert.ok(/window\.setView\('chat'\)/.test(html), '대화 탭 전환은 window.setView 로 한다');
   assert.ok(
     js.includes('새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.'),
