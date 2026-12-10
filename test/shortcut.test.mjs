@@ -64,6 +64,15 @@ test('바로가기 판별: 라라톡 실행 단추·프로그램 폴더·이 PC 
   for (const sc of no) assert.equal(isLaratalkShortcut(sc, { root }), false, JSON.stringify(sc));
 });
 
+test('바로가기 판별: 브라우저에 앱으로 설치한 바로가기(--app-id)는 건드리지 않는다', () => {
+  const root = 'C:\\Users\\me\\laratalk-pc';
+  const pwa = {
+    target: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge_proxy.exe',
+    args: '--profile-directory=Default --app-id=abcdefghijklmnop --app-url=http://127.0.0.1:48700/',
+  };
+  assert.equal(isLaratalkShortcut(pwa, { root }), false, '앱 설치 바로가기는 아이콘을 브라우저가 관리한다');
+});
+
 test('바로가기 판별: 다른 프로그램 폴더는 라라톡 것으로 보지 않는다', () => {
   const root = 'C:\\Users\\me\\laratalk-pc';
   const other = { target: 'C:\\Users\\me\\estimate-studio\\실행.bat' };

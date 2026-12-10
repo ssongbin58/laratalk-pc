@@ -58,6 +58,9 @@ export function isLaratalkShortcut(sc, { root = HERE, launchers = LAUNCHER_NAMES
   const args = norm(sc && sc.args);
   const blob = `${target} ${args}`.trim();
   if (!blob) return false;
+  // 브라우저에 '앱으로 설치'한 바로가기(--app-id=)는 그 앱의 아이콘을 브라우저가 관리한다.
+  // 여기서 손대면 앱 연결이 어깨질 수 있으므로 건드리지 않는다(그 아이콘도 이미 같은 가족 그림).
+  if (args.includes('--app-id=')) return false;
   for (const name of launchers) {
     if (target.endsWith('\\' + name.toLowerCase())) return true;
   }
@@ -286,7 +289,7 @@ if (isMain) {
         if ((r.failed || []).length) say(`  (바꾸지 못한 것 ${r.failed.length}개)`);
         return;
       }
-      say('바꿀 바로가기가 없어요. (바로가기를 새로 만들려면 이 파일을 다시 눌러 주세요)');
+      say('바꿀 바로가기가 없어요(이미 가족 일러스트 아이콘이거나, 라라톡 바로가기를 찾지 못했어요).');
       for (const n of r.notes || []) say(`  · ${n}`);
     })
     .catch((e) => {
