@@ -365,6 +365,46 @@ test('사진·파일 확대 팝업: 빌드에 라이트박스가 들어 있다',
   assert.ok(html.includes('className = \'lb-img\'') || html.includes('class="lb-img"'), '사진 팝업 그림');
 });
 
+test('동영상 첨부: 팝업에서 바로 재생하고, 팝업을 닫으면 멈춘다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(APP, 'tools', 'partial-chat.js'), 'utf8');
+
+  // 1) 동영상 확장자(mp4·webm·mov·m4v)를 따로 알아본다.
+  assert.ok(js.includes('LB_VIDEO_FILE = /\\.(mp4|webm|mov|m4v)$/i'), '동영상 확장자 규칙이 있다');
+
+  // 2) '보여 줄 수 없어요' 안내보다 먼저 걸러 <video> 로 재생한다.
+  const videoBranch = js.indexOf('LB_VIDEO_FILE.test(nm)');
+  const noPreview = js.indexOf('이 형식은 팝업에서 내용을 보여 줄 수 없어요');
+  assert.ok(videoBranch > 0 && noPreview > 0, 'lbFile 이 동영상을 구분한다');
+  assert.ok(videoBranch < noPreview, '동영상은 미리보기 불가 안내보다 먼저 처리된다');
+  assert.match(js, /<video class="lb-video"[^>]*controls autoplay playsinline/, '팝업 본문에 바로 재생되는 플레이어를 넣는다');
+  assert.match(js, /function lbClose\(\)[\s\S]{0,900}?v\.pause\(\)/, '닫을 때 재생을 멈춘다');
+  assert.match(js, /function lbClose\(\)[\s\S]{0,1200}?removeAttribute\('src'\)/, '닫을 때 주소를 비워 소리가 남지 않는다');
+
+  // 3) 빌드된 화면에도 같은 코드·스타일이 들어간다.
+  assert.ok(html.includes('LB_VIDEO_FILE'), '빌드 결과에 동영상 판별이 있다');
+  assert.ok(html.includes('class="lb-video"'), '빌드 결과에 동영상 플레이어가 있다');
+  assert.match(html, /\.lb-video\s*{[^}]*object-fit:\s*contain/, '동영상은 비율 그대로(contain)');
+  assert.match(html, /\.lb-video\s*{[^}]*max-height:\s*min\(78vh, 100%\)/, '동영상 최대 높이 78vh');
+  assert.match(html, /\.lb-video\s*{[^}]*border-radius/, '동영상 둥근 모서리');
+});
+
+test('내 말풍선 파일 칩: 밝은 바탕 + 먹색 글씨라 배경에 묻히지 않는다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(APP, 'tools', 'partial-css-extra.css'), 'utf8');
+  const rule = css.match(/\.msg\.me \.file-chip \{([^}]*)\}/);
+  assert.ok(rule, '내 말풍선 파일 칩 규칙이 있다');
+  assert.match(rule[1], /color:\s*#2C2416/i, '글씨는 먹색');
+  assert.match(rule[1], /background:\s*#FFF8E4/i, '바탕은 밝은 종이색');
+  assert.match(rule[1], /border-color:\s*#D9C27A/i, '테두리는 갈색');
+  assert.ok(!rule[1].includes('rgba(255, 255, 255, .12)'), '반투명 흰 바탕을 쓰지 않는다');
+  // 호버 뒤에도 글씨가 다시 노래지지 않게 먹색을 유지한다.
+  const hover = css.match(/\.msg\.me \.file-chip:hover[^{]*\{([^}]*)\}/);
+  assert.ok(hover, '내 말풍선 칩 호버 규칙이 있다');
+  assert.match(hover[1], /color:\s*#2C2416/i, '호버에도 먹색 글씨');
+  assert.ok(html.includes('.msg.me .file-chip'), '빌드 결과에도 규칙이 들어간다');
+});
+
 test('📸 새 견적서 사진: prompt: 버튼이 PC 대화 입력창으로 이어진다', () => {
   const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(APP, 'tools', 'partial-chat.js'), 'utf8');

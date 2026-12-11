@@ -1288,6 +1288,8 @@ async function laraAnswerOtp(requestId) {
    Esc 키 또는 어두운 바깥을 누르면 닫힌다. */
 
 const LB_TEXT_FILE = /\.(txt|md|markdown|json|jsonl|js|mjs|cjs|ts|tsx|jsx|py|html?|css|bat|cmd|sh|ps1|log|csv|ya?ml|ini|cfg|conf|xml)$/i;
+// 동영상은 팝업에서 브라우저 플레이어로 바로 재생한다(휴대폰에서 보낸 mp4 등).
+const LB_VIDEO_FILE = /\.(mp4|webm|mov|m4v)$/i;
 const LB_TEXT_LIMIT = 300000; // 글자 수 — 아주 큰 로그는 앞부분만 보여 준다
 
 const lightbox = { el: null, open: false, name: '', text: '' };
@@ -1383,7 +1385,20 @@ function lbClose() {
   if (!lightbox.el) return;
   lightbox.el.hidden = true;
   lightbox.el.classList.remove('open');
-  lightbox.el.querySelector('#lbBody').innerHTML = '';
+  const body = lightbox.el.querySelector('#lbBody');
+  if (body) {
+    // 재생 중인 동영상은 멈추고 주소를 비운다 — 팝업을 닫아도 소리가 남지 않게.
+    for (const v of body.querySelectorAll('video')) {
+      try {
+        v.pause();
+      } catch {}
+      v.removeAttribute('src');
+      try {
+        v.load();
+      } catch {}
+    }
+    body.innerHTML = '';
+  }
   lightbox.open = false;
   lightbox.text = '';
   const ta = document.getElementById('chatInput');
@@ -1458,6 +1473,24 @@ function lbFile(name, path, href) {
       html: `<iframe class="lb-frame" src="${laraEsc(url)}" title="${laraEsc(nm)}"></iframe>`,
       foot: 'PDF 미리보기 · Esc 키 또는 바깥을 누르면 닫혀요',
     });
+    return;
+  }
+  if (LB_VIDEO_FILE.test(nm) || LB_VIDEO_FILE.test(url)) {
+    lbShow(nm, {
+      url: url,
+      html: `<video class="lb-video" src="${laraEsc(url)}" controls autoplay playsinline preload="metadata"></video>`,
+      foot: '동영상은 팝업에서 바로 재생돼요 · Esc 키 또는 바깥을 누르면 닫혀요',
+    });
+    const video = lightbox.el.querySelector('.lb-video');
+    if (video) {
+      video.addEventListener('error', () => {
+        const bodyEl = lightbox.el.querySelector('#lbBody');
+        if (!bodyEl || !lightbox.open) return;
+        bodyEl.innerHTML = '<div class="lb-note">동영상을 재생하지 못했어요.<br><a target="_blank" rel="noopener">원본 열기</a>로 확인해 주세요.</div>';
+        const a = bodyEl.querySelector('a');
+        if (a) a.href = url;
+      });
+    }
     return;
   }
   lbShow(nm, {
