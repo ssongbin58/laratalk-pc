@@ -155,11 +155,12 @@ function laraSplitBubbles(text) {
   return plain ? [plain] : [];
 }
 
-/* ── 말풍선·카드 액션: 📋 복사 · 🛠️ 코덱스로 전달 ─────────────────────
-   라라가 보낸 말풍선·카드 아래에 붙는 작은 단추 두 개.
+/* ── 말풍선·카드 액션: 📋 복사 · 🛠️ 코덱스로 전달 · 📌 보관 ──────────
+   라라가 보낸 말풍선·카드 아래에 붙는 작은 단추 세 개.
    · 복사: 그 말풍선(카드)의 본문 글자를 클립보드로 — 단추 글자는 섞이지 않는다.
    · 코덱스로 전달: 같은 글자를 오른쪽 🛠️ PC 작업(코덱스) 지시칸에 넣고 포커스를 옮긴다.
-     쓰던 지시가 있으면 지우지 않고 두 줄 띄워 뒤에 잇는다. */
+     쓰던 지시가 있으면 지우지 않고 두 줄 띄워 뒤에 잇는다.
+   · 보관: 같은 글자를 📁 작업 보관함(왼쪽 사이드바)에 담는다. 첫 줄이 제목이 된다. */
 
 function laraFindMsg(id) {
   const key = String(id || '');
@@ -197,10 +198,12 @@ function laraActsHtml(m, kind, part) {
   const p = isBubble ? ` data-copy-part="${Number(part) || 0}"` : '';
   const copy = isBubble ? ` data-copy-msg="${id}"` : ` data-copy-card="${id}"`;
   const codex = isBubble ? ` data-codex-msg="${id}"` : ` data-codex-card="${id}"`;
+  const keep = isBubble ? ` data-arch-msg="${id}"` : ` data-arch-card="${id}"`;
   return (
     '<div class="msg-acts">' +
     `<button type="button" class="msg-act"${copy}${p} title="이 내용을 클립보드로 복사" aria-label="이 내용을 복사">📋 복사</button>` +
     `<button type="button" class="msg-act"${codex}${p} title="🛠️ PC 작업(코덱스) 지시칸에 넣기" aria-label="코덱스로 전달">🛠️ 코덱스로 전달</button>` +
+    `<button type="button" class="msg-act"${keep}${p} title="📁 작업 보관함에 담아 두기" aria-label="작업 보관함에 보관">📌 보관</button>` +
     '</div>'
   );
 }
@@ -1655,6 +1658,12 @@ function chatInitEvents() {
         if (typeof dashOnServer === 'function') dashOnServer(JSON.parse(e.data));
       } catch {}
     });
+    es.addEventListener('archive', (e) => {
+      // 📁 작업 보관함도 다른 창에서 담거나 지우면 바로 반영한다
+      try {
+        if (typeof archOnServer === 'function') archOnServer(JSON.parse(e.data));
+      } catch {}
+    });
     es.onerror = () => {
       if (lara.phase === 'connected') {
         lara.phase = 'reconnecting';
@@ -1762,16 +1771,23 @@ function chatInitComposer() {
   });
   chatAutoGrow(ta);
   document.getElementById('chatBody').addEventListener('click', (e) => {
-    // 말풍선·카드 아래 📋 복사 · 🛠️ 코덱스로 전달
-    const act = e.target.closest('[data-copy-msg],[data-copy-card],[data-codex-msg],[data-codex-card]');
+    // 말풍선·카드 아래 📋 복사 · 🛠️ 코덱스로 전달 · 📌 보관
+    const act = e.target.closest('[data-copy-msg],[data-copy-card],[data-codex-msg],[data-codex-card],[data-arch-msg],[data-arch-card]');
     if (act) {
       e.preventDefault();
       const d = act.dataset;
-      const isCopy = d.copyMsg != null || d.copyCard != null;
-      const isCardBtn = d.copyCard != null || d.codexCard != null;
-      const msg = laraFindMsg(d.copyMsg || d.copyCard || d.codexMsg || d.codexCard);
+      const keep = d.archMsg != null || d.archCard != null;
+      const isCopy = !keep && (d.copyMsg != null || d.copyCard != null);
+      const isCardBtn = d.copyCard != null || d.codexCard != null || d.archCard != null;
+      const msg = laraFindMsg(d.copyMsg || d.copyCard || d.codexMsg || d.codexCard || d.archMsg || d.archCard);
       const part = d.copyPart != null ? Number(d.copyPart) : null;
       const text = laraPlainText(isCardBtn ? 'card' : 'bubble', msg, isCardBtn ? null : part);
+      if (keep) {
+        // 📁 작업 보관함 — 첫 줄이 제목이 된다(부분 보관이면 그 말풍선 글자만).
+        if (window.LaraArchive && typeof window.LaraArchive.save === 'function') window.LaraArchive.save(text, isCardBtn ? 'card' : 'bubble');
+        else showToast('작업 보관함을 불러오지 못했어요');
+        return;
+      }
       if (isCopy) laraCopyText(text);
       else laraToCodex(text);
       return;

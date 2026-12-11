@@ -516,3 +516,399 @@ function dashInit() {
 }
 
 dashInit();
+
+/* =====================================================================
+   📁 작업 보관함 — 이 PC 데이터 폴더(work-archive.json)에 보관한다
+   · 라라 말풍선·카드의 [📌 보관](partial-chat.js) → window.LaraArchive.save
+   · 사이드바 [＋ 새 작업]으로 직접 제목·내용을 적어 담기
+   · 항목을 누르면 크게 읽고 복사·고치기·지우기 (#archViewer)
+   ===================================================================== */
+
+const arch = {
+  doc: null,
+  loading: false,
+  form: false,
+  viewId: '',
+  editing: false,
+  lastServerAt: 0,
+  keysBound: false,
+};
+
+function archItems() {
+  return arch.doc && Array.isArray(arch.doc.items) ? arch.doc.items : null;
+}
+
+function archFind(id) {
+  const key = String(id == null ? '' : id);
+  if (!key) return null;
+  return (archItems() || []).find((it) => String(it.id) === key) || null;
+}
+
+/** 목록에 보여 줄 시각 — '오늘 17:20' · '12/9 09:05' */
+function archWhen(at) {
+  const d = new Date(String(at || ''));
+  if (isNaN(d.getTime())) return '';
+  const time = dashPad(d.getHours()) + ':' + dashPad(d.getMinutes());
+  const day = dashShortDate(dashDayStr(d));
+  return day ? day + ' ' + time : time;
+}
+
+/** 본문 한 줄에서 마크다운 표시를 걷어 낸다(서버 lib/work-archive.mjs 와 같은 규칙). */
+function archCleanLine(line) {
+  let s = String(line == null ? '' : line).trim();
+  if (!s) return '';
+  s = s.replace(/^#{1,6}\s*/, '');
+  s = s.replace(/^>\s*/, '');
+  s = s.replace(/^[-*•·]\s+/, '');
+  s = s.replace(/^\d{1,2}[.)]\s+/, '');
+  s = s.replace(/\*\*/g, '').replace(/`/g, '');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function archLines(text) {
+  const out = [];
+  for (const raw of String(text == null ? '' : text).split(/\r?\n/)) {
+    const s = archCleanLine(raw);
+    if (!s) continue;
+    if (/^[-=_*~]{3,}$/.test(s)) continue;
+    out.push(s);
+  }
+  return out;
+}
+
+function archShorten(s, n) {
+  const v = String(s == null ? '' : s).trim();
+  return v.length > n ? v.slice(0, n - 1).trimEnd() + '…' : v;
+}
+
+/** 첫 줄 → 제목 (카드는 물음/제목이 본문 앞에 붙어 온다). */
+function archTitleFrom(text) {
+  const first = archLines(text)[0];
+  return first ? archShorten(first, 60) : '작업';
+}
+
+/** 제목 밑에 작게 붙는 요약 — 제목 다음 줄. */
+function archSummaryFrom(text, title) {
+  const rows = archLines(text);
+  const t = String(title == null ? '' : title);
+  return archShorten(rows.find((s, i) => i > 0 && s !== t) || '', 80);
+}
+
+function archSourceLabel(source) {
+  if (source === 'card') return '카드에서 보관';
+  if (source === 'bubble') return '말풍선에서 보관';
+  return '직접 쓴 작업';
+}
+
+function archRender() {
+  const list = document.getElementById('archList');
+  const countEl = document.getElementById('archCount');
+  const newBtn = document.getElementById('archNewBtn');
+  if (newBtn) newBtn.setAttribute('aria-expanded', arch.form ? 'true' : 'false');
+  const items = archItems();
+  if (countEl) countEl.textContent = items ? String(items.length) : '…';
+  if (!list) return;
+  if (!items) {
+    list.innerHTML = '<div class="arch-empty">불러오는 중…</div>';
+    return;
+  }
+  if (!items.length) {
+    list.innerHTML = '<div class="arch-empty">보관한 작업이 없어요.<br>말풍선의 📌 보관을 누르거나 ＋ 새 작업으로 담아 두세요.</div>';
+    return;
+  }
+  list.innerHTML = items
+    .map((it) => {
+      const sub = [archWhen(it.created_at), archSummaryFrom(it.body, it.title)].filter(Boolean).join(' · ');
+      return (
+        '<div class="arch-item" data-id="' + dashEsc(it.id) + '">' +
+        '<button class="arch-open" type="button" data-act="arch-open" data-id="' + dashEsc(it.id) + '" title="크게 읽고 복사">' +
+        '<b>' + dashEsc(it.title) + '</b>' +
+        (sub ? '<span class="arch-sub">' + dashEsc(sub) + '</span>' : '') +
+        '</button>' +
+        '<button class="arch-del" type="button" data-act="arch-del" data-id="' + dashEsc(it.id) + '" title="보관함에서 지우기" aria-label="보관함에서 지우기">✕</button>' +
+        '</div>'
+      );
+    })
+    .join('');
+}
+
+function archAccept(doc) {
+  if (!doc || !Array.isArray(doc.items)) return false;
+  arch.doc = doc;
+  arch.lastServerAt = Date.now();
+  archRender();
+  if (arch.viewId && !archFind(arch.viewId)) archClose();
+  return true;
+}
+
+function archSetForm(open) {
+  arch.form = !!open;
+  const form = document.getElementById('archForm');
+  if (form) form.hidden = !arch.form;
+  archRender();
+  if (arch.form) {
+    const input = document.getElementById('archTitle');
+    if (input) input.focus();
+  }
+}
+
+/* ── 크게 읽기 팝업 ────────────────────────────────────────────────── */
+
+function archViewerEl() {
+  return document.getElementById('archViewer');
+}
+
+function archFillViewer(it) {
+  const titleEl = document.getElementById('archViewTitle');
+  const metaEl = document.getElementById('archViewMeta');
+  const bodyEl = document.getElementById('archViewBody');
+  if (titleEl) titleEl.textContent = (it && it.title) || '작업';
+  if (metaEl) metaEl.textContent = [archWhen(it && it.created_at), archSourceLabel(it && it.source)].filter(Boolean).join(' · ');
+  if (bodyEl) {
+    bodyEl.textContent = (it && it.body) || '';
+    bodyEl.scrollTop = 0;
+  }
+}
+
+function archViewMode() {
+  arch.editing = false;
+  const bodyEl = document.getElementById('archViewBody');
+  const actsEl = document.getElementById('archViewActs');
+  const formEl = document.getElementById('archEditForm');
+  if (bodyEl) bodyEl.hidden = false;
+  if (actsEl) actsEl.hidden = false;
+  if (formEl) formEl.hidden = true;
+}
+
+function archOpen(id) {
+  const it = archFind(id);
+  if (!it) {
+    showToast('보관한 작업을 찾지 못했어요');
+    return false;
+  }
+  arch.viewId = String(it.id);
+  archFillViewer(it);
+  archViewMode();
+  const viewer = archViewerEl();
+  if (viewer) viewer.classList.add('open');
+  return true;
+}
+
+function archClose() {
+  const viewer = archViewerEl();
+  if (viewer) viewer.classList.remove('open');
+  arch.viewId = '';
+  archViewMode();
+}
+
+function archEditStart() {
+  const it = archFind(arch.viewId);
+  if (!it) return;
+  const titleEl = document.getElementById('archEditTitle');
+  const bodyEl = document.getElementById('archEditBody');
+  if (titleEl) titleEl.value = it.title || '';
+  if (bodyEl) bodyEl.value = it.body || '';
+  const viewBody = document.getElementById('archViewBody');
+  const actsEl = document.getElementById('archViewActs');
+  const formEl = document.getElementById('archEditForm');
+  if (viewBody) viewBody.hidden = true;
+  if (actsEl) actsEl.hidden = true;
+  if (formEl) formEl.hidden = false;
+  arch.editing = true;
+  if (titleEl) titleEl.focus();
+}
+
+function archCancelEdit() {
+  const it = archFind(arch.viewId);
+  if (!it) {
+    archClose();
+    return;
+  }
+  archFillViewer(it);
+  archViewMode();
+}
+
+/* ── 서버와 주고받기 ──────────────────────────────────────────────── */
+
+/** 말풍선·카드의 [📌 보관] — 첫 줄을 제목으로 담는다. */
+async function archQuickSave(text, source) {
+  const body = String(text == null ? '' : text).trim();
+  if (!body) {
+    showToast('보관할 내용이 없어요');
+    return false;
+  }
+  return archPost(archTitleFrom(body), body, source || 'bubble');
+}
+
+async function archPost(title, body, source) {
+  const r = await laraApi('/api/archive', { method: 'POST', body: { title: title, body: body, source: source } });
+  if (r.ok && r.data && archAccept(r.data.archive)) {
+    showToast(r.data.duplicate ? '이미 작업 보관함에 있어요' : '작업 보관함에 저장했어요');
+    return true;
+  }
+  showToast('보관하지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
+  return false;
+}
+
+async function archSaveNew() {
+  const titleEl = document.getElementById('archTitle');
+  const bodyEl = document.getElementById('archBody');
+  const title = titleEl ? titleEl.value.trim() : '';
+  const body = bodyEl ? bodyEl.value.trim() : '';
+  if (!body) {
+    if (bodyEl) bodyEl.focus();
+    showToast('내용을 먼저 적어 주세요');
+    return;
+  }
+  const ok = await archPost(title, body, 'manual');
+  if (ok) {
+    if (titleEl) titleEl.value = '';
+    if (bodyEl) bodyEl.value = '';
+    archSetForm(false);
+  }
+}
+
+async function archSaveEdit() {
+  const it = archFind(arch.viewId);
+  if (!it) return;
+  const titleEl = document.getElementById('archEditTitle');
+  const bodyEl = document.getElementById('archEditBody');
+  const title = titleEl ? titleEl.value.trim() : '';
+  const body = bodyEl ? bodyEl.value.trim() : '';
+  if (!body) {
+    if (bodyEl) bodyEl.focus();
+    showToast('내용은 비울 수 없어요');
+    return;
+  }
+  const r = await laraApi('/api/archive/' + encodeURIComponent(it.id), { method: 'PUT', body: { title: title, body: body } });
+  if (r.ok && r.data && archAccept(r.data.archive)) {
+    showToast('고쳐서 저장했어요');
+    archOpen(it.id);
+    return;
+  }
+  showToast('저장하지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
+}
+
+async function archDelete(id) {
+  const it = archFind(id);
+  if (!it) return;
+  const ok = window.confirm('보관함에서 지울까요?\n\n' + (it.title || '작업') + '\n\n지운 작업은 되돌릴 수 없어요.');
+  if (!ok) return;
+  const r = await laraApi('/api/archive/' + encodeURIComponent(it.id), { method: 'DELETE' });
+  if (r.ok && r.data && archAccept(r.data.archive)) {
+    if (String(arch.viewId) === String(it.id)) archClose();
+    showToast('보관함에서 지웠어요');
+    return;
+  }
+  showToast('지우지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
+}
+
+function archCopyView() {
+  const it = archFind(arch.viewId);
+  if (!it) return;
+  if (typeof laraCopyText === 'function') laraCopyText(it.body, '작업을 복사했어요');
+}
+
+async function archLoad(manual) {
+  if (arch.loading) return;
+  arch.loading = true;
+  const r = await laraApi('/api/archive');
+  arch.loading = false;
+  if (r.ok && r.data && r.data.archive) {
+    arch.doc = r.data.archive;
+    archRender();
+    if (manual) showToast('작업 보관함을 새로 불러왔어요');
+  } else if (manual) {
+    showToast('작업 보관함을 불러오지 못했어요');
+  } else if (!arch.doc && document.getElementById('archList')) {
+    // 서버가 아직 뜨는 중이거나 잠깐 실패하면 3초 뒤에 한 번 더 읽는다(화면이 있을 때만).
+    setTimeout(() => {
+      if (!arch.doc) archLoad(false);
+    }, 3000);
+  }
+}
+
+/** 다른 창에서 보관·삭제하면 SSE 로 바로 반영한다. */
+function archOnServer(doc) {
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.items)) return;
+  if (Date.now() - arch.lastServerAt < 800) return;
+  arch.doc = doc;
+  archRender();
+  if (arch.viewId && !archFind(arch.viewId)) archClose();
+}
+
+function archAct(act, id) {
+  if (act === 'arch-form') return archSetForm(!arch.form);
+  if (act === 'arch-cancel') return archSetForm(false);
+  if (act === 'arch-save-new') return archSaveNew();
+  if (act === 'arch-open') return archOpen(id);
+  if (act === 'arch-del' || act === 'arch-del-view') return archDelete(id || arch.viewId);
+  if (act === 'arch-close') return archClose();
+  if (act === 'arch-copy') return archCopyView();
+  if (act === 'arch-edit') return archEditStart();
+  if (act === 'arch-save-edit') return archSaveEdit();
+  if (act === 'arch-cancel-edit') return archCancelEdit();
+}
+
+function archBind() {
+  const bar = document.getElementById('archBar');
+  if (bar && bar.dataset.bound !== '1') {
+    bar.dataset.bound = '1';
+    bar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      e.preventDefault();
+      archAct(btn.dataset.act, btn.dataset.id);
+    });
+    // 한글 조합 중 Enter 는 조합 확정에 맡기고, 제목칸의 확정 Enter 로 바로 보관한다.
+    // (내용칸은 Enter 가 줄바꿈 — 저장은 Ctrl+Enter)
+    bar.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+      const id = e.target && e.target.id;
+      if (id === 'archTitle') {
+        e.preventDefault();
+        archSaveNew();
+        return;
+      }
+      if (id === 'archBody' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        archSaveNew();
+      }
+    });
+  }
+  const viewer = archViewerEl();
+  if (viewer && viewer.dataset.bound !== '1') {
+    viewer.dataset.bound = '1';
+    viewer.addEventListener('click', (e) => {
+      if (e.target === viewer) {
+        archClose();
+        return;
+      }
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      e.preventDefault();
+      archAct(btn.dataset.act, btn.dataset.id);
+    });
+  }
+  if (!arch.keysBound) {
+    arch.keysBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const v = archViewerEl();
+      if (!v || !v.classList.contains('open')) return;
+      if (arch.editing) archCancelEdit();
+      else archClose();
+    });
+  }
+}
+
+function archInit() {
+  archBind();
+  archRender();
+  archLoad(false);
+}
+
+/* 말풍선·카드(partial-chat.js)가 부르는 문 */
+window.LaraArchive = { save: archQuickSave, open: archOpen, refresh: () => archLoad(true) };
+
+archInit();

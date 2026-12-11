@@ -175,7 +175,7 @@ RaraTalk PC (라라톡 PC) — 윈도우 PC에서 쓰는 라라 대화 + 견적 
   · "라라톡PC.bat" 을 누를 때마다 GitHub(ssongbin58/laratalk-pc)의 새 버전을 조용히 확인합니다.
       · 새 버전이 있으면 내려받아 이 폴더의 프로그램 파일만 바꾸고, 켜져 있던 서버를 새 코드로 다시 띄웁니다.
       · 인터넷이 없거나 GitHub 이 느리면 3초 만에 포기하고 지금 버전 그대로 켜집니다(에러 없음).
-      · 로그인(session.json)·오늘 일정(dashboard.json)·명함은 그대로입니다.
+      · 로그인(session.json)·오늘 일정(dashboard.json)·작업 보관함(work-archive.json)·명함은 그대로입니다.
         %USERPROFILE%\.raratalk-pc 폴더는 절대 건드리지 않습니다.
   · 바로 확인하고 싶으면 "업데이트.bat" 을 누르세요. (확인 결과를 창에 보여 줍니다)
   · 지금 버전은 %USERPROFILE%\.raratalk-pc\version.txt 에 적힌 커밋 번호로 확인할 수 있습니다.
@@ -273,6 +273,10 @@ RaraTalk PC (라라톡 PC) — 윈도우 PC에서 쓰는 라라 대화 + 견적 
   · 🚛 특장(윙바디·탑차·서스펜션 등)은 [특장 · 별도 품목]에 따로 넣습니다. 차량가와 따로
     잡히는 금액이라 합계·비교표·안내표 이미지에 함께 계산됩니다.
   · 🗓 오늘 일정·할 일·리드·메모 — 왼쪽 사이드바. (위 ①번)
+  · 📁 작업 보관함 — 왼쪽 사이드바. 라라 말풍선·카드의 [📌 보관]을 누르면 첫 줄이 제목이 되어 담기고,
+    [＋ 새 작업]으로 직접 제목·내용을 적어 담을 수도 있습니다. 항목을 누르면 크게 읽고 [📋 복사]·[✏️ 고치기]·
+    [🗑 지우기]를 할 수 있습니다. 보관한 작업은 이 PC 데이터 폴더의 work-archive.json 에 남으므로
+    Edge/Chrome 을 바꾸거나 창을 다시 열어도 그대로입니다(인터넷으로 나가지 않습니다).
 
 ▶ 한글 입력
   · Enter = 전송, Shift+Enter = 줄바꿈
@@ -292,6 +296,16 @@ RaraTalk PC (라라톡 PC) — 윈도우 PC에서 쓰는 라라 대화 + 견적 
       · 보낸 항목만 바뀝니다(예: note 만 보내면 메모만 바뀜).
         목록을 통째로 갈아치우려면 {"replace":true,"dashboard":{...}} 로 보내세요.
   · 포트는 보통 48700 이고, 이미 쓰고 있으면 48701, 48702 … 로 옮겨 갑니다.
+
+▶ 📁 작업 보관함 (선택)
+  · 주소: http://127.0.0.1:48700/api/archive   (서버가 켜져 있을 때만)
+      · GET    → 지금 보관함(work-archive.json)을 돌려줍니다.
+      · POST   → {"title":"제목(비우면 첫 줄)","body":"내용","source":"bubble"} 로 맨 위에 담습니다.
+                 같은 본문이 이미 있으면 새로 담지 않고 {"duplicate":true} 로 알려 줍니다.
+      · PUT    /api/archive/{id}  → {"title":"…","body":"…"} 제목·본문을 고칩니다.
+      · DELETE /api/archive/{id}  → 지웁니다.
+      · POST·PUT·DELETE 는 헤더에  x-raratalk: 1  이 있어야 합니다.
+  · 파일: %USERPROFILE%\.raratalk-pc\work-archive.json (브라우저 localStorage 가 아니라 이 PC 파일)
 
 ▶ 알아 두실 점
   · 이 앱은 피클 공식 앱이 아닙니다. 피클 앱이 실제로 주고받는 요청을 흉내 내는
@@ -335,6 +349,7 @@ RaraTalk PC (라라톡 PC) — 윈도우 PC에서 쓰는 라라 대화 + 견적 
   shortcut.mjs      바로가기 아이콘 다루기(위 .bat 이 부릅니다 — 시작할 때도 조용히 한 번)
   callback.mjs      카카오 로그인 콜백
   assets\           가족 일러스트 아이콘(laratalk.ico · laratalk-icon.png — 탭·창·바로가기용)
-  lib\              피클 API·카카오 로그인·SSE·저장소·오늘 일정 규칙·PC 작업(코덱스)·고객관리센터 읽기 전용(customer-care.mjs)·바로가기 도우미(shortcut.ps1)
+  lib\              피클 API·카카오 로그인·SSE·저장소·오늘 일정 규칙·작업 보관함(work-archive.mjs)·PC 작업(코덱스)·고객관리센터 읽기 전용(customer-care.mjs)·바로가기 도우미(shortcut.ps1)
   public\           화면(3단: 사이드바 | 라라 대화 | 단일 안내·차종 비교·답문의·안부·고객·PC 작업)
                     · lara-paths.js = 라라가 적은 파일 경로(downloads\ 등)를 띄우는 규칙(서버도 같은 파일을 본다)
+                    · 사이드바에는 '오늘 일정·할 일·리드·메모' 와 '📁 작업 보관함' 이 함께 있습니다

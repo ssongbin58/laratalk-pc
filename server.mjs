@@ -15,6 +15,7 @@ import { PickleApi, PickleError, decodeJwtExp, attachmentMime, MAX_ATTACHMENTS, 
 import * as kakao from './lib/kakao.mjs';
 import * as store from './lib/store.mjs';
 import * as dashboard from './lib/dashboard.mjs';
+import * as workArchive from './lib/work-archive.mjs';
 import * as codexlib from './lib/codex.mjs';
 import * as customerCare from './lib/customer-care.mjs';
 // 화면(partial-chat.js)과 같은 경로 규칙 — public/lara-paths.js 한 곳에서 온다.
@@ -33,7 +34,7 @@ const ICON_ALIASES = new Map([
   ['/icon-192.png', 'laratalk-icon-192.png'],
   ['/apple-touch-icon.png', 'laratalk-icon-180.png'],
 ]);
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const PORT_START = Number(process.env.LARATALK_PORT || 48700);
 const PORT_TRIES = 20;
 const HOST = '127.0.0.1';
@@ -63,6 +64,7 @@ let server = null;
 let streamAbort = null;
 let streamPromise = null;
 let dashDoc = null;
+let archDoc = null;
 let updateInProgress = false;
 let restartPending = false;
 let activeMutations = 0;
@@ -118,6 +120,40 @@ function saveDashboard(next) {
     store.log('요약판 저장 실패', e && e.message ? e.message : String(e));
   }
   broadcast('dashboard', next);
+}
+
+// ── 작업 보관함(work-archive.json) ────────────────────────────────────────
+//   라라 말풍선·카드에서 보관한 글, 사이드바에서 직접 쓴 작업을 이 PC에 남긴다.
+//   localStorage 가 아니라 데이터 폴더의 파일이라 Edge/Chrome 을 오가도 그대로다.
+//
+//   GET    /api/archive        지금 보관함
+//   POST   /api/archive        { title?, body, source? } → 맨 위에 담기(같은 본문은 중복 저장 안 함)
+//   PUT    /api/archive/:id    { title?, body? } → 제목·본문 고치기
+//   DELETE /api/archive/:id    지우기
+
+function loadArchive() {
+  const raw = store.readJson(paths.archive);
+  if (raw && typeof raw === 'object') return workArchive.sanitizeArchive(raw);
+  const seeded = workArchive.seedArchive();
+  try {
+    store.writeJson(paths.archive, seeded);
+  } catch {}
+  return seeded;
+}
+
+function getArchive() {
+  if (!archDoc) archDoc = loadArchive();
+  return archDoc;
+}
+
+function saveArchive(next) {
+  archDoc = next;
+  try {
+    store.writeJson(paths.archive, next);
+  } catch (e) {
+    store.log('작업 보관함 저장 실패', e && e.message ? e.message : String(e));
+  }
+  broadcast('archive', next);
 }
 
 // ── PC 작업(코덱스) ─────────────────────────────────────────────────────────
@@ -1175,6 +1211,46 @@ async function handleApi(req, res, urlObj) {
     saveDashboard(next);
     store.log('요약판 갱신', `일정 ${next.events.length} · 할일 ${next.tasks.length} · 리드 ${next.leads.length}`);
     return sendJson(res, 200, { ok: true, dashboard: next, summary: dashboard.dashboardSummary(next) });
+  }
+
+  // ── 📁 작업 보관함 ───────────────────────────────────────────────────────
+  if (p === '/api/archive' && method === 'GET') {
+    return sendJson(res, 200, { ok: true, archive: getArchive() });
+  }
+
+  if (p === '/api/archive' && method === 'POST') {
+    const body = await readJsonBody(req);
+    const out = workArchive.addItem(getArchive(), body || {});
+    if (!out.item) return sendJson(res, 400, { ok: false, error: out.error || '보관할 내용이 없습니다' });
+    if (!out.duplicate) {
+      saveArchive(out.archive);
+      store.log('작업 보관', out.item.id, out.item.title);
+    }
+    return sendJson(res, 200, { ok: true, item: out.item, duplicate: !!out.duplicate, archive: out.archive });
+  }
+
+  if (p.startsWith('/api/archive/') && (method === 'PUT' || method === 'DELETE')) {
+    let id = '';
+    try {
+      id = decodeURIComponent(p.slice('/api/archive/'.length));
+    } catch {
+      id = '';
+    }
+    if (!id || id.includes('/')) return sendJson(res, 400, { ok: false, error: 'id 가 올바르지 않습니다' });
+    if (method === 'DELETE') {
+      const out = workArchive.removeItem(getArchive(), id);
+      if (!out.removed) return sendJson(res, 404, { ok: false, error: '보관함에 없는 작업입니다', archive: out.archive });
+      saveArchive(out.archive);
+      store.log('작업 보관함에서 지움', id);
+      return sendJson(res, 200, { ok: true, removed: true, archive: out.archive });
+    }
+    const body = await readJsonBody(req);
+    const out = workArchive.updateItem(getArchive(), id, body || {});
+    if (!out.found) return sendJson(res, 404, { ok: false, error: '보관함에 없는 작업입니다', archive: out.archive });
+    if (!out.item) return sendJson(res, 400, { ok: false, error: out.error || '고칠 수 없습니다', archive: out.archive });
+    saveArchive(out.archive);
+    store.log('작업 보관 고침', out.item.id, out.item.title);
+    return sendJson(res, 200, { ok: true, item: out.item, archive: out.archive });
   }
 
   // ── 고객관리센터(customer.db) 읽기 전용 ─────────────────────────────────

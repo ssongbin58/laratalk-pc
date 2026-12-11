@@ -156,9 +156,14 @@ async function main() {
   check('왼쪽 사이드바가 보인다', await page.locator('#sidebar').isVisible());
   const modalHost = await page.evaluate(() => {
     const el = document.getElementById('cardPanel');
-    return { has: !!el, inBody: !!el && el.parentElement === document.body, modals: document.querySelectorAll('.conn-modal').length };
+    // 창(모달) 셋은 모두 body 바로 아래에 있어야 한다(토스트 안으로 들어가면 showToast 가 지운다).
+    const strays = ['connPanel', 'cardPanel', 'archViewer'].filter((id) => {
+      const m = document.getElementById(id);
+      return !m || m.parentElement !== document.body;
+    });
+    return { has: !!el, inBody: !!el && el.parentElement === document.body, modals: document.querySelectorAll('.conn-modal').length, strays };
   });
-  check('명함 창이 본문 바로 아래에 있다(토스트에 삼켜지지 않음)', modalHost.has && modalHost.inBody && modalHost.modals === 2, JSON.stringify(modalHost));
+  check('명함·보관함 창이 본문 바로 아래에 있다(토스트에 삼켜지지 않음)', modalHost.has && modalHost.inBody && modalHost.modals === 3 && modalHost.strays.length === 0, JSON.stringify(modalHost));
   check('가운데 대화와 오른쪽 작업판이 함께 보인다', (await page.locator('#chatView').isVisible()) && (await page.locator('#paneDoc').isVisible()));
   const cols = await page.evaluate(() => {
     const r = (id) => document.getElementById(id).getBoundingClientRect();
@@ -662,13 +667,91 @@ async function main() {
   check('복사 단추가 말풍선 본문을 클립보드로 넣는다', copiedText === '오후 2시에 상담 한 건 있어요.', JSON.stringify(copiedText));
   check('복사 토스트가 뜬다', (await page.locator('#toast').innerText()).includes('복사했어요'), await page.locator('#toast').innerText());
   const cardActs = page.locator('#chatBody .pcard .msg-act');
-  check('선택 카드에도 📋 복사·🛠️ 코덱스 단추가 있다', (await cardActs.count()) === 2, String(await cardActs.count()));
+  check('선택 카드에도 📋 복사·🛠️ 코덱스·📌 보관 단추가 있다', (await cardActs.count()) === 3, String(await cardActs.count()));
+  const cardKeep = page.locator('#chatBody .pcard .msg-act[data-arch-card]');
+  check('카드에 📌 보관 단추가 있다', (await cardKeep.count()) >= 1);
   await page.locator('#chatBody .pcard .msg-act[data-copy-card]').first().click();
   await sleep(250);
   const cardCopied = await page.evaluate(() => navigator.clipboard.readText());
   check('카드 복사는 질문 글자만 담는다(단추 라벨은 빼고)', cardCopied.includes('윙바디 안내문, 어떤 톤으로 보낼까요?') && !cardCopied.includes('복사') && !cardCopied.includes('정중한 안내문'), JSON.stringify(cardCopied));
   await page.screenshot({ path: path.join(ART, '05c-msg-acts.png') });
 
+  console.log('\n[5b-2b] 📌 보관 · 📁 작업 보관함');
+  const keepBtns = page.locator('#chatBody .msg.her .msg-act[data-arch-msg]');
+  check('라라 말풍선마다 📌 보관 단추가 있다', (await keepBtns.count()) === (await copyBtns.count()), `${await keepBtns.count()} / ${await copyBtns.count()}`);
+  check('보관 단추 글자가 📌 보관', (await keepBtns.first().innerText()).includes('보관'));
+  const archFile = path.join(home, 'work-archive.json');
+  const archTarget = page
+    .locator('#chatBody .msg.her', { hasText: '오후 2시에 상담 한 건 있어요.' })
+    .locator('.msg-act[data-arch-msg]')
+    .first();
+  await archTarget.click();
+  await sleep(900);
+  check('보관 토스트가 뜬다', (await page.locator('#toast').innerText()).includes('작업 보관함에 저장했어요'), await page.locator('#toast').innerText());
+  check('work-archive.json 이 만들어진다(데이터 폴더)', fs.existsSync(archFile));
+  const archSaved = JSON.parse(fs.readFileSync(archFile, 'utf8'));
+  check('첫 줄이 제목이 된다', !!archSaved.items[0] && archSaved.items[0].title === '오후 2시에 상담 한 건 있어요.', JSON.stringify(archSaved.items[0] || null));
+  check('사이드바 목록에 바로 뜬다', (await page.locator('#archList .arch-item').count()) === 1 && (await page.locator('#archList').innerText()).includes('오후 2시에 상담'), await page.locator('#archList').innerText());
+
+  // 같은 말풍선을 또 보관해도 하나만 남는다
+  await archTarget.click();
+  await sleep(700);
+  check('같은 글은 두 번 담기지 않는다', JSON.parse(fs.readFileSync(archFile, 'utf8')).items.length === 1, '중복 방지');
+
+  // 항목을 누르면 크게 읽는 팝업
+  await page.locator('#archList .arch-open').first().click();
+  await sleep(400);
+  check('항목을 누르면 크게 읽는 팝업이 열린다', await page.locator('#archViewer').isVisible());
+  check(
+    '팝업에 제목과 본문이 그대로 보인다',
+    (await page.locator('#archViewTitle').innerText()).includes('오후 2시에 상담') && (await page.locator('#archViewBody').innerText()).includes('오후 2시에 상담 한 건 있어요.'),
+  );
+  check('팝업에 복사·고치기·지우기 단추가 있다', (await page.locator('#archViewer [data-act="arch-copy"]').count()) === 1 && (await page.locator('#archViewer [data-act="arch-edit"]').count()) === 1 && (await page.locator('#archViewer [data-act="arch-del-view"]').count()) === 1);
+  const viewBodySize = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('archViewBody')).fontSize));
+  check('팝업 본문은 크게 읽을 수 있다(13px 이상)', viewBodySize >= 13, String(viewBodySize));
+  await page.screenshot({ path: path.join(ART, '05f-archive-viewer.png') });
+
+  // 제목 고치기
+  await page.locator('#archViewer [data-act="arch-edit"]').click();
+  await sleep(250);
+  check('고치기: 제목·내용 칸이 열린다', (await page.locator('#archEditForm').isVisible()) && (await page.locator('#archEditTitle').inputValue()) === '오후 2시에 상담 한 건 있어요.');
+  check('고치는 동안 복사·지우기 단추는 숨는다', await page.locator('#archViewActs').isHidden());
+  await page.fill('#archEditTitle', '오후 상담 멘트');
+  await page.locator('#archViewer [data-act="arch-save-edit"]').click();
+  await sleep(800);
+  const archEdited = JSON.parse(fs.readFileSync(archFile, 'utf8'));
+  check('고친 제목이 파일에 저장된다', archEdited.items[0].title === '오후 상담 멘트', JSON.stringify(archEdited.items[0]));
+  check('팝업 제목도 바뀐다', (await page.locator('#archViewTitle').innerText()).includes('오후 상담 멘트'));
+  await page.locator('#archViewer [data-act="arch-close"]').first().click();
+  await sleep(250);
+  check('닫기: 팝업이 닫힌다', await page.locator('#archViewer').isHidden());
+
+  // ＋ 새 작업으로 직접 적기
+  await page.locator('#archNewBtn').click();
+  await sleep(200);
+  check('＋ 새 작업: 입력 칸이 열린다', await page.locator('#archForm').isVisible());
+  await page.fill('#archTitle', '12월 전단지 배포 순서');
+  await page.fill('#archBody', '1. 어등대리점 앞');
+  await page.press('#archBody', 'Enter');
+  await page.type('#archBody', '2. 광산구청 사거리');
+  const archBodyVal = await page.inputValue('#archBody');
+  check('내용칸 Enter 는 줄바꿈(저장은 Ctrl+Enter)', archBodyVal.split('\n').length === 2, JSON.stringify(archBodyVal));
+  check('줄바꿈만으로는 보관하지 않는다', (await page.locator('#archForm').isVisible()) && JSON.parse(fs.readFileSync(archFile, 'utf8')).items.length === 1);
+  await page.locator('#archForm [data-act="arch-save-new"]').click();
+  await sleep(800);
+  const archNew = JSON.parse(fs.readFileSync(archFile, 'utf8'));
+  check('직접 쓴 작업이 맨 위에 담긴다', archNew.items.length === 2 && archNew.items[0].title === '12월 전단지 배포 순서', JSON.stringify(archNew.items.map((i) => i.title)));
+  check('직접 쓴 내용의 줄바꿈이 그대로 남는다', archNew.items[0].body.includes('\n2. 광산구청'), JSON.stringify(archNew.items[0].body));
+  check('보관하면 입력 칸이 접힌다', await page.locator('#archForm').isHidden());
+
+  // ✕ 로 지우기(확인 창은 확인)
+  const acceptDialog = (d) => d.accept();
+  page.on('dialog', acceptDialog);
+  await page.locator('#archList .arch-item').first().locator('.arch-del').click();
+  await sleep(800);
+  page.off('dialog', acceptDialog);
+  const archDeleted = JSON.parse(fs.readFileSync(archFile, 'utf8'));
+  check('✕ 로 보관함에서 지운다', archDeleted.items.length === 1 && archDeleted.items[0].title === '오후 상담 멘트', JSON.stringify(archDeleted.items.map((i) => i.title)));
   // 코덱스로 전달 — 지시칸에 이어 붙이고 포커스를 옮긴다(쓰던 글은 지우지 않는다)
   await page.click('#dtabCodex');
   await sleep(500);
@@ -1177,6 +1260,8 @@ async function main() {
   const dashAfterReload = await page.locator('#dashBody').innerText();
   const noteAfterReload = await page.locator('#dashNote').inputValue();
   check('새로 열어도 사이드바 요약이 유지된다', dashAfterReload.includes('전단지 200장') && dashAfterReload.includes('@sample_lead') && noteAfterReload.includes('세차 확인'), JSON.stringify({ task: dashAfterReload.includes('전단지 200장'), note: noteAfterReload }));
+  check('새로 열어도 작업 보관함이 유지된다', (await page.locator('#archList').innerText()).includes('오후 상담 멘트'), await page.locator('#archList').innerText());
+  check('보관한 작업이 파일과 같다', JSON.parse(fs.readFileSync(archFile, 'utf8')).items.length === 1);
   check('새로 열어도 대화가 그대로 있다', (await page.locator('#chatBody .msg').count()) > 0);
 
   console.log('\n[8] 1024×768 — 2단 + 사이드바 접힘(서랍)');

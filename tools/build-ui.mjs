@@ -146,6 +146,24 @@ ${cssAll}
         <div class="dash-sum" id="dashSum"></div>
         <div class="dash-body" id="dashBody"></div>
       </div>
+
+      <!-- 📁 작업 보관함 — 보관한 말풍선·카드·직접 쓴 작업 (이 PC 데이터 폴더 work-archive.json) -->
+      <div class="arch" id="archBar" aria-label="작업 보관함">
+        <div class="arch-top">
+          <span class="arch-title">📁 작업 보관함</span>
+          <span class="arch-count" id="archCount">0</span>
+          <button class="arch-new-btn" id="archNewBtn" data-act="arch-form" type="button" title="제목·내용을 적어 직접 보관" aria-expanded="false">＋ 새 작업</button>
+        </div>
+        <div class="arch-list" id="archList"><div class="arch-empty">불러오는 중…</div></div>
+        <div class="arch-form" id="archForm" hidden>
+          <input id="archTitle" maxlength="120" autocomplete="off" spellcheck="false" placeholder="제목 (비우면 첫 줄로)" aria-label="작업 제목">
+          <textarea id="archBody" rows="5" maxlength="20000" placeholder="내용을 붙여넣거나 적어 두세요" aria-label="작업 내용"></textarea>
+          <div class="dash-add-actions">
+            <button data-act="arch-cancel" type="button" class="dash-cancel">닫기</button>
+            <button data-act="arch-save-new" type="button" title="보관함에 담기">보관</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="sb-foot">
@@ -383,6 +401,32 @@ ${tail}
       <button class="btn-secondary" type="button" onclick="toggleCardPanel(false)">닫기</button>
     </div>
     <p class="login-help">비워 두면 그 자리는 빈칸 없이 빠집니다. GitHub 저장소·인터넷으로는 나가지 않습니다.</p>
+  </div>
+</div>
+
+<!-- 📁 작업 보관함 — 보관한 작업을 크게 읽고 복사한다 -->
+<div class="conn-modal arch-viewer" id="archViewer" role="dialog" aria-modal="true" aria-labelledby="archViewTitle">
+  <div class="conn-card arch-card">
+    <div class="conn-card-head">
+      <b id="archViewTitle">작업 보관함</b>
+      <button class="conn-x" type="button" data-act="arch-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="arch-view-meta" id="archViewMeta"></div>
+    <pre class="arch-view-body" id="archViewBody" tabindex="0"></pre>
+    <div class="arch-view-acts" id="archViewActs">
+      <button class="btn-primary" type="button" data-act="arch-copy">📋 복사</button>
+      <button class="btn-secondary" type="button" data-act="arch-edit">✏️ 고치기</button>
+      <button class="btn-secondary" type="button" data-act="arch-del-view">🗑 보관함에서 지우기</button>
+      <button class="btn-secondary" type="button" data-act="arch-close">닫기</button>
+    </div>
+    <div class="arch-edit-form" id="archEditForm" hidden>
+      <label>제목<input id="archEditTitle" maxlength="120" autocomplete="off" spellcheck="false"></label>
+      <label>내용<textarea id="archEditBody" rows="12" maxlength="20000"></textarea></label>
+      <div class="arch-edit-acts">
+        <button class="btn-primary" type="button" data-act="arch-save-edit">저장</button>
+        <button class="btn-secondary" type="button" data-act="arch-cancel-edit">취소</button>
+      </div>
+    </div>
   </div>
 </div>
 

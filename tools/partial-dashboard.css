@@ -116,3 +116,105 @@
   .dash-note-status[data-state="error"] { color: var(--red); }
   .dash-foot { font-size: 10px; color: #9A907C; margin-top: 5px; line-height: 1.4; }
   .dash-foot a { color: var(--gold-ink); }
+
+  /* ===== 📁 작업 보관함 — 왼쪽 사이드바 =====
+     라라 말풍선·카드에서 [📌 보관]한 글과 직접 쓴 작업을 모아 둔다.
+     항목을 누르면 크게 읽고 복사할 수 있는 팝업(#archViewer)이 열린다. */
+  .arch { display: flex; flex-direction: column; gap: 7px; }
+  .arch-top { display: flex; align-items: center; gap: 5px; padding: 0 2px 1px; min-width: 0; }
+  .arch-title { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .arch-count {
+    flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--gold-ink);
+    background: var(--surface-sub); border: 1px solid var(--border);
+    border-radius: 999px; padding: 0 6px; line-height: 16px; text-align: center;
+  }
+  .arch-new-btn {
+    margin-left: auto; flex: 0 0 auto; white-space: nowrap;
+    border: 1px solid var(--border); background: var(--gold-soft); color: var(--gold-ink);
+    border-radius: 7px; padding: 3px 7px; font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+  }
+  .arch-new-btn:hover { border-color: #DCA92C; background: var(--gold); color: #2C2721; }
+  .arch-new-btn[aria-expanded="true"] { border-color: #DCA92C; background: var(--gold); color: #2C2721; }
+  .arch-new-btn:focus-visible { outline: 2px solid #DCA92C; outline-offset: 1px; }
+  .arch-list {
+    display: flex; flex-direction: column; gap: 2px;
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px;
+    padding: 5px; box-shadow: 0 1px 3px rgba(74, 60, 30, .04);
+  }
+  .arch-empty { font-size: 11px; color: var(--muted); line-height: 1.5; padding: 3px 4px; }
+  .arch-item { display: flex; align-items: flex-start; gap: 2px; border-radius: 8px; }
+  .arch-item:hover { background: var(--surface-sub); }
+  .arch-open {
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+    border: 0; background: transparent; color: var(--text); text-align: left;
+    font-family: inherit; padding: 4px 5px; border-radius: 8px; cursor: pointer;
+  }
+  .arch-open b {
+    font-size: 12px; font-weight: 700; line-height: 1.35; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .arch-open .arch-sub {
+    font-size: 10.5px; color: var(--muted); line-height: 1.35; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .arch-open:hover b { color: var(--gold-ink); }
+  .arch-open:focus-visible { outline: 2px solid #E9CE7F; outline-offset: -1px; }
+  .arch-del {
+    flex: 0 0 auto; border: 0; background: transparent; color: #B4A98F; cursor: pointer;
+    font-family: inherit; font-size: 11px; line-height: 1; padding: 5px 3px; margin-top: 1px;
+  }
+  .arch-del:hover { color: var(--red); }
+  .arch-del:focus-visible { outline: 2px solid #E9CE7F; outline-offset: 1px; }
+
+  /* 새 작업 직접 쓰기 */
+  .arch-form { display: flex; flex-direction: column; gap: 5px; }
+  .arch-form[hidden] { display: none; }
+  .arch-form input, .arch-form textarea {
+    width: 100%; min-width: 0; box-sizing: border-box;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 8px; padding: 6px 8px; font-family: inherit; font-size: 11.5px; line-height: 1.55;
+  }
+  .arch-form textarea { resize: vertical; min-height: 68px; max-height: 220px; }
+  .arch-form input:focus, .arch-form textarea:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+
+  /* 크게 읽기 팝업 */
+  .arch-viewer .arch-card { max-width: 720px; }
+  .arch-card .conn-card-head b { font-size: 15px; line-height: 1.4; word-break: break-word; }
+  .arch-view-meta { font-size: 11.5px; color: var(--muted); margin: -4px 0 10px; }
+  .arch-view-body {
+    margin: 0; padding: 12px 14px;
+    background: var(--surface-sub); border: 1px solid var(--border); border-radius: 10px;
+    font-family: inherit; font-size: 13.5px; line-height: 1.8; color: var(--text);
+    white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+    max-height: 62vh; overflow: auto;
+  }
+  .arch-view-body[hidden], .arch-view-acts[hidden] { display: none; }
+  .arch-view-body:focus-visible { outline: 2px solid #E9CE7F; outline-offset: -1px; }
+  .arch-view-body:empty::before { content: '(빈 작업)'; color: var(--muted); }
+  .arch-view-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .arch-view-acts button { width: auto; padding: 8px 12px; font-size: 12px; }
+  .arch-edit-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .arch-edit-form[hidden] { display: none; }
+  .arch-edit-form label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .arch-edit-form input, .arch-edit-form textarea {
+    width: 100%; box-sizing: border-box;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    border-radius: 8px; padding: 8px 10px; font-family: inherit; font-size: 12.5px; line-height: 1.6;
+  }
+  .arch-edit-form textarea { resize: vertical; min-height: 160px; max-height: 50vh; }
+  .arch-edit-form input:focus, .arch-edit-form textarea:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .arch-edit-acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .arch-edit-acts button { width: auto; padding: 8px 14px; font-size: 12.5px; }
+
+  /* 팝업 단추는 이 앱의 웜 톤으로 — 기본 .btn-secondary(네이비) 대신 크림·노랑 */
+  .arch-view-acts .btn-primary, .arch-edit-acts .btn-primary {
+    background: var(--gold); color: #2C2721; border: 1px solid #DCA92C;
+  }
+  .arch-view-acts .btn-primary:hover, .arch-edit-acts .btn-primary:hover { background: var(--gold-2); }
+  .arch-view-acts .btn-secondary, .arch-edit-acts .btn-secondary {
+    background: #FFFFFF; color: var(--text); border: 1px solid var(--border-2);
+  }
+  .arch-view-acts .btn-secondary:hover, .arch-edit-acts .btn-secondary:hover {
+    background: var(--gold-soft); border-color: #E2CE93; color: var(--gold-ink);
+  }
+  .arch-view-acts [data-act="arch-del-view"]:hover { color: var(--red); border-color: #E4C3B7; background: var(--red-soft); }

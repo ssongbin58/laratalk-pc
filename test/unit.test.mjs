@@ -13,6 +13,7 @@ import { SseParser } from '../lib/sse.mjs';
 import * as kakao from '../lib/kakao.mjs';
 import { decodeJwtExp, attachmentMime, attachmentKind, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from '../lib/pickle.mjs';
 import * as dashboard from '../lib/dashboard.mjs';
+import * as workArchive from '../lib/work-archive.mjs';
 import * as store from '../lib/store.mjs';
 import * as codex from '../lib/codex.mjs';
 
@@ -909,4 +910,107 @@ test('배포 화면: 말풍선·카드에 📋 복사 · 🛠️ 코덱스로 �
   // 단추 스타일이 배포 화면에 들어 있다
   assert.ok(html.includes('.msg-acts .msg-act'), '단추 스타일');
   assert.ok(html.includes('data-copy-part='), '말풍선별(버블별) 복사');
+});
+
+/* =====================================================================
+   📁 작업 보관함 — 제목 뽑기·중복 방지·고치기·지우기
+   ===================================================================== */
+
+test('작업 보관함: 첫 줄에서 제목을 뽑고 마크다운 표시를 걷어 낸다', () => {
+  assert.equal(workArchive.titleFrom('## 그랜저 무이자 멘트\n- 36개월\n- 선수금 10%'), '그랜저 무이자 멘트');
+  assert.equal(workArchive.titleFrom('- 전단지 배포 순서\n1. 광산구'), '전단지 배포 순서');
+  assert.equal(workArchive.titleFrom('> **오후 상담** 대비\n본문'), '오후 상담 대비');
+  assert.equal(workArchive.titleFrom('\n\n   \n'), '작업', '빈 글은 작업');
+  assert.equal(workArchive.titleFrom('1. 첫째\n2. 둘째'), '첫째');
+  assert.ok(workArchive.titleFrom('가'.repeat(200)).length <= 60, '제목은 60자까지');
+  assert.equal(workArchive.summaryFrom('제목 줄\n두 번째 줄 요약\n세 번째', '제목 줄'), '두 번째 줄 요약');
+  assert.equal(workArchive.summaryFrom('한 줄뿐', '한 줄뿐'), '');
+});
+
+test('작업 보관함: 처음 값은 비어 있고, 담으면 맨 위에 쌓인다', () => {
+  const now = new Date('2026-12-11T09:00:00+09:00');
+  const seed = workArchive.seedArchive(now);
+  assert.equal(seed.version, workArchive.ARCHIVE_VERSION);
+  assert.deepEqual(seed.items, []);
+
+  const one = workArchive.addItem(seed, { body: '## 그랜저 멘트\n36개월 무이자', source: 'bubble' }, now);
+  assert.equal(one.duplicate, false);
+  assert.equal(one.archive.items.length, 1);
+  assert.equal(one.archive.items[0].title, '그랜저 멘트');
+  assert.equal(one.archive.items[0].source, 'bubble');
+  assert.ok(one.archive.items[0].id.startsWith('ar-'));
+  assert.equal(one.archive.items[0].created_at, '2026-12-11T00:00:00.000Z');
+
+  const two = workArchive.addItem(one.archive, { title: '전단지 순서', body: '1. 광산구' }, now);
+  assert.equal(two.archive.items.length, 2);
+  assert.equal(two.archive.items[0].title, '전단지 순서', '새 작업은 맨 위');
+  assert.equal(two.archive.items[0].source, 'manual', '직접 쓴 작업');
+
+  // 같은 본문은 두 번 담기지 않는다(📌 보관을 두 번 눌러도 하나)
+  const dup = workArchive.addItem(two.archive, { body: '1. 광산구', source: 'bubble' }, now);
+  assert.equal(dup.duplicate, true);
+  assert.equal(dup.archive.items.length, 2);
+  assert.equal(dup.item.id, two.archive.items[0].id);
+
+  // 빈 본문은 거부
+  const empty = workArchive.addItem(two.archive, { body: '   ' }, now);
+  assert.equal(empty.item, null);
+  assert.equal(empty.archive.items.length, 2);
+});
+
+test('작업 보관함: 제목·본문 고치기와 지우기, 없는 id 는 그대로', () => {
+  const now = new Date('2026-12-11T10:00:00+09:00');
+  const saved = workArchive.addItem(workArchive.seedArchive(now), { body: '원래 제목\n본문' }, now).archive;
+  const id = saved.items[0].id;
+
+  const edited = workArchive.updateItem(saved, id, { title: '고친 제목', body: '고친 본문' }, now);
+  assert.equal(edited.found, true);
+  assert.equal(edited.item.title, '고친 제목');
+  assert.equal(edited.archive.items[0].body, '고친 본문');
+  assert.equal(edited.archive.items[0].created_at, saved.items[0].created_at, '담은 시각은 그대로');
+
+  const noTitle = workArchive.updateItem(edited.archive, id, { title: '   ', body: '새 첫 줄\n둘째' }, now);
+  assert.equal(noTitle.item.title, '새 첫 줄', '제목을 비우면 본문 첫 줄로');
+
+  const emptyBody = workArchive.updateItem(edited.archive, id, { body: '  ' }, now);
+  assert.equal(emptyBody.item, null);
+  assert.ok(emptyBody.error, '빈 내용은 거부');
+
+  const missing = workArchive.updateItem(saved, 'ar-nope', { title: '없음' }, now);
+  assert.equal(missing.found, false);
+
+  const removed = workArchive.removeItem(saved, id, now);
+  assert.equal(removed.removed, true);
+  assert.deepEqual(removed.archive.items, []);
+  assert.equal(workArchive.removeItem(removed.archive, id, now).removed, false);
+});
+
+test('작업 보관함: 들어온 문서를 다듬고 개수 상한을 지킨다', () => {
+  const now = new Date('2026-12-11T11:00:00+09:00');
+  const many = [];
+  for (let i = 0; i < workArchive.ARCHIVE_LIMITS.items + 5; i++) many.push({ body: '작업 ' + i });
+  many.push({ body: '   ' }, null, 'nope');
+  const clean = workArchive.sanitizeArchive({ items: many }, now);
+  assert.equal(clean.items.length, workArchive.ARCHIVE_LIMITS.items);
+  assert.equal(clean.version, workArchive.ARCHIVE_VERSION);
+  assert.equal(clean.items[0].title, '작업 0');
+  const long = workArchive.sanitizeArchive({ items: [{ body: '가'.repeat(workArchive.ARCHIVE_LIMITS.body + 50) }] }, now);
+  assert.equal(long.items[0].body.length, workArchive.ARCHIVE_LIMITS.body);
+  assert.equal(workArchive.itemSummary(long.items[0]), '');
+});
+
+test('배포 화면: 📁 작업 보관함 섹션·팝업·📌 보관 단추가 들어 있다', () => {
+  const html = fs.readFileSync(path.join(APP, 'public', 'index.html'), 'utf8');
+  const chat = fs.readFileSync(path.join(APP, 'tools', 'partial-chat.js'), 'utf8');
+  const dash = fs.readFileSync(path.join(APP, 'tools', 'partial-dashboard.js'), 'utf8');
+  assert.ok(html.includes(chat.trim()), 'tools/build-ui.mjs 로 다시 빌드해야 한다(대화)');
+  assert.ok(html.includes(dash.trim()), 'tools/build-ui.mjs 로 다시 빌드해야 한다(사이드바)');
+  assert.ok(html.includes('id="archBar"'), '사이드바 작업 보관함');
+  assert.ok(html.includes('＋ 새 작업'), '새 작업 단추');
+  assert.ok(html.includes('id="archViewer"'), '크게 읽기 팝업');
+  assert.ok(html.includes('data-act="arch-copy"'), '팝업 복사 단추');
+  assert.ok(chat.includes('data-arch-msg=') && chat.includes('data-arch-card='), '📌 보관 단추 표시');
+  assert.ok(chat.includes('window.LaraArchive'), '보관함에 담는 연결');
+  assert.ok(dash.includes("laraApi('/api/archive'"), '서버 저장소 API 를 쓴다(localStorage 아님)');
+  assert.ok(dash.includes('📌 보관'), '말풍선 보관 안내');
 });

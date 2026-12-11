@@ -1216,3 +1216,94 @@ test('고객관리센터: 오늘의 안부 명단·개인 문구·고객 검색�
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
+
+test('작업 보관함: 담기 → 파일로 유지 · 중복 방지 · 고치기 · 지우기 · SSE 로도 알린다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-arch-'));
+  const app = await startApp({ home, port: 48997, baseUrl: mock.baseUrl });
+  const H = { 'content-type': 'application/json', 'x-laratalk': '1' };
+  try {
+    const first = await getJson(app.base, '/api/archive');
+    assert.equal(first.status, 200);
+    assert.deepEqual(first.data.archive.items, [], '처음에는 비어 있다');
+    assert.equal(fs.existsSync(path.join(home, 'work-archive.json')), true, '데이터 폴더에 파일로 남긴다');
+
+    // 라라 말풍선의 [📌 보관] — 첫 줄이 제목이 된다
+    const listening = readLocalEvents(app.base, (e) => e.event === 'archive' && (e.data.items || []).some((i) => i.title === '그랜저 무이자 멘트'), 5000);
+    await sleep(250);
+    const posted = await getJson(app.base, '/api/archive', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ body: '## 그랜저 무이자 멘트\n- 36개월 무이자\n- 선수금 10%\n자세한 건 상담 때', source: 'bubble' }),
+    });
+    assert.equal(posted.status, 200);
+    assert.equal(posted.data.item.title, '그랜저 무이자 멘트');
+    assert.equal(posted.data.item.source, 'bubble');
+    assert.equal(posted.data.archive.items.length, 1);
+    const got = await listening;
+    assert.ok(got.match, 'SSE archive 이벤트가 와야 한다: ' + JSON.stringify(got.events.map((e) => e.event)));
+
+    // 같은 본문을 두 번 눌러도 하나만 남는다
+    const again = await getJson(app.base, '/api/archive', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ body: '## 그랜저 무이자 멘트\n- 36개월 무이자\n- 선수금 10%\n자세한 건 상담 때', source: 'bubble' }),
+    });
+    assert.equal(again.status, 200);
+    assert.equal(again.data.duplicate, true);
+    assert.equal(again.data.archive.items.length, 1);
+
+    // 제목·본문 고치기
+    const id = posted.data.item.id;
+    const edited = await getJson(app.base, '/api/archive/' + encodeURIComponent(id), {
+      method: 'PUT',
+      headers: H,
+      body: JSON.stringify({ title: '그랜저 12월 멘트', body: '## 그랜저 12월 멘트\n36개월 무이자로 다시 정리' }),
+    });
+    assert.equal(edited.status, 200);
+    assert.equal(edited.data.item.title, '그랜저 12월 멘트');
+    assert.equal(edited.data.archive.items.length, 1, '고쳐도 개수는 그대로');
+
+    // 사이드바 [+ 새 작업] — 직접 쓴 글은 맨 위
+    await getJson(app.base, '/api/archive', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ title: '전단지 배포 순서', body: '1. 어등대리점 앞\n2. 광산구청 사거리', source: 'manual' }),
+    });
+    const onDisk = JSON.parse(fs.readFileSync(path.join(home, 'work-archive.json'), 'utf8'));
+    assert.equal(onDisk.items.length, 2);
+    assert.equal(onDisk.items[0].title, '전단지 배포 순서', '새 작업이 맨 위');
+
+    // 다른 브라우저 창(서버가 파일에서 읽는다)에서도 그대로
+    const reread = await getJson(app.base, '/api/archive');
+    assert.equal(reread.data.archive.items.length, 2);
+    assert.equal(reread.data.archive.items[0].body, '1. 어등대리점 앞\n2. 광산구청 사거리');
+
+    // 빈 작업은 거부
+    const empty = await getJson(app.base, '/api/archive', { method: 'POST', headers: H, body: JSON.stringify({ body: '   ' }) });
+    assert.equal(empty.status, 400);
+
+    // 지우기 — 없는 id 는 404
+    const del = await getJson(app.base, '/api/archive/' + encodeURIComponent(id), { method: 'DELETE', headers: H });
+    assert.equal(del.status, 200);
+    assert.equal(del.data.archive.items.length, 1);
+    const gone = await getJson(app.base, '/api/archive/' + encodeURIComponent(id), { method: 'DELETE', headers: H });
+    assert.equal(gone.status, 404);
+    const missing = await getJson(app.base, '/api/archive/ar-nope', { method: 'PUT', headers: H, body: JSON.stringify({ title: 'x' }) });
+    assert.equal(missing.status, 404);
+
+    // 화면 밖(헤더 없는) 요청은 거부 — 남의 창에서 담거나 지울 수 없다
+    const noHeader = await fetch(app.base + '/api/archive', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ body: '남의 작업' }),
+    });
+    assert.equal(noHeader.status, 403);
+    const noHeaderDel = await fetch(app.base + '/api/archive/ar-anything', { method: 'DELETE' });
+    assert.equal(noHeaderDel.status, 403);
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
