@@ -1924,10 +1924,10 @@ const laraLayout = {
   sideOpen: false,
 };
 
-const LARA_DOC_VIEWS = { single: 'singleView', compare: 'compareView', reply: 'replyView', codex: 'codexView' };
-const LARA_DOC_TABS = { single: 'dtabSingle', compare: 'dtabCompare', reply: 'dtabReply', codex: 'dtabCodex' };
-const LARA_DOC_LABELS = { single: '📄 단일 안내', compare: '⚖️ 차종 비교', reply: '✉️ 답문의', codex: '🛠️ PC 작업' };
-const LARA_TOP_TABS = { chat: 'tabChat', single: 'tabSingle', compare: 'tabCompare', reply: 'tabReply', codex: 'tabCodex' };
+const LARA_DOC_VIEWS = { single: 'singleView', compare: 'compareView', reply: 'replyView', care: 'careView', codex: 'codexView' };
+const LARA_DOC_TABS = { single: 'dtabSingle', compare: 'dtabCompare', reply: 'dtabReply', care: 'dtabCare', codex: 'dtabCodex' };
+const LARA_DOC_LABELS = { single: '📄 단일 안내', compare: '⚖️ 차종 비교', reply: '✉️ 답문의', care: '📋 안부 · 고객', codex: '🛠️ PC 작업' };
+const LARA_TOP_TABS = { chat: 'tabChat', single: 'tabSingle', compare: 'tabCompare', reply: 'tabReply', care: 'tabCare', codex: 'tabCodex' };
 
 function layoutMode() {
   const w = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -1969,16 +1969,16 @@ function layoutApply() {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('hidden', key !== docView);
   }
-  // 🛠️ PC 작업은 작업판(스크롤 칸)을 통째로 덮는다.
-  const isCodex = docView === 'codex';
+  // 🛠️ PC 작업·📋 안부 고객은 작업판(스크롤 칸)을 통째로 덮는다.
+  const isPane = docView === 'codex' || docView === 'care';
   const docScroll = document.getElementById('docScroll');
-  if (docScroll) docScroll.classList.toggle('hidden', isCodex);
+  if (docScroll) docScroll.classList.toggle('hidden', isPane);
   const headPill = document.querySelector('#paneDoc > .doc-head .mode-pill');
-  if (headPill) headPill.classList.toggle('hidden', isCodex);
+  if (headPill) headPill.classList.toggle('hidden', isPane);
   const cardBtn = document.getElementById('cardBtn');
-  if (cardBtn) cardBtn.classList.toggle('hidden', isCodex);
+  if (cardBtn) cardBtn.classList.toggle('hidden', isPane);
   const carCard = document.getElementById('carCard');
-  if (carCard) carCard.classList.toggle('hidden', docView === 'reply' || isCodex);
+  if (carCard) carCard.classList.toggle('hidden', docView === 'reply' || isPane);
   for (const [key, id] of Object.entries(LARA_DOC_TABS)) {
     const btn = document.getElementById(id);
     if (btn) btn.classList.toggle('active', key === docView);

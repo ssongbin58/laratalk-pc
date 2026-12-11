@@ -1103,3 +1103,116 @@ test('PC 작업(코덱스): 미설치면 실행하지 않고 설치 안내를 �
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test('고객관리센터: DB 가 없어도 서버는 살아 있고 "DB가 이 PC에 없습니다" 안내만 돌려준다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-care-none-'));
+  const app = await startApp({
+    home,
+    port: 48970,
+    baseUrl: mock.baseUrl,
+    extraEnv: { RARATALK_CUSTOMER_DB: path.join(home, '없는폴더', 'customer.db') },
+  });
+  try {
+    const out = await getJson(app.base, '/api/care/today?days=3');
+    assert.equal(out.status, 200, '오류 코드가 아니라 안내를 돌려준다');
+    assert.equal(out.data.ok, false);
+    assert.equal(out.data.code, 'db_missing');
+    assert.match(out.data.error, /고객관리센터 DB가 이 PC에 없습니다 \(경로 확인\)/);
+    assert.deepEqual(out.data.plans, []);
+
+    const search = await getJson(app.base, '/api/customers/search?q=' + encodeURIComponent('김'));
+    assert.equal(search.status, 200);
+    assert.equal(search.data.ok, false);
+    assert.deepEqual(search.data.customers, []);
+
+    // 서버·다른 탭은 그대로 살아 있다
+    const health = await getJson(app.base, '/api/health');
+    assert.equal(health.status, 200);
+    const dash = await getJson(app.base, '/api/local/dashboard');
+    assert.equal(dash.status, 200);
+    assert.equal(fs.existsSync(path.join(home, '없는폴더', 'customer.db')), false, 'DB 파일을 만들지 않는다');
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('고객관리센터: 오늘의 안부 명단·개인 문구·고객 검색을 읽기 전용으로 돌려준다', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const crypto = await import('node:crypto');
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-care-db-'));
+  const dbDir = path.join(home, '고객관리센터_데이터');
+  fs.mkdirSync(dbDir, { recursive: true });
+  const dbFile = path.join(dbDir, 'customer.db');
+  const seed = new DatabaseSync(dbFile);
+  seed.exec(`
+    CREATE TABLE customers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL,
+      vehicle_model TEXT NOT NULL DEFAULT '', delivery_date TEXT NULL,
+      message_consent TEXT NOT NULL DEFAULT '미확인', last_message_date TEXT NULL, deleted_at TEXT NULL
+    );
+    CREATE TABLE care_rules (key TEXT PRIMARY KEY, name TEXT NOT NULL, template TEXT NOT NULL, enabled INTEGER NOT NULL);
+    CREATE TABLE care_plans (key TEXT PRIMARY KEY, rule TEXT NOT NULL, name TEXT NOT NULL, day TEXT NOT NULL, template TEXT NOT NULL, state TEXT NOT NULL DEFAULT '검토 대기', schedule_id INTEGER);
+    CREATE TABLE care_plan_sends (plan TEXT NOT NULL, phone TEXT NOT NULL, customer_id INTEGER NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL, mid TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, PRIMARY KEY(plan,phone));
+  `);
+  // 오늘(이 PC 날짜)로부터 7일 뒤가 출고 후 1개월인 고객 — days=10 이면 반드시 창에 들어온다
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const planDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+  const delivery = new Date(planDay.getFullYear(), planDay.getMonth() - 1, planDay.getDate());
+  seed.prepare('INSERT INTO customers(name,phone,vehicle_model,delivery_date,message_consent) VALUES(?,?,?,?,?)').run(
+    '홍길동', '010-1111-2222', '그랜저', dayOf(delivery), '동의');
+  seed.prepare('INSERT INTO customers(name,phone,vehicle_model,message_consent) VALUES(?,?,?,?)').run(
+    '미동의고객', '010-2222-3333', '투싼', '미확인');
+  seed.prepare('INSERT INTO care_rules(key,name,template,enabled) VALUES(?,?,?,1)').run(
+    'm1', '출고 후 1개월', '{고객명} 고객님, 첫 한 달 어떠셨나요? {담당자} 드림');
+  seed.prepare('INSERT INTO care_plans(key,rule,name,day,template,state) VALUES(?,?,?,?,?,?)').run(
+    'm1:' + dayOf(planDay), 'm1', '출고 후 1개월', dayOf(planDay), '{고객명} 고객님, 첫 한 달 어떠셨나요? {담당자} 드림', '검토 대기');
+  seed.close();
+  const before = crypto.createHash('sha256').update(fs.readFileSync(dbFile)).digest('hex');
+
+  const app = await startApp({
+    home,
+    port: 48971,
+    baseUrl: mock.baseUrl,
+    extraEnv: { RARATALK_CUSTOMER_DB: dbFile },
+  });
+  try {
+    const out = await getJson(app.base, '/api/care/today?days=10');
+    assert.equal(out.status, 200, JSON.stringify(out.data));
+    assert.equal(out.data.ok, true);
+    assert.equal(out.data.dbPath, dbFile);
+    assert.equal(out.data.totalCustomers, 2);
+    const plan = out.data.plans.find((p) => p.key === 'm1:' + dayOf(planDay));
+    assert.ok(plan, '다가오는 m1 계획이 보여야 한다: ' + JSON.stringify(out.data.plans));
+    assert.equal(plan.day, dayOf(planDay));
+    assert.equal(plan.totalCount, 1);
+    assert.equal(plan.readyCount, 1);
+    assert.equal(plan.recipients[0].name, '홍길동');
+    assert.equal(plan.recipients[0].phone, '01011112222');
+    assert.equal(plan.recipients[0].vehicleModel, '그랜저');
+    assert.equal(plan.recipients[0].ready, true);
+    assert.match(plan.recipients[0].body, /홍길동 고객님, 첫 한 달 어떠셨나요\? 김성빈 드림/);
+
+    const search = await getJson(app.base, '/api/customers/search?q=' + encodeURIComponent('그랜저'));
+    assert.equal(search.status, 200);
+    assert.equal(search.data.ok, true);
+    assert.equal(search.data.customers.length, 1);
+    assert.equal(search.data.customers[0].name, '홍길동');
+
+    const byPhone = await getJson(app.base, '/api/customers/search?q=6279');
+    assert.equal(byPhone.data.ok, true);
+    assert.equal(byPhone.data.customers.length, 0, '그런 번호는 없다');
+
+    const after = crypto.createHash('sha256').update(fs.readFileSync(dbFile)).digest('hex');
+    assert.equal(after, before, '서버는 customer.db 에 아무것도 쓰지 않는다');
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});

@@ -1,5 +1,5 @@
 // 브라우저 E2E 검증(Chromium headless)
-//   3단(1440×900) · 2단(1024×768) · 좁은 창 4탭(760×800) · 실시간 수신 · 한글 IME Enter
+//   3단(1440×900) · 2단(1024×768) · 좁은 창 6탭(760×800) · 실시간 수신 · 한글 IME Enter
 //   · 카드 답변 · 첨부(파일 선택/붙여넣기/끌어놓기/전송) · 사이드바 오늘 일정 · 콘솔 오류 0건
 //   node test/e2e.browser.mjs
 // 실행 전에 서버·가짜 피클 서버를 스스로 띄운다.
@@ -175,10 +175,10 @@ async function main() {
   check('대화 머리에 연결 배지·새로고침', (await page.locator('#chatConnBadge').isVisible()) && (await page.locator('#chatRefreshBtn').isVisible()));
   check('오른쪽은 기본이 📄 단일 안내', await page.locator('#singleView').isVisible());
   check('비교·답문의는 이때 숨는다', !(await page.locator('#compareView').isVisible()) && !(await page.locator('#replyView').isVisible()));
-  check('작업판 탭 4개가 보인다', (await page.locator('.doc-tabs button').count()) === 4 && (await page.locator('#dtabSingle').isVisible()));
+  check('작업판 탭 5개가 보인다', (await page.locator('.doc-tabs button').count()) === 5 && (await page.locator('#dtabSingle').isVisible()));
   check('위의 5개 탭은 넓은 창에서 숨는다', !(await page.locator('#tabSingle').isVisible()));
   check('가운데 폭 조절 손잡이가 있다', await page.locator('#paneResizer').isVisible());
-  check('5개 탭이 DOM에는 그대로 있다(기존 기능 보존)', (await page.locator('.view-tabs button').count()) === 5);
+  check('6개 탭이 DOM에는 그대로 있다(기존 기능 보존)', (await page.locator('.view-tabs button').count()) === 6);
   const seedText = await page.locator('#chatBody').innerText();
   check('불러온 대화가 보인다', seedText.includes('오후 2시에 상담'));
   check('마크다운 굵게가 렌더된다', (await page.locator('#chatBody .bubble strong').count()) >= 1);

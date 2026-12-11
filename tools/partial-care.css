@@ -1,0 +1,168 @@
+  /* =====================================================================
+     📋 안부 · 고객 — 오른쪽 작업판의 다섯 번째 탭
+     · 고객관리센터(customer.db)를 '읽기만' 해서 오늘/다가오는 안부 명단과
+       고객별 문구를 보여 준다. 이 화면에서는 문자를 보내지 않는다.
+     · 라라톡과 같은 웜 크림·노란 톤. 발송 가능/사유만 색으로 구분한다.
+     ===================================================================== */
+
+  .care-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-2);
+  }
+  .care-view.hidden { display: none !important; }
+
+  .care-bar {
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    padding: 8px 12px; background: #FFFFFF; border-bottom: 1px solid var(--border);
+  }
+  .care-badge {
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+    font-size: 11.5px; font-weight: 700; color: var(--text);
+    background: var(--surface-sub); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px 4px 8px; white-space: nowrap;
+  }
+  .care-badge i { width: 7px; height: 7px; border-radius: 50%; background: #C3B79A; flex: 0 0 auto; }
+  .care-badge[data-state="ready"] { background: #F3F7EA; border-color: #CBD9B4; color: #3F5A1E; }
+  .care-badge[data-state="ready"] i { background: #7AA83F; }
+  .care-badge[data-state="loading"] { background: var(--gold-soft); border-color: #E2CE93; color: var(--gold-ink); }
+  .care-badge[data-state="loading"] i { background: var(--gold); animation: carePulse 1.1s ease-in-out infinite; }
+  .care-badge[data-state="warn"] { background: #FDF4E3; border-color: #EBD59F; color: #7A5B10; }
+  .care-badge[data-state="warn"] i { background: #E0A62A; }
+  .care-badge[data-state="missing"],
+  .care-badge[data-state="error"] { background: var(--red-soft); border-color: #E4B9A9; color: var(--red); }
+  .care-badge[data-state="missing"] i,
+  .care-badge[data-state="error"] i { background: var(--red); }
+  @keyframes carePulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+  .care-path {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 11px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: 'D2Coding', 'Consolas', monospace;
+  }
+  .care-range {
+    display: inline-flex; gap: 2px; flex: 0 0 auto;
+    background: #F6F1E4; border: 1px solid var(--border); border-radius: 999px; padding: 2px;
+  }
+  .care-range button {
+    border: 0; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 4px 9px; border-radius: 999px; cursor: pointer;
+  }
+  .care-range button.active { background: #2C2721; color: #FFFFFF; }
+  .care-bar .care-mini { flex: 0 0 auto; }
+
+  .care-mini {
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--text);
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 5px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .care-mini:hover { background: var(--gold-soft); border-color: #E2CE93; }
+  .care-mini:disabled { opacity: .5; cursor: default; }
+
+  .care-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; }
+  .care-note {
+    margin: 0 0 10px; padding: 8px 11px;
+    background: var(--gold-soft); border: 1px solid #E2CE93; border-radius: 10px;
+    color: var(--gold-ink); font-size: 11.5px; line-height: 1.5;
+  }
+  .care-note b { font-weight: 700; }
+
+  .care-plans { display: flex; flex-direction: column; gap: 10px; }
+
+  .care-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .care-card-head {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 9px 12px; background: var(--surface-sub); border-bottom: 1px solid var(--border);
+  }
+  .care-card-day {
+    font-size: 14px; font-weight: 700; color: var(--text);
+  }
+  .care-card-sub { font-size: 11.5px; color: var(--muted); }
+  .care-spacer { flex: 1 1 auto; }
+  .care-count {
+    font-size: 11.5px; font-weight: 700; color: var(--text);
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px;
+  }
+  .care-count b { color: var(--gold-ink); }
+  .care-count.none b { color: var(--muted); }
+
+  .care-rows { display: flex; flex-direction: column; }
+  .care-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+    padding: 9px 12px; border-top: 1px solid #F1EBDB;
+  }
+  .care-row:first-child { border-top: 0; }
+  .care-row:hover { background: #FFFDF6; }
+  .care-row-main { min-width: 0; }
+  .care-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .care-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .care-who {
+    font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums; letter-spacing: .2px;
+  }
+  .care-veh { font-size: 11px; color: var(--muted); }
+  .care-tag {
+    font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 2px 7px;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--muted);
+    white-space: nowrap;
+  }
+  .care-tag.ok { background: #F3F7EA; border-color: #CBD9B4; color: #3F5A1E; }
+  .care-tag.why { background: #FDF4E3; border-color: #EBD59F; color: #7A5B10; }
+  .care-body-text {
+    margin: 5px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .care-row:not([data-ready="1"]) .care-body-text { color: var(--muted); }
+  .care-acts { display: flex; flex-direction: column; gap: 5px; align-items: stretch; }
+
+  .care-empty {
+    background: var(--surface); border: 1px dashed var(--border-2);
+    border-radius: var(--radius); padding: 16px; text-align: center;
+    color: var(--muted); font-size: 12.5px; line-height: 1.6;
+  }
+  .care-empty b { display: block; color: var(--text); font-size: 13.5px; margin-bottom: 4px; }
+  .care-empty code {
+    display: inline-block; margin: 6px 0; padding: 4px 8px;
+    background: var(--surface-sub); border: 1px solid var(--border); border-radius: 7px;
+    font-family: 'D2Coding', 'Consolas', monospace; font-size: 11.5px; color: var(--text);
+    word-break: break-all;
+  }
+  .care-empty.missing { border-color: #E4B9A9; background: #FFFBF7; }
+  .care-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+
+  .care-trunc {
+    padding: 7px 12px; border-top: 1px solid #F1EBDB;
+    font-size: 11px; color: var(--muted); background: var(--surface-sub);
+  }
+
+  /* 고객 빠른 검색 */
+  .care-search {
+    margin: 0 0 10px; padding: 11px 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .care-search-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .care-search-row { display: flex; gap: 6px; }
+  .care-search-row input {
+    flex: 1 1 auto; min-width: 0;
+    border: 1px solid var(--border); background: var(--bg-2); color: var(--text);
+    border-radius: 10px; padding: 8px 10px; font-family: inherit; font-size: 13px;
+  }
+  .care-search-row input:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .care-search-out { margin-top: 8px; }
+  .care-search-head { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .care-hit {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;
+    padding: 7px 2px; border-top: 1px solid #F1EBDB;
+  }
+  .care-hit:first-child { border-top: 0; }
+  .care-hit-acts { display: flex; gap: 5px; }
+  .care-search-empty { font-size: 11.5px; color: var(--muted); padding: 4px 2px; }

@@ -46,7 +46,7 @@ let estjs = between(src, 'const DEFAULT_CARS = [', '</script>');
 // ── 기존 스크립트에서 탭 이름만 새 구성에 맞춘다 ─────────────────────────────
 estjs = estjs.replace(
   'let currentView = sessionStorage.getItem("est_view") || "single";',
-  'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","chat","codex"].includes(v)) return v; } catch {} return "chat"; })();',
+  'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","care","chat","codex"].includes(v)) return v; } catch {} return "chat"; })();',
 );
 estjs = estjs.replace(
   'document.getElementById("tabLara").classList.toggle("active", currentView === "lara");',
@@ -66,6 +66,7 @@ if (!estjs.includes('tabChat') || !estjs.includes('chatView')) throw new Error('
 estjs = estjs.replace(/\s*loadReplyState\(\);\s*renderAll\(\);\s*$/, '').trimEnd() + '\n\nloadReplyState();\nrenderAll();\n';
 
 const chatJs = readPartial('partial-chat.js');
+const careJs = readPartial('partial-care.js');
 const dashJs = readPartial('partial-dashboard.js');
 const cardJs = readPartial('partial-card.js');
 const codexJs = readPartial('partial-codex.js');
@@ -73,13 +74,14 @@ const cssShell = readPartial('partial-shell.css');
 const cssExtra = readPartial('partial-css-extra.css');
 const cssDash = readPartial('partial-dashboard.css');
 const cssCodex = readPartial('partial-codex.css');
+const cssCare = readPartial('partial-care.css');
 
 // ── 글자 굵기 정돈 ──────────────────────────────────────────────────────────
 // 웹폰트(Pretendard Variable)가 없을 때 윈도우는 맑은 고딕으로 떨어지는데, 이 폰트에는
 // 굵은 자리가 하나뿐이라 font-weight 800·900 이 뻥튀기(가짜 볼드)로 뭉개져 보인다.
 // 그래서 화면 CSS 의 800·900 은 700 으로 맞춘다(계층은 600·700 으로 유지).
 const capWeights = (s) => s.replace(/font-weight:\s*(800|900)\b/g, 'font-weight: 700');
-const cssAll = capWeights([css, cssShell, cssExtra, cssDash, cssCodex].join('\n'));
+const cssAll = capWeights([css, cssShell, cssExtra, cssDash, cssCodex, cssCare].join('\n'));
 if (/font-weight:\s*(800|900)\b/.test(cssAll)) throw new Error('굵기 정리가 덜 됐습니다');
 
 // ── 개인 연락처는 코드에 넣지 않는다 ────────────────────────────────────────
@@ -167,6 +169,7 @@ ${cssAll}
       <button id="tabSingle" onclick="setView('single')">📄 단일 안내</button>
       <button id="tabCompare" onclick="setView('compare')">⚖️ 차종 비교</button>
       <button id="tabReply" onclick="setView('reply')">✉️ 답문의</button>
+      <button id="tabCare" onclick="setView('care')">📋 안부·고객</button>
       <button id="tabCodex" onclick="setView('codex')">🛠️ PC 작업</button>
     </div>
 
@@ -214,6 +217,7 @@ ${cssAll}
             <button id="dtabSingle" class="active" onclick="setView('single')">📄 단일 안내</button>
             <button id="dtabCompare" onclick="setView('compare')">⚖️ 차종 비교</button>
             <button id="dtabReply" onclick="setView('reply')">✉️ 답문의</button>
+            <button id="dtabCare" onclick="setView('care')">📋 안부·고객</button>
             <button id="dtabCodex" onclick="setView('codex')">🛠️ PC 작업</button>
           </div>
           <div class="mode-pill" role="group" aria-label="고객 유형">
@@ -312,6 +316,34 @@ ${views}
               <p class="cx-note" id="cxScopeNote" title="이 폴더 안의 파일만 고칩니다. 폴더 밖 파일·윈도우 설정은 건드리지 않아요.">이 폴더 안의 파일만 고칩니다. 폴더 밖 파일·윈도우 설정은 건드리지 않아요.</p>
           </div>
         </section>
+
+        <!-- 📋 안부·고객 — 고객관리센터(customer.db)를 읽기만 해서 명단·문구를 보여 준다 -->
+        <section class="care-view hidden" id="careView" aria-label="안부·고객">
+          <div class="care-bar">
+            <span class="care-badge" id="careBadge" data-state="idle"><i></i><span id="careBadgeText">안부 명단 대기</span></span>
+            <span class="care-path" id="carePath" title="고객관리센터 DB 경로"></span>
+            <div class="care-range" id="careRange" role="group" aria-label="앞으로 볼 기간">
+              <button type="button" data-days="0" onclick="careSetDays(0)">오늘</button>
+              <button type="button" data-days="3" onclick="careSetDays(3)">3일</button>
+              <button type="button" data-days="7" onclick="careSetDays(7)">7일</button>
+            </div>
+            <button class="care-mini" id="careRefreshBtn" type="button" onclick="careRefresh(true)" title="고객관리센터 자료를 다시 읽습니다">🔄 새로고침</button>
+          </div>
+          <div class="care-body" id="careBody">
+            <p class="care-note"><b>이 화면에서는 문자를 보내지 않아요.</b> 성빈 님 폰(0원 문자)으로 보내기 쉽게 문구와 번호만 정리해 드립니다 — [📋 문구 복사] 후 폰에 붙여넣거나 [폰 문자]로 넘기세요.</p>
+            <div class="care-search" id="careSearch" hidden>
+              <label class="care-search-label" for="careQuery">🔎 고객 빠른 검색</label>
+              <div class="care-search-row">
+                <input id="careQuery" type="search" autocomplete="off" spellcheck="false" placeholder="이름 · 전화번호 · 차종 (예: 김성, 6279, 그랜저)" oninput="careSearchInput()">
+                <button class="care-mini" type="button" onclick="careSearchNow()">검색</button>
+              </div>
+              <div class="care-search-out" id="careSearchOut"></div>
+            </div>
+            <div class="care-plans" id="carePlans">
+              <div class="care-empty"><b>안부 명단을 불러오는 중…</b>고객관리센터 자료를 읽고 있어요.</div>
+            </div>
+          </div>
+        </section>
       </section>
 
     </div>
@@ -364,6 +396,9 @@ ${estjs}
 </script>
 <script>
 ${chatJs}
+</script>
+<script>
+${careJs}
 </script>
 <script>
 ${codexJs}

@@ -263,14 +263,14 @@
   }
   .doc-view-title { display: none; font-size: 12px; font-weight: 800; color: var(--text); white-space: nowrap; }
   .doc-tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
     background: #F6F1E4; border: 1px solid var(--border); border-radius: 11px;
     padding: 3px; min-width: 0;
   }
   .doc-tabs button {
     border: 0; background: transparent; color: var(--muted);
-    font-family: inherit; font-size: 12px; font-weight: 700;
-    padding: 8px 10px; white-space: nowrap; border-radius: 8px; cursor: pointer;
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 8px 8px; white-space: nowrap; border-radius: 8px; cursor: pointer;
   }
   .doc-tabs button:hover:not(.active) { color: var(--text); background: rgba(255, 255, 255, .7); }
   .doc-tabs button.active { background: var(--gold-2); color: #2C2721; box-shadow: 0 1px 3px rgba(150, 110, 20, .22); }
@@ -382,7 +382,7 @@
 
   /* ---------- 좁은 화면: 위 4탭 + 한 칸씩 ---------- */
   @media (max-width: 899px) {
-    .view-tabs { display: grid; }
+    .view-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
     .workspace { display: block; padding: 10px 10px 12px; }
     .pane { height: 100%; }
     .pane-chat, .pane-doc { height: 100%; min-height: 0; }

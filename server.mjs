@@ -16,6 +16,7 @@ import * as kakao from './lib/kakao.mjs';
 import * as store from './lib/store.mjs';
 import * as dashboard from './lib/dashboard.mjs';
 import * as codexlib from './lib/codex.mjs';
+import * as customerCare from './lib/customer-care.mjs';
 // 화면(partial-chat.js)과 같은 경로 규칙 — public/lara-paths.js 한 곳에서 온다.
 import laraPaths from './public/lara-paths.js';
 import { runUpdate, prepareServerRestart } from './update.mjs';
@@ -32,7 +33,7 @@ const ICON_ALIASES = new Map([
   ['/icon-192.png', 'laratalk-icon-192.png'],
   ['/apple-touch-icon.png', 'laratalk-icon-180.png'],
 ]);
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const PORT_START = Number(process.env.LARATALK_PORT || 48700);
 const PORT_TRIES = 20;
 const HOST = '127.0.0.1';
@@ -1174,6 +1175,21 @@ async function handleApi(req, res, urlObj) {
     saveDashboard(next);
     store.log('요약판 갱신', `일정 ${next.events.length} · 할일 ${next.tasks.length} · 리드 ${next.leads.length}`);
     return sendJson(res, 200, { ok: true, dashboard: next, summary: dashboard.dashboardSummary(next) });
+  }
+
+  // ── 고객관리센터(customer.db) 읽기 전용 ─────────────────────────────────
+  //   이 서버는 customer.db 를 절대 고치지 않는다. 읽어서 명단·문구만 돌려준다.
+  //   GET /api/care/today?days=3   오늘부터 N일 안의 안부 계획 + 추천 고객 + 개인별 문구
+  //   GET /api/customers/search?q= 이름·전화번호·차종 빠른 검색
+  if (p === '/api/care/today' && method === 'GET') {
+    const days = urlObj.searchParams.get('days');
+    const out = await customerCare.today({ days: days == null ? 3 : Number(days), home: paths.home });
+    return sendJson(res, 200, out);
+  }
+
+  if (p === '/api/customers/search' && method === 'GET') {
+    const out = await customerCare.searchCustomers({ q: urlObj.searchParams.get('q') || '', home: paths.home });
+    return sendJson(res, 200, out);
   }
 
   // ── PC 작업(코덱스) ─────────────────────────────────────────────────────
