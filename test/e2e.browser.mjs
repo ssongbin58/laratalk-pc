@@ -1207,10 +1207,10 @@ async function main() {
   check('가림막을 누르면 서랍이 닫힌다', !(await sideOnScreen()) && !(await page.locator('#sideScrim').evaluate((el) => el.classList.contains('on'))));
   await page.screenshot({ path: path.join(ART, '10-mid-2col.png') });
 
-  console.log('\n[9] 760×800 — 위 5탭 전환');
+  console.log('\n[9] 760×800 — 위 6탭 전환');
   await page.setViewportSize({ width: 760, height: 800 });
   await sleep(500);
-  check('좁은 창에서는 위 5개 탭이 보인다', await page.locator('#tabChat').isVisible());
+  check('좁은 창에서는 위 6개 탭이 보인다', await page.locator('#tabChat').isVisible());
   check('오른쪽 전용 탭은 숨는다', !(await page.locator('#dtabSingle').isVisible()));
   check('폭 조절 손잡이도 숨는다', !(await page.locator('#paneResizer').isVisible()));
   await page.click('#tabChat');
@@ -1236,6 +1236,10 @@ async function main() {
   check('좁은 창 PC 작업 탭이 열린다', (await page.locator('#codexView').isVisible()) && !(await page.locator('#chatView').isVisible()));
   check('좁은 창 PC 작업에서도 폴더·지시 입력칸이 보인다', (await page.locator('#cxFolder').isVisible()) && (await page.locator('#cxPrompt').isVisible()));
   await page.screenshot({ path: path.join(ART, '11-narrow.png') });
+  await page.click('#tabCare');
+  await sleep(800);
+  check('좁은 창 안부·고객 탭이 열린다', (await page.locator('#careView').isVisible()) && !(await page.locator('#chatView').isVisible()));
+  await page.screenshot({ path: path.join(ART, '11b-narrow-care.png') });
   await page.click('#tabChat');
   await sleep(300);
   check('좁은 창 대화 탭으로 돌아온다', await page.locator('#chatView').isVisible());
