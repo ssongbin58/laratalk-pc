@@ -360,6 +360,36 @@ test('라라 답장의 inline_images·inline_files 표가 화면까지 그대로
   }
 });
 
+test('첨부 중계: 25MB가 넘는 동영상도 팝업 재생용으로 끝까지 흘려보낸다', async () => {
+  const mock = await startMockPickle();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-vid-'));
+  const app = await startApp({
+    home,
+    port: 48937,
+    baseUrl: mock.baseUrl,
+    seedSession: { login_session_token: 'ls_mock_1', room_id: 'mock-room', user_id: 'user-live-test' },
+  });
+  try {
+    await waitFor(
+      async () => {
+        const r = await getJson(app.base, '/api/local/state');
+        return r.data && r.data.phase === 'connected' ? r.data : null;
+      },
+      { label: '연결' },
+    );
+    const path = 'attachments/2026-12-11/92458-fd37881759b747879d40b05330aa8ba7.mp4';
+    const res = await fetch(app.base + '/api/local/attachment?path=' + encodeURIComponent(path));
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'video/mp4');
+    const body = Buffer.from(await res.arrayBuffer());
+    assert.equal(body.length, 26 * 1024 * 1024, '25MB 를 넘어도 잘리지 않고 전부 온다');
+  } finally {
+    await app.stop();
+    await mock.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('세션이 죽으면 로그아웃 상태로 되돌리고 저장된 세션을 지운다', async () => {
   const mock = await startMockPickle();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-e2e-'));

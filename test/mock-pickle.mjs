@@ -15,6 +15,9 @@ const PNG = Buffer.from(
 );
 
 export function startMockPickle({ port = 0, roomId = 'mock-room', token: initialToken = 'ls_mock_1' } = {}) {
+  // 25MB 중계 한도를 넘는 동영상 크기(테스트용)
+  const VIDEO_BYTES = 26 * 1024 * 1024;
+
   const state = {
     token: initialToken,
     seq: 0,
@@ -295,7 +298,14 @@ export function startMockPickle({ port = 0, roomId = 'mock-room', token: initial
 
     if (p.startsWith('/api/attachments/')) {
       // 어떤 경로로 왔는지 남긴다 (앱 서버가 경로를 그대로 중계하는지 확인용)
-      state.attachmentPaths.push(p.slice('/api/attachments/'.length));
+      const ref = p.slice('/api/attachments/'.length);
+      state.attachmentPaths.push(ref);
+      // 동영상은 25MB 를 넘는 실제 크기로 돌려준다(중계 서버가 통째로 담지 않고 흘려보내는지 확인).
+      if (/\.(mp4|webm|mov|m4v)$/i.test(decodeURIComponent(ref))) {
+        const big = Buffer.alloc(VIDEO_BYTES, 7);
+        res.writeHead(200, { 'content-type': 'video/mp4', 'content-length': big.length });
+        return res.end(big);
+      }
       res.writeHead(200, { 'content-type': 'image/png', 'content-length': PNG.length });
       return res.end(PNG);
     }

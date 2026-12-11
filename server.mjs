@@ -9,6 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { PickleApi, PickleError, decodeJwtExp, attachmentMime, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from './lib/pickle.mjs';
 import * as kakao from './lib/kakao.mjs';
 import * as store from './lib/store.mjs';
@@ -1250,8 +1252,20 @@ async function handleApi(req, res, urlObj) {
     if (!safeAtt || safeAtt !== attPath) return sendJson(res, 400, { error: 'bad path' });
     try {
       const upstream = await app.api.attachment(safeAtt);
+      const type = upstream.headers.get('content-type') || 'application/octet-stream';
+      // 동영상은 통째로 메모리에 담지 않고 그대로 흘려보낸다.
+      // (휴대폰으로 찍은 시승·출고 영상은 25MB 를 넘기 쉽고, 그때 아래 크기 제한에 걸리면 팝업에서 재생되지 않는다.)
+      if (/^video\//i.test(type) || /\.(mp4|webm|mov|m4v)$/i.test(safeAtt)) {
+        res.writeHead(200, { 'content-type': type, 'cache-control': 'private, max-age=3600' });
+        if (method === 'HEAD' || !upstream.body) {
+          res.end();
+          return;
+        }
+        await pipeline(Readable.fromWeb(upstream.body), res).catch(() => {});
+        return;
+      }
       res.writeHead(200, {
-        'content-type': upstream.headers.get('content-type') || 'application/octet-stream',
+        'content-type': type,
         'cache-control': 'private, max-age=3600',
       });
       const buf = Buffer.from(await upstream.arrayBuffer());
