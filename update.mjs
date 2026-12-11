@@ -81,12 +81,12 @@ function writeVersion(home, sha) {
   } catch {}
 }
 
-async function request(url, { headers = {}, timeout = TIMEOUT_MS, method = 'GET' } = {}) {
+async function request(url, { headers = {}, timeout = TIMEOUT_MS, method = 'GET', consume = (res) => res } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), Math.max(200, timeout));
   try {
     const res = await fetch(url, { method, headers, signal: ctl.signal, redirect: 'follow' });
-    return res;
+    return await consume(res);
   } finally {
     clearTimeout(timer);
   }
@@ -99,10 +99,10 @@ async function request(url, { headers = {}, timeout = TIMEOUT_MS, method = 'GET'
  * @returns {{status:'ok'|'current'|'rate_limited'|'error', sha?:string, etag?:string, code?:number|string}}
  */
 export async function checkLatest({ api = API_URL, etag = '', token = '', timeout = TIMEOUT_MS } = {}) {
-  const headers = { accept: 'application/vnd.github+json', 'user-agent': 'laratalk-pc-updater' };
+  const headers = { accept: 'application/vnd.github+json', 'user-agent': 'raratalk-pc-updater' };
   if (etag) headers['if-none-match'] = etag;
   if (token) headers.authorization = `Bearer ${token}`;
-  const res = await request(api, { headers, timeout });
+  return request(api, { headers, timeout, consume: async (res) => {
   if (res.status === 304) return { status: 'current', etag };
   if (res.status === 403 || res.status === 429) return { status: 'rate_limited', code: res.status };
   if (!res.ok) return { status: 'error', code: res.status };
@@ -116,6 +116,7 @@ export async function checkLatest({ api = API_URL, etag = '', token = '', timeou
   const sha = String((item && item.sha) || '').toLowerCase();
   if (!/^[0-9a-f]{7,40}$/.test(sha)) return { status: 'error', code: 'bad_sha' };
   return { status: 'ok', sha, etag: res.headers.get('etag') || '' };
+  } });
 }
 
 /* ── tar.gz 풀기(tar 해석은 30줄) ─────────────────────────────────────────── */
@@ -188,9 +189,9 @@ function safeRel(rel) {
 
 /**
  * 아카이브 파일들을 프로그램 폴더에 덮어쓴다.
- * @returns {{written:string[], unchanged:string[], skipped:string[]}}
+ * @returns {{written:string[], unchanged:string[], skipped:string[], failed:string[]}}
  */
-export function applyArchive(files, { root, home } = {}) {
+export function applyArchive(files, { root, home, dryRun = false } = {}) {
   const base = path.resolve(root || HERE);
   const homeDir = home ? path.resolve(home) : '';
   const names = files.map((f) => String(f.path || '').replace(/^\.\//, ''));
@@ -200,6 +201,8 @@ export function applyArchive(files, { root, home } = {}) {
   const written = [];
   const unchanged = [];
   const skipped = [];
+  const failed = [];
+  const backups = new Map();
   for (const f of files) {
     let rel = String(f.path || '').replace(/^\.\//, '');
     if (strip && rel.startsWith(strip)) rel = rel.slice(strip.length);
@@ -218,32 +221,56 @@ export function applyArchive(files, { root, home } = {}) {
       skipped.push(rel); // 개인 데이터 폴더는 프로그램 폴더 안에 있어도 건드리지 않는다
       continue;
     }
+    let old;
     try {
-      const old = fs.readFileSync(dest);
+      old = fs.readFileSync(dest);
       if (old.equals(f.data)) {
         unchanged.push(rel);
         continue;
       }
     } catch {}
     try {
+      if (dryRun) {
+        written.push(rel);
+        continue;
+      }
+      if (old !== undefined || !fs.existsSync(dest)) backups.set(dest, old);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, f.data);
       written.push(rel);
     } catch (e) {
-      skipped.push(rel);
+      failed.push(rel);
     }
   }
-  return { written, unchanged, skipped };
+  // A failed write must not leave a mixture of old and new server modules.
+  if (failed.length && !dryRun) {
+    for (const [dest, old] of [...backups].reverse()) {
+      try {
+        if (old === undefined) fs.unlinkSync(dest);
+        else fs.writeFileSync(dest, old);
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw new Error('업데이트 파일 복구 실패: ' + path.relative(base, dest));
+      }
+    }
+    written.length = 0;
+  }
+  return { written, unchanged, skipped, failed };
+}
+
+/** public/lara-paths.js is also imported by server.mjs. */
+export function needsServerRestart(written) {
+  return written.some((rel) => rel === 'public/lara-paths.js' || rel.startsWith('lib/') || (!rel.includes('/') && /\.(mjs|cjs|js|json)$/.test(rel)));
 }
 
 /* ── 떠 있는 서버 다루기 ──────────────────────────────────────────────────── */
 
 async function health(port, timeout = 800) {
   try {
-    const res = await request(`http://127.0.0.1:${port}/api/health`, { timeout });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data && data.app === 'laratalk-pc' ? data : null;
+    return await request(`http://127.0.0.1:${port}/api/health`, { timeout, consume: async (res) => {
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && ['raratalk-pc', 'laratalk-pc'].includes(data.app) ? data : null;
+    } });
   } catch {
     return null;
   }
@@ -262,7 +289,7 @@ async function stopServer(home) {
   try {
     await request(`http://127.0.0.1:${port}/api/local/shutdown`, {
       method: 'POST',
-      headers: { 'x-laratalk': '1' },
+      headers: { 'x-raratalk': '1', 'x-laratalk': '1' },
       timeout: 2000,
     });
   } catch {}
@@ -273,7 +300,7 @@ async function stopServer(home) {
   return false;
 }
 
-async function startServer(root, home) {
+async function startServer(root, home, port = 0) {
   const outPath = path.join(home, 'server.out');
   let out = 'ignore';
   try {
@@ -285,9 +312,11 @@ async function startServer(root, home) {
     detached: true,
     stdio: ['ignore', out, out],
     windowsHide: true,
+    env: { ...process.env, LARATALK_HOME: home, ...(port ? { LARATALK_PORT: String(port), LARATALK_EXACT_PORT: '1' } : {}) },
   });
   child.on('error', () => {});
   child.unref();
+  if (typeof out === 'number') fs.closeSync(out);
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 250));
     const port = await runningPort(home);
@@ -332,7 +361,7 @@ export async function runUpdate(opts = {}) {
 
   let found;
   try {
-    found = await checkLatest({ api: opts.api || API_URL, etag: state.etag || '', token, timeout: opts.timeout || TIMEOUT_MS });
+    found = await checkLatest({ api: opts.api || API_URL, etag: state.applied_sha === current && current ? state.etag || '' : '', token, timeout: opts.timeout || TIMEOUT_MS });
   } catch (e) {
     writeState(home, state, { failed_at: new Date(now).toISOString(), last_error: 'network' });
     say('GitHub 에 닿지 못했어요 — 지금 버전으로 실행합니다.');
@@ -349,8 +378,10 @@ export async function runUpdate(opts = {}) {
   }
 
   const sha = found.sha;
-  writeState(home, state, { checked_at: new Date(now).toISOString(), etag: found.etag || state.etag, failed_at: '' });
-  if (sha === current) return { status: 'current', sha };
+  if (sha === current) {
+    writeState(home, state, { checked_at: new Date(now).toISOString(), etag: found.etag || '', applied_sha: sha, failed_at: '' });
+    return { status: 'current', sha };
+  }
 
   if (opts.checkOnly) {
     say(`새 버전이 있어요: ${current || '(없음)'} → ${sha}`);
@@ -360,12 +391,14 @@ export async function runUpdate(opts = {}) {
   say(`새 버전을 받는 중… (${current || '처음'} → ${sha.slice(0, 7)})`);
   let buf;
   try {
-    const res = await request(opts.tarball || TARBALL_URL, {
-      headers: { 'user-agent': 'laratalk-pc-updater', accept: 'application/x-gzip' },
+    buf = await request(opts.tarball || TARBALL_URL, {
+      headers: { 'user-agent': 'raratalk-pc-updater', accept: 'application/x-gzip' },
       timeout: opts.downloadTimeout || DOWNLOAD_TIMEOUT_MS,
+      consume: async (res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return Buffer.from(await res.arrayBuffer());
+      },
     });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    buf = Buffer.from(await res.arrayBuffer());
   } catch (e) {
     writeState(home, state, { last_error: 'download' });
     say('새 버전을 받지 못했어요 — 지금 버전으로 실행합니다.');
@@ -382,11 +415,16 @@ export async function runUpdate(opts = {}) {
   }
 
   // 서버가 떠 있으면 잠깐 내리고(파일을 반쯤 새로 쓰는 동안 옛 서버가 읽지 않도록) 덮어쓴 뒤 다시 띄운다.
-  const wasRunning = !!(await runningPort(home));
-  if (wasRunning) await stopServer(home);
+  const planned = applyArchive(files, { root, home, dryRun: true });
+  const restartRequired = needsServerRestart(planned.written);
+  // The HTTP caller owns its restart; stopping here would kill its response.
+  const port = opts.restart === false || !restartRequired ? 0 : await runningPort(home);
+  const wasRunning = !!port;
+  if (wasRunning && !(await stopServer(home))) return { status: 'error', sha, code: 'stop_failed' };
   let applied = { written: [], unchanged: [], skipped: [] };
   try {
     applied = applyArchive(files, { root, home });
+    if (applied.failed.length) throw new Error('write_failed');
     writeVersion(home, sha);
     writeState(home, state, { checked_at: new Date(now).toISOString(), etag: found.etag || state.etag, applied_at: new Date().toISOString(), applied_sha: sha, last_error: '' });
     say(
@@ -395,14 +433,78 @@ export async function runUpdate(opts = {}) {
         : `바꿀 파일이 없어요 — 이미 저장소와 같은 파일입니다 (${sha.slice(0, 7)})`,
     );
   } catch (e) {
+    writeState(home, state, { etag: '', last_error: 'apply' });
     say('업데이트를 적용하지 못했어요 — 지금 버전으로 실행합니다.');
+    return { status: 'error', sha, code: 'apply' };
   } finally {
     if (wasRunning) {
-      const port = await startServer(root, home);
-      if (!port) say('서버를 다시 띄우지 못했어요 — 라라톡PC.bat 을 다시 눌러 주세요.');
+      const restartedPort = await startServer(root, home, port);
+      if (!restartedPort) say('서버를 다시 띄우지 못했어요 — 라라톡PC.bat 을 다시 눌러 주세요.');
     }
   }
-  return { status: applied.written.length ? 'updated' : 'current', sha, written: applied.written.length, restart: wasRunning };
+  return { status: applied.written.length ? 'updated' : 'current', sha, written: applied.written.length, changedFiles: applied.written, restartRequired, restart: wasRunning };
+}
+
+/** A detached supervisor survives the HTTP process and waits for its exit.
+ * Inline source keeps this protocol stable even when update.mjs is replaced. */
+export async function prepareServerRestart({ root = HERE, home = store.homeDir(), port, pid = process.pid }) {
+  const source = `
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { spawn } = require('node:child_process');
+    const [root, home, port, pid] = process.argv.slice(1);
+    let requested = false;
+    const timer = setTimeout(() => process.exit(1), 30000);
+    process.on('disconnect', () => { if (!requested) process.exit(0); });
+    process.once('message', async (message) => {
+      if (message !== 'restart') return process.exit(0);
+      requested = true;
+      process.disconnect();
+      for (;;) {
+        try { process.kill(Number(pid), 0); }
+        catch (error) { if (error.code === 'ESRCH') break; else return process.exit(1); }
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      const out = fs.openSync(path.join(home, 'server.out'), 'a');
+      const child = spawn(process.execPath, [path.join(root, 'server.mjs')], {
+        cwd: root, detached: true, windowsHide: true,
+        env: { ...process.env, LARATALK_HOME: home, LARATALK_PORT: port, LARATALK_EXACT_PORT: '1', LARATALK_NO_BROWSER: '1' },
+        stdio: ['ignore', out, out]
+      });
+      fs.closeSync(out);
+      child.once('error', () => process.exit(1));
+      child.once('spawn', () => { child.unref(); clearTimeout(timer); process.exit(0); });
+    });
+    process.send('ready');
+  `;
+  fs.mkdirSync(home, { recursive: true });
+  const out = fs.openSync(path.join(home, 'server.out'), 'a');
+  let child;
+  try {
+    child = spawn(process.execPath, ['-e', source, root, home, String(port), String(pid)], {
+      cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out, 'ipc'],
+    });
+  } finally {
+    fs.closeSync(out);
+  }
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => failed(new Error('restart supervisor timeout')), 5000);
+    const failed = (error) => { clearTimeout(timer); child.kill(); reject(error); };
+    const exited = () => failed(new Error('restart supervisor exited'));
+    child.once('error', failed);
+    child.once('exit', exited);
+    child.once('message', (message) => {
+      if (message !== 'ready') return;
+      clearTimeout(timer);
+      child.removeListener('exit', exited);
+      child.removeListener('error', failed);
+      child.on('error', () => {});
+      child.unref();
+      child.channel?.unref();
+      resolve();
+    });
+  });
+  return { start() { child.send('restart'); }, cancel() { child.kill(); } };
 }
 
 function writeState(home, prev, patch) {

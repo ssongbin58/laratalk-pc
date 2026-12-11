@@ -104,5 +104,15 @@
     border-radius: 8px; padding: 7px 8px; font-family: inherit; font-size: 12px; line-height: 1.5;
   }
   .dash-note:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; background: #FFFFFF; }
+  .dash-note-save {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--gold-soft); color: var(--gold-ink);
+    border-radius: 7px; padding: 4px 8px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .dash-note-save:hover { border-color: #DCA92C; }
+  .dash-note-save:focus-visible { outline: 2px solid #DCA92C; outline-offset: 2px; }
+  .dash-note-save:disabled { opacity: .5; cursor: default; }
+  .dash-note-status { margin-top: 3px; font-size: 10.5px; color: #3F5A1E; }
+  .dash-note-status[data-state="dirty"] { color: var(--gold-ink); }
+  .dash-note-status[data-state="error"] { color: var(--red); }
   .dash-foot { font-size: 10px; color: #9A907C; margin-top: 5px; line-height: 1.4; }
   .dash-foot a { color: var(--gold-ink); }

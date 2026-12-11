@@ -109,7 +109,7 @@ def rounded_rgba(src: Image.Image, size: int, circle: tuple[float, float, float]
 def main() -> int:
     ap = argparse.ArgumentParser(description='라라톡 PC 아이콘 만들기')
     ap.add_argument('--source', default=str(APP.parent / 'estimate-studio-repo' / 'icon-512.png'))
-    ap.add_argument('--app', default=str(APP), help='laratalk-pc 폴더(기본: 이 스크립트의 한 단계 위)')
+    ap.add_argument('--app', default=str(APP), help='raratalk-pc 폴더(기본: 이 스크립트의 한 단계 위)')
     args = ap.parse_args()
 
     src_path = Path(args.source)

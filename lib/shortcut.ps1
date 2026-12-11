@@ -1,6 +1,6 @@
-# Laratalk PC - tiny worker that stamps the family-illustration icon on desktop shortcuts.
+# RaraTalk PC - tiny worker that stamps the family-illustration icon on desktop shortcuts.
 #
-# Called by shortcut.mjs. All decisions (which .lnk belongs to Laratalk) are made in Node;
+# Called by shortcut.mjs. All decisions (which .lnk belongs to RaraTalk) are made in Node;
 # this script only does two mechanical jobs:
 #   -Scan              ... report desktop folders and the .lnk files found in them as JSON
 #   -Plan <json file>  ... apply the icon / create the shortcut described in that JSON

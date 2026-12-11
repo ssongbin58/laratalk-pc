@@ -13,7 +13,8 @@ set "LARA_NODE=node"
 :engine_ready
 
 rem ── 개인 데이터 폴더 (라라톡PC.bat 과 같은 곳을 본다) ────────────────
-set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
+set "LARATALK_HOME=%USERPROFILE%\.raratalk-pc"
+if exist "%USERPROFILE%\.laratalk-pc\" set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
 if not exist "%~dp0data\" goto home_ready
 echo.>"%~dp0data\.write-test" 2>nul
 if not exist "%~dp0data\.write-test" goto home_ready

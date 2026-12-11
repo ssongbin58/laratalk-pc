@@ -15,8 +15,9 @@ set "LARA_NODE=node"
 
 rem ── 개인 데이터 폴더 고르기 ────────────────────────────────────────
 rem  이 폴더에 data 폴더가 있고 쓸 수 있으면 그 안에 로그인·일정·명함을 둔다(USB 에 담아 다녀도 그대로).
-rem  data 폴더가 없으면 지금까지처럼 %USERPROFILE%\.laratalk-pc 를 쓴다.
-set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
+rem  data 폴더가 없으면 .raratalk-pc 를 쓴다(기존 .laratalk-pc 가 있으면 우선 사용).
+set "LARATALK_HOME=%USERPROFILE%\.raratalk-pc"
+if exist "%USERPROFILE%\.laratalk-pc\" set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
 if not exist "%~dp0data\" goto home_ready
 echo.>"%~dp0data\.write-test" 2>nul
 if not exist "%~dp0data\.write-test" goto home_ready
@@ -32,7 +33,7 @@ rem 시작할 때마다 GitHub 의 새 버전을 조용히 확인한다(인터�
 if errorlevel 1 (
   echo.
   echo  라라톡 PC 를 시작하지 못했습니다.
-  echo  로그: %LARATALK_HOME%\laratalk.log
+  echo  로그: %LARATALK_HOME%\raratalk.log
   echo.
   pause
 )

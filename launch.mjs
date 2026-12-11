@@ -26,7 +26,7 @@ async function health(port, timeoutMs = 900) {
     const res = await fetch(`http://${HOST}:${port}/api/health`, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return null;
     const json = await res.json();
-    return json && json.app === 'laratalk-pc' ? json : null;
+    return json && ['raratalk-pc', 'laratalk-pc'].includes(json.app) ? json : null;
   } catch {
     return null;
   }
@@ -49,23 +49,29 @@ async function findRunning() {
 }
 
 /** 주소창 없는 전용 창(--app) — Chrome 먼저, 없으면 Edge, 둘 다 없으면 기본 브라우저. */
-function openWindow(port) {
+export function openWindow(port, { home = paths.home, env = process.env, browser = findBrowser, spawnProcess = spawn, openFallback = openDefault } = {}) {
   const url = `http://${HOST}:${port}/`;
-  if (process.env.LARATALK_NO_BROWSER === '1') return false;
-  const exe = findBrowser();
+  if (env.LARATALK_NO_BROWSER === '1') return false;
+  const exe = browser(env);
   if (exe) {
     try {
-      const child = spawn(exe, [`--app=${url}`, '--window-size=1280,900', '--no-first-run', '--no-default-browser-check'], {
+      const args = [`--app=${url}`, '--window-size=1280,900', '--no-first-run', '--no-default-browser-check'];
+      if (/(?:^|[\\/])chrome(?:\.exe)?$/i.test(exe) && env.LARATALK_USE_DEFAULT_PROFILE !== '1') {
+        const profile = path.resolve(home, 'chrome-app-profile');
+        fs.mkdirSync(profile, { recursive: true });
+        args.push(`--user-data-dir=${profile}`, '--disable-extensions', '--disable-sync');
+      }
+      const child = spawnProcess(exe, args, {
         detached: true,
         stdio: 'ignore',
         windowsHide: false,
       });
-      child.on('error', () => openDefault(url));
+      child.on('error', () => openFallback(url));
       child.unref();
       return true;
     } catch {}
   }
-  return openDefault(url);
+  return openFallback(url);
 }
 
 function openDefault(url) {
@@ -124,7 +130,7 @@ async function stop() {
   try {
     await fetch(`http://${HOST}:${port}/api/local/shutdown`, {
       method: 'POST',
-      headers: { 'x-laratalk': '1' },
+      headers: { 'x-raratalk': '1', 'x-laratalk': '1' },
       signal: AbortSignal.timeout(2000),
     });
   } catch {}
@@ -185,7 +191,7 @@ async function main() {
   return 0;
 }
 
-main()
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
   .then((code) => setTimeout(() => process.exit(code), 250))
   .catch((e) => {
     console.error('실행 실패:', e && e.message ? e.message : e);

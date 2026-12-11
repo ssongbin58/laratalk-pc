@@ -12,8 +12,9 @@ if errorlevel 1 goto no_engine
 set "LARA_NODE=node"
 :engine_ready
 
-rem 개인 데이터 폴더: 이 폴더의 data\ → 없으면 %USERPROFILE%\.laratalk-pc
-set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
+rem 개인 데이터 폴더: 이 폴더의 data\ → 없으면 %USERPROFILE%\.raratalk-pc (기존 .laratalk-pc 우선)
+set "LARATALK_HOME=%USERPROFILE%\.raratalk-pc"
+if exist "%USERPROFILE%\.laratalk-pc\" set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
 if not exist "%~dp0data\" goto home_ready
 echo.>"%~dp0data\.write-test" 2>nul
 if not exist "%~dp0data\.write-test" goto home_ready

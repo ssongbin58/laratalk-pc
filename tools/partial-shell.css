@@ -215,6 +215,12 @@
   }
   .icon-btn:hover:not(:disabled) { background: var(--gold-soft); border-color: #E2CE93; }
   .icon-btn:disabled { opacity: .45; cursor: default; }
+  .program-update-btn { white-space: nowrap; font-size: 11.5px; padding: 6px 8px; }
+  .program-update-btn[aria-busy="true"] { color: var(--gold-ink); }
+  @media (max-width: 480px) {
+    .chat-head { flex-wrap: wrap; }
+    .chat-head-actions { margin-left: auto; }
+  }
   .chat-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px 6px; background: var(--bg-2); contain: layout style; }
 
   .msg .who {

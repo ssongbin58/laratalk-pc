@@ -31,7 +31,7 @@ DIST_URL = "https://nodejs.org/dist/{version}/node-{version}-{target}{ext}"
 SUM_URL = "https://nodejs.org/dist/{version}/SHASUMS256.txt"
 
 # 저장소에는 있어도 PC 프로그램 폴더에는 넣지 않는 것들
-EXCLUDE_TOP = {".git", ".github", "test", "tools", "node_modules", "dist", "build", "runtime", "data"}
+EXCLUDE_TOP = {".git", ".github", "test", "tools", "node_modules", "dist", "build", "runtime", "data", ".laratalk-pc", ".raratalk-pc"}
 EXCLUDE_FILE_SUFFIX = (".zip", ".log")
 EXCLUDE_FILES = {".gitignore", ".gitattributes", ".DS_Store"}
 
@@ -204,7 +204,7 @@ def check_package(pkg: Path, engine: str) -> None:
             rel = name if rel_dir == "." else f"{rel_dir}/{name}"
             if rel.startswith((".git/", "test/", "tools/", ".github/")):
                 leaked.append(rel)
-            if name in {"session.json", "github_token.txt", "laratalk.log", "server.out", ".gitignore", "runtime.json"}:
+            if name in {"session.json", "github_token.txt", "laratalk.log", "raratalk.log", "server.out", ".gitignore", "runtime.json"}:
                 leaked.append(rel)
     if leaked:
         raise SystemExit("개인정보·개발용 파일이 섞였습니다: " + ", ".join(sorted(set(leaked))))

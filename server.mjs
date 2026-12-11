@@ -16,6 +16,7 @@ import * as dashboard from './lib/dashboard.mjs';
 import * as codexlib from './lib/codex.mjs';
 // 화면(partial-chat.js)과 같은 경로 규칙 — public/lara-paths.js 한 곳에서 온다.
 import laraPaths from './public/lara-paths.js';
+import { runUpdate, prepareServerRestart } from './update.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(HERE, 'public');
@@ -59,6 +60,10 @@ let server = null;
 let streamAbort = null;
 let streamPromise = null;
 let dashDoc = null;
+let updateInProgress = false;
+let restartPending = false;
+let activeMutations = 0;
+const instance = randomUUID();
 const clients = new Set();
 
 // ── 세션 파일 ────────────────────────────────────────────────────────────────
@@ -466,7 +471,7 @@ function broadcast(event, data) {
 
 function snapshot() {
   return {
-    app: 'laratalk-pc',
+    app: 'raratalk-pc',
     version: VERSION,
     port: app.port,
     phase: app.phase,
@@ -880,7 +885,7 @@ function originOk(req) {
 }
 
 function requiresHeader(req) {
-  return String(req.headers['x-laratalk'] || '') === '1';
+  return ['x-raratalk', 'x-laratalk'].some((name) => String(req.headers[name] || '') === '1');
 }
 
 function sendFile(res, file, mime) {
@@ -929,7 +934,7 @@ async function handleApi(req, res, urlObj) {
   const method = req.method || 'GET';
 
   if (p === '/api/health') {
-    return sendJson(res, 200, { app: 'laratalk-pc', version: VERSION, port: app.port, pid: process.pid, phase: app.phase });
+    return sendJson(res, 200, { app: 'raratalk-pc', version: VERSION, port: app.port, pid: process.pid, instance, phase: app.phase });
   }
 
   // 스킴이 넘겨준 콜백은 브라우저 화면이 아니라 다른 프로세스에서 온다
@@ -937,7 +942,7 @@ async function handleApi(req, res, urlObj) {
     const raw = await readBody(req);
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(
-      '<!doctype html><meta charset="utf-8"><title>라라톡 PC</title>' +
+      '<!doctype html><meta charset="utf-8"><title>RaraTalk PC · 라라톡 PC</title>' +
         '<body style="font-family:sans-serif;padding:40px;line-height:1.7">' +
         '<h2>카카오 로그인을 받았습니다</h2><p>라라톡 PC 창으로 돌아가세요. 이 창은 닫으셔도 됩니다.</p></body>',
     );
@@ -960,6 +965,39 @@ async function handleApi(req, res, urlObj) {
   if (method !== 'GET' && !requiresHeader(req)) {
     return sendJson(res, 403, { error: 'forbidden' });
   }
+
+  if (p === '/api/local/update-and-reload' && method === 'POST') {
+    if (updateInProgress) return sendJson(res, 409, { error: '업데이트를 진행 중이에요. 잠시 기다려 주세요.' });
+    if (cx.child || app.pendingAuth || activeMutations > 1) return sendJson(res, 409, { error: '진행 중인 작업이나 로그인을 마친 뒤 업데이트해 주세요.' });
+    updateInProgress = true;
+    let restarting = false;
+    try {
+      const result = await runUpdate({ root: HERE, home: paths.home, quiet: true, force: true, restart: false });
+      if (!['updated', 'current'].includes(result.status)) {
+        const error = result.status === 'offline' ? 'GitHub에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+          : result.status === 'rate_limited' ? 'GitHub 확인 횟수를 초과했어요. 잠시 뒤 다시 시도해 주세요.'
+          : '업데이트를 적용하지 못했어요. 다시 시도해 주세요.';
+        return sendJson(res, 502, { ...result, error });
+      }
+      restartPending ||= !!result.restartRequired;
+      if (restartPending) {
+        const supervisor = await prepareServerRestart({ root: HERE, home: paths.home, port: app.port });
+        restarting = true;
+        res.once('finish', () => {
+          supervisor.start();
+          shutdown(0);
+        });
+        res.once('close', () => {
+          if (!res.writableFinished) { supervisor.cancel(); updateInProgress = false; }
+        });
+      }
+      return sendJson(res, 200, { ...result, restart: restarting, previousInstance: instance });
+    } finally {
+      if (!restarting) updateInProgress = false;
+    }
+  }
+
+  if (updateInProgress && method !== 'GET') return sendJson(res, 409, { error: '업데이트를 진행 중이에요. 잠시 기다려 주세요.' });
 
   if (p === '/api/local/events' && method === 'GET') {
     res.writeHead(200, {
@@ -1287,7 +1325,12 @@ async function onRequest(req, res) {
     return sendJson(res, 403, { error: 'forbidden origin' });
   }
   try {
-    if (urlObj.pathname.startsWith('/api/')) return await handleApi(req, res, urlObj);
+    if (urlObj.pathname.startsWith('/api/')) {
+      const mutation = req.method !== 'GET' && req.method !== 'HEAD';
+      if (mutation) activeMutations++;
+      try { return await handleApi(req, res, urlObj); }
+      finally { if (mutation) activeMutations--; }
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'method' });
     return await serveStatic(req, res, urlObj.pathname);
   } catch (e) {
@@ -1314,6 +1357,11 @@ function listenOn(port) {
 }
 
 async function listenFirstFree() {
+  if (process.env.LARATALK_EXACT_PORT === '1') {
+    const s = await listenOn(PORT_START);
+    if (!s) throw new Error('재시작할 서버 포트가 이미 사용 중입니다');
+    return { server: s, port: s.address().port };
+  }
   for (let i = 0; i < PORT_TRIES; i++) {
     const port = PORT_START + i;
     const s = await listenOn(port);

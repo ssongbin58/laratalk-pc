@@ -4,6 +4,7 @@ test/artifacts/
 *.log
 server.out
 .laratalk-pc/
+.raratalk-pc/
 *.zip
 .DS_Store
 

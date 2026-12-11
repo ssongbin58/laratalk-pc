@@ -66,7 +66,7 @@ export function isLaratalkShortcut(sc, { root = HERE, launchers = LAUNCHER_NAMES
   }
   const base = norm(root);
   if (base && (target === base || target.startsWith(base + '\\') || blob.includes(base + '\\'))) return true;
-  if (blob.includes('laratalk')) return true;
+  if (blob.includes('raratalk') || blob.includes('laratalk')) return true;
   if (/127\.0\.0\.1:487\d\d/.test(blob) || /localhost:487\d\d/.test(blob)) return true;
   return false;
 }

@@ -8,7 +8,7 @@
   2. 프로그램 파일·실행 엔진(runtime)·data 폴더가 다 들어 있다.
   3. 개인정보·개발용 파일(session.json·token·test/·tools/·.git 등)이 섞이지 않았다.
   4. 압축을 푼 폴더의 실행 엔진으로 저장소 테스트(unit·update)가 통과한다.
-  5. 그 엔진으로 압축 푼 폴더의 server.mjs 를 띄우면 /api/health 가 laratalk-pc 로 답하고,
+  5. 그 엔진으로 압축 푼 폴더의 server.mjs 를 띄우면 /api/health 가 raratalk-pc 로 답하고,
      종료 요청에 스스로 내려간다. (실행 파일이 이 PC 에서 돌 수 있을 때만)
 """
 
@@ -49,7 +49,7 @@ REQUIRED = [
     "lib/codex.mjs",
     "data",
 ]
-FORBIDDEN_NAMES = {"session.json", "github_token.txt", "laratalk.log", "server.out", "runtime.json", ".gitignore", ".DS_Store"}
+FORBIDDEN_NAMES = {"session.json", "github_token.txt", "laratalk.log", "raratalk.log", "server.out", "runtime.json", ".gitignore", ".DS_Store"}
 
 
 def log(msg: str) -> None:
@@ -153,12 +153,12 @@ def run_server(pkg: Path, engine: Path) -> None:
                 break
             try:
                 health = http_json(f"http://127.0.0.1:{port}/api/health", timeout=1.5)
-                if health.get("app") == "laratalk-pc":
+                if health.get("app") in {"raratalk-pc", "laratalk-pc"}:
                     break
             except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
                 health = None
             time.sleep(0.5)
-        if not health or health.get("app") != "laratalk-pc":
+        if not health or health.get("app") not in {"raratalk-pc", "laratalk-pc"}:
             logf.flush()
             log((home / "smoke.log").read_text(encoding="utf-8", errors="replace")[-3000:])
             raise SystemExit("포터블 폴더의 서버가 뜨지 않았습니다.")

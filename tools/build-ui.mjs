@@ -1,5 +1,5 @@
 // public/index.html 생성기 (개발용 — 배포본에는 필요 없다)
-// 기존 라라톡(work/estimate-studio/index.html)의 CSS·화면·기능을 그대로 가져오고,
+// tools/estimate-base.html 에 보존한 견적 화면의 CSS·화면·기능을 가져오고,
 // '라라 채팅'(GitHub 동기화) 탭 자리를 '💬 라라 대화'(피클 실시간)로 바꿔 붙인다.
 // 넓은 화면에서는 왼쪽 대화 / 오른쪽 안내·비교·답문의의 2단으로 배치한다.
 //   node tools/build-ui.mjs
@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '..');
-const SRC = path.resolve(APP, '..', 'estimate-studio', 'index.html');
+// Keep the estimate source in this project so a fresh checkout builds offline.
+const SRC = path.join(HERE, 'estimate-base.html');
 
 const src = fs.readFileSync(SRC, 'utf8');
 const readPartial = (name) => fs.readFileSync(path.join(HERE, name), 'utf8');
@@ -40,10 +41,9 @@ const modal = between(src, '<!-- Add Car Modal -->', '<canvas id="exportCanvas"'
 // 뒤따르는 모달·스크립트가 토스트 안으로 들어간다(showToast 가 지워 버린다). 닫는 태그까지 가져온다.
 const tail = between(src, '<canvas id="exportCanvas"', '\n\n<script>').trim();
 if (!/<div class="toast" id="toast"><\/div>/.test(tail)) throw new Error('토스트 상자가 제대로 닫히지 않았습니다');
-let estjs = between(src, 'const DEFAULT_CARS = [', '/* ---------- 라라 채팅');
+let estjs = between(src, 'const DEFAULT_CARS = [', '</script>');
 
 // ── 기존 스크립트에서 탭 이름만 새 구성에 맞춘다 ─────────────────────────────
-const before = estjs;
 estjs = estjs.replace(
   'let currentView = sessionStorage.getItem("est_view") || "single";',
   'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","chat","codex"].includes(v)) return v; } catch {} return "chat"; })();',
@@ -61,9 +61,9 @@ estjs = estjs.replace(
   'document.getElementById("carCard").classList.toggle("hidden", currentView === "reply" || currentView === "chat");',
 );
 estjs = estjs.replace(/\nchatInit\(\);\s*$/, '\n').replace(/chatInit\(\);\s*$/, '');
-if (estjs === before) throw new Error('기존 스크립트 패치가 하나도 적용되지 않았습니다');
+if (!estjs.includes('tabChat') || !estjs.includes('chatView')) throw new Error('대화 탭 연결이 없습니다');
 // 잘라낸 구간 뒤에 있던 초기 실행 두 줄은 여기서 다시 붙인다(대화 초기화는 chat 스크립트가 맡는다).
-estjs = estjs.trimEnd() + '\n\nloadReplyState();\nrenderAll();\n';
+estjs = estjs.replace(/\s*loadReplyState\(\);\s*renderAll\(\);\s*$/, '').trimEnd() + '\n\nloadReplyState();\nrenderAll();\n';
 
 const chatJs = readPartial('partial-chat.js');
 const dashJs = readPartial('partial-dashboard.js');
@@ -86,7 +86,6 @@ if (/font-weight:\s*(800|900)\b/.test(cssAll)) throw new Error('굵기 정리가
 // 안내표 이미지 아래·답문의 서명의 전화번호·이메일은 tools/partial-card.js 가
 // 이 PC 브라우저(localStorage)에서 읽어 넣는다. 공개 저장소에는 남기지 않는다.
 const cardFoot = '현대자동차 어등대리점  |  김성빈 카마스터';
-const beforeCard = estjs;
 estjs = estjs
   .replace('lines.push(`010-6279-1680`);', "{ const ph = window.LaraCard ? LaraCard.phone() : ''; if (ph) lines.push(ph); }")
   .replace(
@@ -94,7 +93,7 @@ estjs = estjs
     `ctx.fillText(window.LaraCard ? LaraCard.footer(${JSON.stringify(cardFoot)}) : ${JSON.stringify(cardFoot)}, 56, y + 10);`,
   )
   .replace(/Pretendard, sans-serif/g, "'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif");
-if (estjs === beforeCard) throw new Error('명함·폰트 패치가 적용되지 않았습니다');
+if (!estjs.includes('LaraCard.footer')) throw new Error('명함 연결이 없습니다');
 if (/01\d-?\d{3,4}-?\d{4}/.test(estjs)) throw new Error('전화번호가 코드에 남아 있습니다');
 
 const header = `<!DOCTYPE html>
@@ -102,7 +101,7 @@ const header = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>라라톡 PC</title>
+<title>RaraTalk PC · 라라톡 PC</title>
 <meta name="theme-color" content="#EFE9DB">
 <meta name="color-scheme" content="light">
 <!-- 라라랜드 가족 일러스트 아이콘 (assets 폴더 — server.mjs 가 내보낸다) -->
@@ -129,7 +128,7 @@ ${cssAll}
     <div class="sb-head">
       <div class="sb-ava" id="sbAva">라</div>
       <div class="sb-brand">
-        <b>라라톡</b>
+        <b>RaraTalk · 라라톡</b>
         <span>김성빈 카마스터</span>
       </div>
       <button class="sb-collapse" id="sideCollapseBtn" type="button" onclick="sideToggle(false)" title="사이드바 접기" aria-label="사이드바 접기">«</button>
@@ -186,6 +185,7 @@ ${cssAll}
             <div class="chat-head-actions">
               <span class="conn-mini" id="chatConnBadge" data-state="connecting"><i></i><span id="chatConnText">연결 중</span></span>
               <button class="icon-btn" id="chatRefreshBtn" onclick="chatRefresh(true)" title="새로고침" aria-label="새로고침" type="button">↻</button>
+              <button class="icon-btn program-update-btn" id="programUpdateBtn" onclick="laraUpdateAndReload()" title="GitHub에서 최신 업데이트를 받고 새로고침" aria-label="업데이트 확인" type="button">🔄 업데이트</button>
               <button class="icon-btn" onclick="toggleConnPanel(true)" title="피클 연결" aria-label="피클 연결" type="button">⚙</button>
             </div>
           </div>
@@ -283,6 +283,8 @@ ${views}
               </div>
             </div>
           </div>
+
+          <div class="cx-work-status" id="cxWorkStatus" data-state="idle" role="status" aria-live="polite" aria-atomic="true">코덱스 작업 대기 중</div>
 
           <!-- 지시 입력칸(대화 입력창처럼 화면 아래에 고정) -->
           <div class="cx-setup" id="cxSetup">

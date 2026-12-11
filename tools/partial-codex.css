@@ -53,6 +53,16 @@
     padding: 12px; display: flex; flex-direction: column; gap: 10px;
   }
 
+  /* 로그 스크롤 영역 밖, 하단 입력 패널 바로 위에 항상 남긴다. */
+  .cx-work-status {
+    flex: 0 0 auto; padding: 9px 12px; border-top: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 800;
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  .cx-work-status[data-state="running"] { background: var(--gold-soft); color: var(--gold-ink); }
+  .cx-work-status[data-state="done"] { background: #F3F7EA; color: #3F5A1E; }
+  .cx-work-status[data-state="error"] { background: var(--red-soft); color: var(--red); }
+
   /* 대화형 내역 — 지난 지시는 위로 쌓이고, 지금 턴이 그 아래에 이어진다 */
   .cx-thread {
     display: flex; flex-direction: column; gap: 14px;

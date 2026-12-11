@@ -10,6 +10,10 @@ const dash = {
   summary: null,
   open: true,
   noteTimer: null,
+  noteDirty: false,
+  noteError: false,
+  noteRevision: 0,
+  writes: Promise.resolve(),
   loading: false,
   lastServerAt: 0,
   // 입력 폼은 평소에 접어 두고, 카드 머리의 ＋ 를 눌렀을 때만 펼친다.
@@ -225,12 +229,14 @@ function dashRenderBody() {
       : '') +
     '</div>' +
     '<div class="dash-sec">' +
-    '<h4><span>메모</span></h4>' +
-    '<textarea class="dash-note" id="dashNote" maxlength="2000" placeholder="오늘 챙길 것, 고객 반응, 스레드 소재…"></textarea>' +
+    '<h4><span>메모</span><button class="dash-note-save" id="dashNoteSave" data-act="save-note" type="button">💾 저장</button></h4>' +
+    '<textarea class="dash-note" id="dashNote" maxlength="2000" aria-label="메모" aria-describedby="dashNoteStatus" placeholder="오늘 챙길 것, 고객 반응, 스레드 소재…"></textarea>' +
+    '<div class="dash-note-status" id="dashNoteStatus" role="status" aria-live="polite"></div>' +
     '<div class="dash-foot">체크·메모는 이 PC에 저장됩니다.</div>' +
     '</div>';
   const note = document.getElementById('dashNote');
   if (note) note.value = doc.note || '';
+  dashRenderNoteStatus();
 }
 
 function dashRender() {
@@ -250,40 +256,86 @@ function dashPayload(doc) {
   };
 }
 
+function dashRenderNoteStatus() {
+  const status = document.getElementById('dashNoteStatus');
+  if (status) {
+    status.dataset.state = dash.noteError ? 'error' : dash.noteDirty ? 'dirty' : 'saved';
+    status.textContent = !dash.doc ? '불러오는 중…' : dash.noteError ? '저장 실패 · 다시 저장해 주세요' : dash.noteDirty ? '수정 중…' : '저장됨';
+  }
+  const button = document.getElementById('dashNoteSave');
+  if (button) button.disabled = !dash.doc;
+}
+
+// 메모와 체크·추가 저장을 순서대로 보내 오래된 요청이 새 메모를 덮지 않게 한다.
+function dashWrite(body) {
+  const request = dash.writes.then(() => laraApi('/api/local/dashboard', { method: 'POST', body }));
+  dash.writes = request.catch(() => {});
+  return request.catch(() => ({ ok: false }));
+}
+
+function dashAcceptSaved(r, revision, noteOnly = false) {
+  if (!r.ok || !r.data || !r.data.dashboard) return false;
+  if (revision === dash.noteRevision) {
+    dash.noteDirty = false;
+    dash.noteError = false;
+  }
+  const note = dash.doc && dash.doc.note;
+  const saved = noteOnly ? { ...dash.doc, note: r.data.dashboard.note } : r.data.dashboard;
+  dash.doc = { ...saved, ...(dash.noteDirty ? { note } : {}) };
+  dash.summary = dashCalcSummary(dash.doc);
+  dash.lastServerAt = Date.now();
+  // 메모를 치는 중이면 다시 그리지 않는다(커서가 튀지 않게).
+  if (noteOnly || (document.activeElement && document.activeElement.id === 'dashNote')) dashRenderHead();
+  else dashRender();
+  const input = document.getElementById('dashNote');
+  if (noteOnly && input && document.activeElement !== input) input.value = dash.doc.note || '';
+  dashRenderNoteStatus();
+  return true;
+}
+
 async function dashCommit(next, label) {
+  const revision = dash.noteRevision;
   dash.doc = next;
   dashRender();
-  const r = await laraApi('/api/local/dashboard', { method: 'POST', body: { dashboard: dashPayload(next) } });
-  if (r.ok && r.data && r.data.dashboard) {
-    dash.doc = r.data.dashboard;
-    dash.summary = r.data.summary || dashCalcSummary(r.data.dashboard);
-    dash.lastServerAt = Date.now();
-    // 메모를 치는 중이면 다시 그리지 않는다(커서가 튀지 않게).
-    if (document.activeElement && document.activeElement.id === 'dashNote') dashRenderHead();
-    else dashRender();
+  const r = await dashWrite({ dashboard: dashPayload(next) });
+  if (dashAcceptSaved(r, revision)) {
+    if (label) showToast(label);
   } else {
     showToast('요약판을 저장하지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
   }
-  if (label) showToast(label);
 }
 
 function dashNoteChanged(value) {
   if (!dash.doc) return;
   dash.doc.note = value;
+  dash.noteRevision++;
+  dash.noteDirty = true;
+  dash.noteError = false;
+  dashRenderNoteStatus();
   clearTimeout(dash.noteTimer);
-  dash.noteTimer = setTimeout(async () => {
-    const r = await laraApi('/api/local/dashboard', { method: 'POST', body: { note: value } });
-    if (r.ok && r.data && r.data.dashboard) {
-      dash.doc.note = r.data.dashboard.note;
-      dash.summary = r.data.summary || dash.summary;
-      dash.lastServerAt = Date.now();
-    } else {
-      showToast('메모를 저장하지 못했어요');
+  dash.noteTimer = setTimeout(() => dashSaveNote(false), 700);
+}
+
+async function dashSaveNote(manual) {
+  clearTimeout(dash.noteTimer);
+  dash.noteTimer = null;
+  if (!dash.doc || (!manual && !dash.noteDirty)) return;
+  const revision = dash.noteRevision;
+  const r = await dashWrite({ note: dash.doc.note || '' });
+  if (dashAcceptSaved(r, revision, true)) {
+    if (manual && revision === dash.noteRevision) showToast('메모를 저장했어요');
+  } else {
+    if (revision === dash.noteRevision) {
+      dash.noteDirty = true;
+      dash.noteError = true;
+      dashRenderNoteStatus();
     }
-  }, 700);
+    showToast('메모를 저장하지 못했어요');
+  }
 }
 
 function dashAct(act, id) {
+  if (act === 'save-note') return dashSaveNote(true);
   const doc = dash.doc || { events: [], tasks: [], leads: [], note: '' };
   const next = {
     events: (doc.events || []).slice(),
@@ -402,8 +454,8 @@ async function dashLoad(manual) {
   const r = await laraApi('/api/local/dashboard');
   dash.loading = false;
   if (r.ok && r.data && r.data.dashboard) {
-    dash.doc = r.data.dashboard;
-    dash.summary = r.data.summary || dashCalcSummary(dash.doc);
+    dash.doc = { ...r.data.dashboard, ...(dash.noteDirty ? { note: dash.doc.note } : {}) };
+    dash.summary = dashCalcSummary(dash.doc);
     dashRender();
     if (manual) showToast('오늘 일정을 새로 불러왔어요');
   } else if (manual) {
@@ -416,11 +468,12 @@ function dashOnServer(doc) {
   if (!doc || typeof doc !== 'object') return;
   // 방금 내가 저장한 것이면 그대로 둔다.
   if (Date.now() - dash.lastServerAt < 800) return;
-  dash.doc = doc;
+  dash.doc = { ...doc, ...(dash.noteDirty ? { note: dash.doc.note } : {}) };
   const active = document.activeElement;
-  dash.summary = dashCalcSummary(doc);
+  dash.summary = dashCalcSummary(dash.doc);
   dashRenderHead();
   if (!active || (active.id !== 'dashNote' && !/^dash(Ev|Task|Lead)/.test(active.id || ''))) dashRenderBody();
+  dashRenderNoteStatus();
 }
 
 function dashBind() {

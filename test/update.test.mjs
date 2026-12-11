@@ -291,3 +291,57 @@ test('업데이트: 저장소 주소가 README·코드와 같은 곳을 가리�
   assert.match(update.API_URL, /^https:\/\/api\.github\.com\/repos\/ssongbin58\/laratalk-pc\/commits\/main$/);
   assert.match(update.TARBALL_URL, /^https:\/\/codeload\.github\.com\/ssongbin58\/laratalk-pc\/tar\.gz\/refs\/heads\/main$/);
 });
+
+test('업데이트: 실제 변경 파일로 서버 재시작 필요 여부를 구분한다', () => {
+  assert.equal(update.needsServerRestart(['public/index.html', 'public/md.js', 'assets/laratalk.ico']), false);
+  for (const rel of ['server.mjs', 'update.mjs', 'lib/store.mjs', 'public/lara-paths.js']) {
+    assert.equal(update.needsServerRestart([rel]), true, rel);
+  }
+});
+
+test('업데이트: 파일 쓰기 실패 시 앞서 쓴 파일도 원본으로 복구한다', () => {
+  const root = tmpDir('laratalk-upd-rollback-');
+  fs.writeFileSync(path.join(root, 'server.mjs'), '// original');
+  fs.mkdirSync(path.join(root, 'blocked'));
+  try {
+    const applied = update.applyArchive([
+      { path: 'repo/server.mjs', data: Buffer.from('// new') },
+      { path: 'repo/added.mjs', data: Buffer.from('// added') },
+      { path: 'repo/blocked', data: Buffer.from('cannot replace directory') },
+    ], { root });
+    assert.deepEqual(applied.failed, ['blocked']);
+    assert.deepEqual(applied.written, []);
+    assert.equal(fs.readFileSync(path.join(root, 'server.mjs'), 'utf8'), '// original');
+    assert.equal(fs.existsSync(path.join(root, 'added.mjs')), false);
+    assert.equal(fs.statSync(path.join(root, 'blocked')).isDirectory(), true);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('업데이트: 다운로드 본문이 멈춰도 시간 제한으로 끝나고 버전은 바뀌지 않는다', async () => {
+  const root = tmpDir('laratalk-upd-stalled-');
+  const home = path.join(root, 'data');
+  fs.mkdirSync(home);
+  const server = http.createServer((req, res) => {
+    if (req.url === '/commits') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ sha: 'c'.repeat(40) }));
+    } else {
+      res.writeHead(200, { 'content-type': 'application/gzip' });
+      res.flushHeaders();
+      // Headers arrive; the body never finishes.
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const started = Date.now();
+    const result = await update.runUpdate({ root, home, api: base + '/commits', tarball: base + '/archive', force: true, quiet: true, downloadTimeout: 250 });
+    assert.equal(result.status, 'offline');
+    assert.ok(Date.now() - started < 3000);
+    assert.equal(update.readVersion(home), '');
+  } finally {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

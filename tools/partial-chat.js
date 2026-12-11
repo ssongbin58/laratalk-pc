@@ -64,7 +64,7 @@ function laraMarkdown(text, m) {
 }
 
 async function laraApi(path, opts) {
-  const init = { method: (opts && opts.method) || 'GET', cache: 'no-store', headers: { 'x-laratalk': '1' } };
+  const init = { method: (opts && opts.method) || 'GET', cache: 'no-store', headers: { 'x-raratalk': '1', 'x-laratalk': '1' } };
   if (opts && opts.body !== undefined) {
     init.headers['content-type'] = 'application/json';
     init.body = JSON.stringify(opts.body);
@@ -757,6 +757,56 @@ async function chatRefresh(manual) {
   }
 }
 
+/* ── 프로그램 업데이트 ─────────────────────────────────────────────── */
+let laraUpdating = false;
+
+async function laraWaitForRestart(previousInstance) {
+  const until = Date.now() + 60000;
+  while (Date.now() < until) {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+      const health = await res.json();
+      if (res.ok && ['raratalk-pc', 'laratalk-pc'].includes(health.app) && health.instance && health.instance !== previousInstance) return true;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return false;
+}
+
+async function laraUpdateAndReload() {
+  if (laraUpdating) return;
+  laraUpdating = true;
+  const btn = document.getElementById('programUpdateBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '🔄 확인 중…'; btn.setAttribute('aria-busy', 'true'); }
+  try {
+    const result = await laraApi('/api/local/update-and-reload', { method: 'POST' });
+    if (!result.ok || !result.data) {
+      showToast((result.data && result.data.error) || result.error || '업데이트를 확인하지 못했어요');
+      return;
+    }
+    if (result.data.status === 'current' && !result.data.restart) {
+      showToast('이미 최신 버전이에요');
+      return;
+    }
+    if (result.data.restart) {
+      if (btn) btn.textContent = '🔄 재시작 중…';
+      showToast('업데이트를 받았어요. 서버를 다시 시작하고 있어요');
+      if (!(await laraWaitForRestart(result.data.previousInstance))) {
+        showToast('서버 재시작을 확인하지 못했어요. 잠시 뒤 다시 시도하거나 라라톡PC.bat를 실행해 주세요.');
+        return;
+      }
+    }
+    showToast('업데이트 완료! 새로고침합니다');
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    location.reload();
+  } catch {
+    showToast('업데이트를 확인하지 못했어요. 다시 시도해 주세요.');
+  } finally {
+    laraUpdating = false;
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 업데이트'; btn.removeAttribute('aria-busy'); }
+  }
+}
+
 /* ── 전송 · 카드 답변 ───────────────────────────────────────────────── */
 
 /* ── 입력창 높이 (타자 렉 없이) ────────────────────────────────────────
@@ -1105,7 +1155,7 @@ async function attachUpload(item) {
   try {
     const res = await fetch('/api/local/upload?filename=' + encodeURIComponent(item.name), {
       method: 'POST',
-      headers: { 'x-laratalk': '1', 'content-type': item.file.type || 'application/octet-stream' },
+      headers: { 'x-raratalk': '1', 'x-laratalk': '1', 'content-type': item.file.type || 'application/octet-stream' },
       body: item.file,
     });
     let data = null;
@@ -1366,7 +1416,7 @@ function lbImage(src, name) {
 async function lbLoadText(url) {
   const pre = lightbox.el && lightbox.el.querySelector('#lbText');
   try {
-    const res = await fetch(url, { cache: 'no-store', headers: { 'x-laratalk': '1' } });
+    const res = await fetch(url, { cache: 'no-store', headers: { 'x-raratalk': '1', 'x-laratalk': '1' } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const raw = await res.text();
     if (!lightbox.open || !lightbox.el) return;

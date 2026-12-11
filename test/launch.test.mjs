@@ -8,6 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { browserCandidates, findBrowser } from '../lib/browser.mjs';
+import { openWindow } from '../launch.mjs';
+import { EventEmitter } from 'node:events';
 
 const CHROME_REST = 'Google\\Chrome\\Application\\chrome.exe';
 const EDGE_REST = 'Microsoft\\Edge\\Application\\msedge.exe';
@@ -68,4 +70,68 @@ test('브라우저 찾기: 설치 경로가 하나도 없으면 빈 문자열', 
   assert.equal(findBrowser(env), '');
   assert.equal(findBrowser({}), '');
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('Chrome 전용 창: 공백이 있는 데이터 경로에 프로필을 만들고 다음 실행에서도 재사용', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk app '));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const profile = path.join(home, 'chrome-app-profile');
+  const calls = [];
+  const options = {
+    home, env: {}, browser: () => 'C:\\Chrome\\chrome.exe',
+    spawnProcess(exe, args, opts) {
+      calls.push({ exe, args, opts });
+      return Object.assign(new EventEmitter(), { unref() {} });
+    },
+    openFallback() { assert.fail('정상 실행은 기본 브라우저로 넘기지 않는다'); },
+  };
+  assert.equal(openWindow(48700, options), true);
+  assert.ok(fs.statSync(profile).isDirectory());
+  fs.writeFileSync(path.join(profile, 'keep.txt'), 'profile');
+  assert.equal(openWindow(48701, options), true);
+  assert.equal(fs.readFileSync(path.join(profile, 'keep.txt'), 'utf8'), 'profile');
+  assert.ok(calls[0].args.includes('--app=http://127.0.0.1:48700/'));
+  assert.ok(calls[1].args.includes('--app=http://127.0.0.1:48701/'));
+  for (const call of calls) {
+    assert.ok(call.args.includes(`--user-data-dir=${profile}`));
+    assert.ok(call.args.includes('--disable-extensions'));
+    assert.ok(call.args.includes('--disable-sync'));
+    assert.equal(call.opts.detached, true);
+    assert.equal(call.opts.stdio, 'ignore');
+  }
+});
+
+test('전용 창: Edge 및 기존 Chrome 프로필 선택은 기존 실행 인자를 유지', () => {
+  for (const [exe, env] of [['C:\\Edge\\msedge.exe', {}], ['C:\\Chrome\\chrome.exe', { LARATALK_USE_DEFAULT_PROFILE: '1' }]]) {
+    assert.equal(openWindow(48700, {
+      env, browser: () => exe,
+      spawnProcess(_, args) {
+        assert.deepEqual(args, ['--app=http://127.0.0.1:48700/', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check']);
+        return Object.assign(new EventEmitter(), { unref() {} });
+      },
+    }), true);
+  }
+});
+
+test('브라우저 없는 검증 모드에서는 검색·프로필 생성·실행을 하지 않는다', () => {
+  assert.equal(openWindow(48700, {
+    env: { LARATALK_NO_BROWSER: '1' },
+    browser() { assert.fail('브라우저 검색 금지'); },
+    spawnProcess() { assert.fail('실행 금지'); },
+    openFallback() { assert.fail('대체 실행 금지'); },
+  }), false);
+});
+
+test('전용 창: 브라우저 없음·프로필 생성 실패·비동기 실행 실패 시 기본 브라우저로 대체', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk-profile-fail-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  let fallbacks = 0;
+  const openFallback = (url) => { assert.equal(url, 'http://127.0.0.1:48700/'); fallbacks++; return true; };
+  assert.equal(openWindow(48700, { env: {}, browser: () => '', openFallback }), true);
+  fs.writeFileSync(path.join(home, 'chrome-app-profile'), 'not a directory');
+  assert.equal(openWindow(48700, { home, env: {}, browser: () => 'chrome.exe', openFallback, spawnProcess() { assert.fail('프로필 생성 실패'); } }), true);
+  const child = Object.assign(new EventEmitter(), { unref() {} });
+  assert.equal(openWindow(48700, { env: {}, browser: () => 'msedge.exe', openFallback, spawnProcess: () => child }), true);
+  child.emit('error', new Error('spawn failed'));
+  assert.equal(fallbacks, 3);
 });

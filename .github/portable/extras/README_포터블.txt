@@ -18,7 +18,7 @@
 ▶ 로그인·일정·명함이 저장되는 곳
   · 이 폴더 안의 data 폴더입니다. (예: ...\라라톡PC\data)
       → USB 에 담아 다른 PC 에서 켜도 로그인과 오늘 일정이 그대로 이어집니다.
-  · data 폴더를 지우면 예전처럼 %USERPROFILE%\.laratalk-pc 를 씁니다(그 PC 에만 저장).
+  · data 폴더를 지우면 예전처럼 %USERPROFILE%\.raratalk-pc (기존 .laratalk-pc 폴더 우선) 를 씁니다(그 PC 에만 저장).
   · 이 폴더를 남에게 주거나 zip 으로 다시 올릴 때는 data 폴더를 꼭 비워 주세요.
       (data 안에 카카오 로그인 정보가 들어 있습니다.)
 

@@ -47,6 +47,8 @@ async function startApp({ home, port, baseUrl, seedSession, extraEnv }) {
       LARATALK_BASE_URL: baseUrl,
       LARATALK_NO_BROWSER: '1',
       LARATALK_VERBOSE: '1',
+      CODEX_HOME: path.join(home, 'codex-home'),
+      OPENAI_API_KEY: '', CODEX_API_KEY: '',
       ...(extraEnv || {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -63,7 +65,7 @@ async function startApp({ home, port, baseUrl, seedSession, extraEnv }) {
           const res = await fetch(`http://127.0.0.1:${p}/api/health`, { signal: AbortSignal.timeout(400) });
           if (res.ok) {
             const json = await res.json();
-            if (json.app === 'laratalk-pc') return p;
+            if (json.app === 'raratalk-pc') return p;
           }
         } catch {}
       }
@@ -469,6 +471,15 @@ test('로컬 서버 경계: 다른 이름의 호스트·다른 출처·헤더 �
       body: '{}',
     });
     assert.equal(noHeader.status, 403);
+    assert.equal((await getJson(app.base, '/api/health')).data.app, 'raratalk-pc');
+    for (const name of ['x-raratalk', 'x-laratalk']) {
+      const accepted = await fetch(app.base + '/api/auth/logout', { method: 'POST', headers: { [name]: '1' } });
+      assert.equal(accepted.status, 200, `${name} 단독 요청도 허용`);
+      const invalid = await fetch(app.base + '/api/auth/logout', { method: 'POST', headers: { [name]: '0' } });
+      assert.equal(invalid.status, 403, `${name} 값 검증 유지`);
+      const crossOrigin = await fetch(app.base + '/api/auth/logout', { method: 'POST', headers: { [name]: '1', origin: 'https://evil.example.com' } });
+      assert.equal(crossOrigin.status, 403, `${name} 에도 출처 검증 유지`);
+    }
   } finally {
     await app.stop();
     await mock.close();
@@ -867,6 +878,12 @@ process.exit(2);
 
 async function startFakeCodex(dir) {
   fs.mkdirSync(dir, { recursive: true });
+  if (process.platform === 'win32') {
+    fs.writeFileSync(path.join(dir, 'codex.cjs'), FAKE_CODEX, 'utf8');
+    const file = path.join(dir, 'codex.cmd');
+    fs.writeFileSync(file, `@echo off\r\n"${process.execPath}" "%~dp0\\codex.cjs" %*\r\n`, 'utf8');
+    return file;
+  }
   const file = path.join(dir, 'codex');
   fs.writeFileSync(file, FAKE_CODEX, 'utf8');
   fs.chmodSync(file, 0o755);
@@ -1031,7 +1048,12 @@ test('PC 작업(코덱스): 미설치면 실행하지 않고 설치 안내를 �
   const app = await startApp({
     home,
     port: 49500,
-    extraEnv: { PATH: path.join(base, 'empty'), HOME: path.join(base, 'emptyhome'), LARATALK_CODEX_PATH: '' },
+    extraEnv: {
+      PATH: path.join(base, 'empty'), Path: path.join(base, 'empty'),
+      HOME: path.join(base, 'emptyhome'), USERPROFILE: path.join(base, 'emptyhome'),
+      APPDATA: path.join(base, 'emptyhome', 'roaming'), LOCALAPPDATA: path.join(base, 'emptyhome', 'local'),
+      LARATALK_CODEX_PATH: '',
+    },
   });
   const H = { 'x-laratalk': '1', 'content-type': 'application/json' };
   try {

@@ -382,7 +382,7 @@ test('📸 새 견적서 사진: prompt: 버튼이 PC 대화 입력창으로 이
 
   // 2) 클릭 처리: prompt: 링크를 가로채 입력창으로 받는다(브라우저가 모르는 주소로 이동하지 않게).
   assert.ok(html.includes('closest(\'a[href^="prompt:"]\')'), '문서 하나에 prompt: 링크 클릭 처리가 걸려 있다');
-  assert.ok(html.includes('e.preventDefault();\n    chatPromptLink(a);'), '기본 이동을 막고 chatPromptLink 로 넘긴다');
+  assert.match(html, /e\.preventDefault\(\);\r?\n    chatPromptLink\(a\);/, '기본 이동을 막고 chatPromptLink 로 넘긴다');
   assert.ok(html.includes('function promptLinkInit'), '초기화 함수가 있다');
   assert.ok(/promptLinkInit\(\);/.test(html), 'chatInit 이 promptLinkInit 을 부른다');
 
@@ -411,15 +411,32 @@ test('한글 IME: 조합 중 Enter 를 확정 뒤에 보내도록 빌드되어 �
   assert.ok(html.includes('function armSafety'), 'compositionend 가 늦는 IME 를 위한 안전망이 있다');
 });
 
+test('데이터 폴더: 신규 이름·기존 폴더 우선·명시한 경로 유지', (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk-home-compat-'));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const env = { USERPROFILE: base };
+  const current = path.join(base, '.raratalk-pc');
+  const legacy = path.join(base, '.laratalk-pc');
+  assert.equal(store.homeDir(env), current);
+  fs.mkdirSync(current);
+  fs.mkdirSync(legacy);
+  fs.writeFileSync(path.join(legacy, 'session.json'), '{"room_id":"keep"}');
+  assert.equal(store.homeDir(env), legacy, '두 폴더가 있어도 기존 데이터를 우선한다');
+  assert.deepEqual(store.readJson(path.join(store.homeDir(env), 'session.json')), { room_id: 'keep' });
+  assert.equal(store.homeDir({ ...env, LARATALK_HOME: current }), current);
+});
+
 test('세션 파일: 홈 폴더 안에만 쓰고, 지우면 사라진다', () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-home-'));
   process.env.LARATALK_HOME = home;
   const p = store.filePaths();
   assert.equal(p.home, home);
+  assert.equal(p.log, path.join(home, 'raratalk.log'));
   assert.ok(p.session.startsWith(home));
   store.writeJson(p.session, { login_session_token: 'ls_test', room_id: 'r1' });
   assert.deepEqual(store.readJson(p.session), { login_session_token: 'ls_test', room_id: 'r1' });
-  assert.equal(fs.statSync(p.session).mode & 0o777, 0o600);
+  // Windows uses ACLs and does not expose POSIX owner-only mode bits.
+  if (process.platform !== 'win32') assert.equal(fs.statSync(p.session).mode & 0o777, 0o600);
   store.removeFile(p.session);
   assert.equal(store.readJson(p.session), null);
   fs.rmSync(home, { recursive: true, force: true });

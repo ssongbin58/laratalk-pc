@@ -1,0 +1,1742 @@
+<!-- Local estimate source preserved from the existing PC UI. -->
+<style>
+:root {
+    --bg: #F3F6FA;
+    --surface: #FFFFFF;
+    --surface-sub: #F8FAFC;
+    --navy: #0F2747;
+    --blue: #1D5FB8;
+    --blue-soft: #EAF2FC;
+    --red: #C93B3B;
+    --red-soft: #FDF1F1;
+    --text: #161B22;
+    --muted: #64748B;
+    --border: #DCE4EE;
+    --shadow: 0 4px 16px rgba(15, 39, 71, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0D1117;
+      --surface: #161B22;
+      --surface-sub: #1F2630;
+      --navy: #58A6FF;
+      --blue: #4493F8;
+      --blue-soft: #17273C;
+      --red: #F87171;
+      --red-soft: #311B1D;
+      --text: #E6EDF3;
+      --muted: #8B949E;
+      --border: #30363D;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  header {
+    background: #0F2747;
+    color: #FFFFFF;
+    padding: 16px 18px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  .brand { display: flex; flex-direction: column; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand span { font-size: 12px; color: #A9C4E8; margin-top: 2px; }
+
+  .mode-pill {
+    display: inline-flex;
+    background: rgba(255,255,255,0.12);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .mode-pill button {
+    border: 0;
+    background: transparent;
+    color: #CBD5E1;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .mode-pill button.active {
+    background: #FFFFFF;
+    color: #0F2747;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 14px 0;
+  }
+  @media (min-width: 880px) {
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .sec-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Car selector strip */
+  .car-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    min-width: 0;
+  }
+  .car-tab {
+    flex: 0 0 auto;
+    border: 1.5px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 12px;
+    text-align: left;
+    cursor: pointer;
+    min-width: 145px;
+    max-width: 210px;
+  }
+  .car-tab.active {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  .car-tab .c-name {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .car-tab .c-price {
+    font-size: 12px;
+    color: var(--blue);
+    margin-top: 2px;
+    font-weight: 600;
+  }
+  .btn-add-car {
+    flex: 0 0 auto;
+    border: 1.5px dashed var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* View tabs */
+  .view-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .view-tabs button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 2px;
+    white-space: nowrap;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .view-tabs button.active {
+    background: var(--navy);
+    color: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    .view-tabs button.active { color: #0D1117; }
+  }
+
+  /* Chips */
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .chip {
+    border: 1.5px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chip.on {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .chip.on.red {
+    border-color: var(--red);
+    background: var(--red-soft);
+    color: var(--red);
+  }
+
+  /* Form inputs */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .field input, .field textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+  .field textarea { resize: vertical; min-height: 54px; }
+
+  /* Action buttons */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-primary, .btn-secondary, .btn-prompt {
+    border: 0;
+    border-radius: 11px;
+    padding: 12px 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: #1D5FB8; color: #FFFFFF; }
+  .btn-secondary { background: #0F2747; color: #FFFFFF; }
+  .btn-prompt {
+    width: 100%;
+    margin-top: 8px;
+    background: var(--surface-sub);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+
+  /* Preview Table */
+  .preview-header {
+    background: #0F2747;
+    color: #FFFFFF;
+    padding: 12px 14px;
+    border-radius: 10px 10px 0 0;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .preview-sub {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-top: 0;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .sum-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-top: 0;
+  }
+  .sum-table th, .sum-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .sum-table th { background: var(--surface-sub); font-size: 12px; color: var(--muted); }
+  .sum-table td.num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+  .sum-table td.badge-red { color: var(--red); font-weight: 700; text-align: right; }
+  .sum-table td.badge-blue { color: var(--blue); font-weight: 700; text-align: right; }
+
+  .msg-box {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 280px;
+    overflow-y: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Compare Table */
+  .compare-wrap { overflow-x: auto; }
+  .compare-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 340px;
+  }
+  .compare-tbl th, .compare-tbl td {
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .compare-tbl th { background: var(--surface-sub); color: var(--muted); font-size: 12px; text-align: left; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 50;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
+  .modal {
+    background: var(--surface);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 440px;
+    padding: 16px;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin: 0 0 12px; font-size: 16px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #161B22;
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- 라라 채팅 ---------- */
+  .chat-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  @media (min-width: 880px) {
+    .chat-layout { grid-template-columns: 340px 1fr; }
+  }
+  .chat-shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 162px);
+    height: calc(100dvh - 162px);
+    min-height: 420px;
+    margin-bottom: 12px;
+  }
+  .chat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--surface-sub);
+    border-bottom: 1px solid var(--border);
+    flex: 0 0 auto;
+  }
+  .chat-ava {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #1D5FB8, #0F2747);
+    color: #FFFFFF; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; flex: 0 0 auto;
+  }
+  .chat-head-main { flex: 1 1 auto; min-width: 0; }
+  .chat-head-main b { display: block; font-size: 14.5px; }
+  .chat-head-main small {
+    display: block; font-size: 11.5px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chat-head-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 6px 9px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .icon-btn:disabled { opacity: .45; cursor: default; }
+  .chat-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 6px;
+    background: var(--bg);
+  }
+  .day-div { text-align: center; margin: 4px 0 12px; }
+  .day-div span {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .msg { display: flex; gap: 7px; align-items: flex-start; margin-bottom: 12px; }
+  .msg.me { justify-content: flex-end; }
+  .msg .who {
+    width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+    background: linear-gradient(135deg, #1D5FB8, #0F2747);
+    color: #FFFFFF; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  }
+  .msg .col { max-width: 82%; min-width: 0; }
+  .msg.me .col { display: flex; flex-direction: column; align-items: flex-end; }
+  .bubble {
+    padding: 9px 12px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .msg.her .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top-left-radius: 5px;
+  }
+  .msg.me .bubble {
+    background: #1D5FB8;
+    color: #FFFFFF;
+    border-top-right-radius: 5px;
+  }
+  .msg-meta {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 4px; font-size: 11px; color: var(--muted);
+  }
+  .st {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700;
+  }
+  .st.pending {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .st.pending::before {
+    content: "";
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--muted);
+    animation: chatPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes chatPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  .st.done { background: var(--blue-soft); color: var(--blue); }
+  .st.failed { background: var(--red-soft); color: var(--red); }
+  .chat-empty {
+    text-align: center; color: var(--muted);
+    font-size: 12.5px; line-height: 1.7; padding: 30px 12px;
+  }
+  .chat-empty b { display: block; color: var(--text); font-size: 14px; margin-bottom: 6px; }
+  .chat-empty a { color: var(--blue); }
+  .chat-hint { text-align: center; font-size: 11.5px; color: var(--muted); margin: 2px 0 10px; }
+  .chat-warn {
+    background: var(--red-soft);
+    border: 1px solid var(--red);
+    color: var(--red);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.55;
+    margin: 0 0 12px;
+  }
+  .chat-composer {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 7px;
+    align-items: flex-end;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  #chatInput {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 42px;
+    max-height: 160px;
+    resize: none;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  #chatInput:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+  .chat-send {
+    flex: 0 0 auto;
+    height: 42px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: #1D5FB8;
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chat-send:disabled { opacity: .45; cursor: default; }
+
+  /* 연결 설정 */
+  .set-toggle {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: transparent; border: 0; padding: 0;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text);
+    text-align: left; cursor: pointer;
+  }
+  .set-toggle .chev { font-size: 10px; color: var(--muted); transition: transform .15s ease; }
+  .set-toggle.open .chev { transform: rotate(180deg); }
+  .set-body { display: none; margin-top: 12px; }
+  .set-body.open { display: block; }
+  .token-row { display: flex; gap: 6px; align-items: stretch; }
+  .token-row input { flex: 1 1 auto; min-width: 0; }
+  .mini-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    flex: 0 0 auto;
+  }
+  .set-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .set-btns .btn-primary, .set-btns .btn-secondary { padding: 10px; font-size: 12.5px; }
+  .set-status { font-size: 12px; line-height: 1.55; margin-top: 9px; color: var(--muted); word-break: break-word; }
+  .set-status.ok { color: #1D7A46; }
+  .set-status.err { color: var(--red); }
+  @media (prefers-color-scheme: dark) { .set-status.ok { color: #3FB950; } }
+  .help-list { font-size: 12.5px; line-height: 1.75; margin: 0; padding-left: 17px; }
+  .help-list li { margin-bottom: 3px; }
+  .help-list code {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 11.5px;
+  }
+
+  /* 특장 · 별도 품목 (윙바디·탑차처럼 차량가와 따로 잡히는 금액) */
+  .extra-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 132px 32px;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .extra-row input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-sub);
+    color: var(--text);
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .extra-row .ex-note { grid-column: 1 / span 3; font-size: 12px; }
+  .extra-del {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--red);
+    border-radius: 9px;
+    height: 36px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .extra-sum {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 13px; font-weight: 700; color: var(--blue);
+  }
+  .extra-empty { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .preview-sub { white-space: pre-line; }
+
+  .hidden { display: none !important; }
+</style>
+<!-- Car Strip -->
+  <div class="card" id="carCard">
+    <div class="sec-title">
+      <span>등록된 견적 차종</span>
+      <span id="carCountBadge" style="font-size:12px;color:var(--blue)"></span>
+    </div>
+    <div class="car-strip" id="carStrip"></div>
+    <a data-action="pick-estimate" class="btn-prompt" href="prompt:새 견적서 사진 보낼게요. 라라톡에 추가하고 고객 안내 만들어 주세요.">
+      📸 새 견적서 사진 라라에게 보내기
+    </a>
+  </div>
+<!-- View Switcher -->
+<!-- SINGLE VIEW -->
+  <div id="singleView" class="grid-layout">
+    <div>
+      <div class="card">
+        <div class="sec-title">
+          <span>기본 가격 · 일정</span>
+          <button onclick="deleteActiveCar()" style="border:0;background:transparent;color:var(--red);font-size:12px;font-weight:600;cursor:pointer">이 차종 삭제</button>
+        </div>
+        <div class="field-grid">
+          <div class="field full">
+            <label>차종명</label>
+            <input id="fTitle" oninput="updateField('title', this.value)">
+          </div>
+          <div class="field full">
+            <label>선택품목 / 옵션</label>
+            <input id="fOption" oninput="updateField('option', this.value)">
+          </div>
+          <div class="field">
+            <label>순수차량가 (원)</label>
+            <input id="fPrice" type="number" class="mono" oninput="updateNum('carPrice', this.value)">
+          </div>
+          <div class="field">
+            <label>차량 할인 (원)</label>
+            <input id="fDiscount" type="number" class="mono" oninput="updateNum('discount', this.value)">
+          </div>
+          <div class="field">
+            <label>탁송료 (원)</label>
+            <input id="fDelivery" type="number" class="mono" oninput="updateNum('deliveryFee', this.value)">
+          </div>
+          <div class="field">
+            <label>탁송 지역</label>
+            <input id="fRegion" oninput="updateField('deliveryRegion', this.value)">
+          </div>
+          <div class="field">
+            <label>예상 등록비 (원)</label>
+            <input id="fRegFee" type="number" class="mono" oninput="updateNum('regFee', this.value)">
+          </div>
+          <div class="field">
+            <label>의무보험 (원)</label>
+            <input id="fIns" type="number" class="mono" oninput="updateNum('mandatoryIns', this.value)">
+          </div>
+          <div class="field full">
+            <label>출고 예상 일정 / 주의사항</label>
+            <textarea id="fSchedule" oninput="updateField('scheduleNote', this.value)"></textarea>
+          </div>
+          <div class="field full">
+            <label>차량 사양 (안내문·이미지에 함께 표시)</label>
+            <input id="fSpec" oninput="updateField('spec', this.value)" placeholder="예: 슈퍼캡 극초장축 고상 F170 프레스티지 ZF8단 자동 (WQ9FUJPCP …)">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span>특장 · 별도 품목</span>
+          <button onclick="addExtra()" style="border:0;background:transparent;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer">+ 특장 추가</button>
+        </div>
+        <div id="extraList"></div>
+        <div class="extra-sum" id="extraSum" style="display:none">
+          <span>특장 합계</span><span class="mono" id="extraSumValue"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>지원 혜택 · 서비스 품목</span></div>
+        <div class="chip-group" id="supportChips" style="margin-bottom:10px"></div>
+        <div class="chip-group" id="serviceChips"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="preview-header" id="prevTitle"></div>
+        <div class="preview-sub" id="prevSub"></div>
+        <table class="sum-table" id="prevTable"></table>
+        <div style="padding:12px 14px">
+          <div id="prevNote" style="font-size:12.5px;color:var(--blue);background:var(--blue-soft);padding:10px;border-radius:8px;margin-bottom:10px"></div>
+          <div class="action-row">
+            <button class="btn-primary" onclick="downloadInfographic()">🖼️ 안내표 이미지 저장</button>
+            <button class="btn-secondary" onclick="selectMsg('singleMsgPreview')">📋 멘트 전체 선택</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>카톡 전송용 요약 멘트 (길게 눌러 복사)</span></div>
+        <div class="msg-box" id="singleMsgPreview"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE VIEW -->
+  <div id="compareView" class="hidden">
+    <div class="card">
+      <div class="sec-title">
+        <span>차종별 한눈에 비교</span>
+        <button class="btn-secondary" style="padding:6px 12px;font-size:12px" onclick="selectMsg('compareMsgPreview')">📋 비교 멘트 선택</button>
+      </div>
+      <div class="compare-wrap">
+        <table class="compare-tbl" id="compareTable"></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title"><span>다차종 비교 카톡 멘트 미리보기</span></div>
+      <div class="msg-box" id="compareMsgPreview"></div>
+    </div>
+  </div>
+
+  <!-- REPLY VIEW (답문의) -->
+  <div id="replyView" class="grid-layout hidden">
+    <div>
+      <div class="card">
+        <div class="sec-title">
+          <span>고객 · 상담 정보</span>
+          <button onclick="clearReply()" style="border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer">입력 비우기</button>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>고객 성함</label>
+            <input id="rName" placeholder="예: 김철수" oninput="updateReply('name', this.value)">
+          </div>
+          <div class="field">
+            <label>고객 연락처 (선택)</label>
+            <input id="rPhone" type="tel" inputmode="tel" placeholder="예: 010-1234-5678" oninput="updateReply('phone', this.value)">
+          </div>
+          <div class="field full">
+            <label>관심 차종 / 메모 (선택)</label>
+            <input id="rMemo" placeholder="예: 그랜저 하이브리드 / 포터2 윙바디 / 12월 출고 희망" oninput="updateReply('memo', this.value)">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>상담 경로 (하나 선택)</span></div>
+        <div class="chip-group" id="rPathChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>세부 상황 (여러 개 선택)</span></div>
+        <div class="chip-group" id="rDetailChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>톤 선택</span></div>
+        <div class="chip-group" id="rToneChips"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="preview-header">답문의 멘트 미리보기</div>
+        <div class="preview-sub" id="rPreviewSub"></div>
+        <div style="padding:12px 14px">
+          <div class="msg-box" id="replyMsgPreview" style="max-height:360px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="action-row">
+          <button class="btn-secondary" onclick="selectMsg('replyMsgPreview')">📋 멘트 전체 선택</button>
+          <a class="btn-primary" id="smsBtn" href="#" onclick="openSms(event)">✉️ 문자 앱으로 열기</a>
+        </div>
+        <div id="smsHint" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5">연락처를 넣으면 문자 앱에 보낼 내용까지 채워서 열립니다. 문자 앱이 열리지 않으면 <b>멘트 전체 선택</b>으로 복사해 붙여넣어 주세요.</div>
+      </div>
+    </div>
+  </div>
+<!-- LARA CHAT VIEW -->
+<!-- Add Car Modal -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <h3>새 견적 차종 추가</h3>
+    <div class="field">
+      <label>차종명</label>
+      <input id="nTitle" placeholder="예: 2026 포터2 내장탑차 모던플러스 오토">
+    </div>
+    <div class="field">
+      <label>옵션</label>
+      <input id="nOption" placeholder="예: 기본형 또는 내비게이션패키지 I">
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label>순수차량가 (원)</label>
+        <input id="nPrice" type="number" class="mono" placeholder="25000000">
+      </div>
+      <div class="field">
+        <label>탁송료 (원)</label>
+        <input id="nDelivery" type="number" class="mono" placeholder="350000">
+      </div>
+      <div class="field">
+        <label>탁송 지역</label>
+        <input id="nRegion" placeholder="예: 안산·시흥">
+      </div>
+      <div class="field">
+        <label>예상 등록비 (원)</label>
+        <input id="nRegFee" type="number" class="mono" placeholder="1300000">
+      </div>
+    </div>
+    <div class="field">
+      <label>출고 일정 메모</label>
+      <input id="nSchedule" placeholder="예: 바로 출고 가능">
+    </div>
+    <div class="action-row">
+      <button class="btn-prompt" style="margin:0" onclick="closeAddModal()">취소</button>
+      <button class="btn-primary" onclick="saveNewCar()">추가하기</button>
+    </div>
+  </div>
+</div>
+<canvas id="exportCanvas" width="1400" height="1900" class="hidden"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_CARS = [
+  {
+    id: "porter-cargo-26",
+    title: "2026 포터2 카고 초장축 슈퍼캡 프리미엄 오토",
+    shortName: "포터2 카고 프리미엄",
+    option: "중량짐용 후륜현가장치 (60,000원)",
+    carPrice: 24990000,
+    discount: 0,
+    deliveryFee: 334000,
+    deliveryRegion: "안산·시흥",
+    regFee: 1282940,
+    mandatoryIns: 2800,
+    scheduleNote: "바로 출고 가능합니다. (별도 차량 할인 없음)",
+    corpPromo: true,
+    deliverySupport: 200000,
+    regSupport: 87000,
+    services: {
+      dashcam: true,
+      tinting: true,
+      ppf: true,
+      floor: true,
+      mat: false,
+      toolbox: false,
+      lpg: true,
+      hipass: false
+    }
+  },
+  {
+    id: "porter-wing-26",
+    title: "2026 포터2 윙바디 초장축 슈퍼캡 스마트 오토(전동식)",
+    shortName: "포터2 윙바디 전동식",
+    option: "내비게이션패키지 I (1,500,000원)",
+    carPrice: 33440000,
+    discount: 0,
+    deliveryFee: 508000,
+    deliveryRegion: "안산·옥천",
+    regFee: 1690540,
+    mandatoryIns: 2800,
+    scheduleNote: "외주업체에 차량이 있으나 작업 시간 소요로 2주 이상 걸릴 수 있으며, 연말이라 물량에 차질이 생길 수 있어 빠른 계약을 권장드립니다.",
+    corpPromo: true,
+    deliverySupport: 200000,
+    regSupport: 87000,
+    services: {
+      dashcam: true,
+      tinting: true,
+      ppf: true,
+      floor: false,
+      mat: true,
+      toolbox: true,
+      lpg: true,
+      hipass: false
+    }
+  },
+  {
+    id: "mighty-103-wing",
+    title: "마이티 10.3톤 샤시캡 + 한중 R타입 윙바디 + 풀에어서스펜션",
+    shortName: "마이티 10.3톤 윙바디",
+    option: "샤시캡 슈퍼캡 극초장축 고상 · F170 프레스티지 · ZF8단 자동 · 크리미화이트",
+    spec: "마이티 10.3톤(허용총중량) 샤시캡 슈퍼캡 극초장축 고상 디젤 유로6D F170 프레스티지 ZF8단 자동 26PE 풀에어브레이크 · 크리미화이트/블랙/에코패키지 (WQ9FUJPCP F01 YAW/T9Y)",
+    carPrice: 75640000,
+    discount: 0,
+    deliveryFee: 212000,
+    deliveryRegion: "경기·평택",
+    regFee: 3803910,
+    mandatoryIns: 2400,
+    scheduleNote: "한중특장 R타입 윙바디 작업 후 출고 — 카고인증 후 구조변경 포함(취득세 2% 고객 부담) · 특장 A/S 1년 · 특장 견적 유효 15일",
+    corpPromo: false,
+    deliverySupport: 0,
+    regSupport: 0,
+    extras: [
+      {
+        name: "한중특장 R타입 윙바디",
+        amount: 23650000,
+        note: "내부 6,200×2,400×2,400mm(축간 4,900) · GRP 하이임팩트판넬 · 아연판 바닥·포스맥 사이드레일 · 스덴304 실린더 · 허니컴 뒷문 · 공구통·언더코팅·경광등·접이식 발판·E트랙 무상 포함, A/S 1년 (공급가 21,500,000 + 부가세 2,150,000)"
+      },
+      {
+        name: "풀에어서스펜션(서스빌)",
+        amount: 8800000,
+        note: "세부 사양 추후 반영 · 금액만 확정 (부가세 포함)"
+      }
+    ],
+    services: {
+      dashcam: false,
+      tinting: false,
+      ppf: false,
+      floor: false,
+      mat: false,
+      toolbox: false,
+      lpg: false,
+      hipass: false
+    }
+  }
+];
+
+const SERVICE_LABELS = [
+  ["dashcam", "FHD 2채널 블랙박스"],
+  ["tinting", "프리미엄 썬팅(반사필름)"],
+  ["ppf", "PPF(도어컵·도어엣지)"],
+  ["floor", "적재함 바닥보강(평작업)"],
+  ["mat", "1열 고무매트"],
+  ["toolbox", "작업용 공구함"],
+  ["lpg", "LPG 충전권"],
+  ["hipass", "하이패스 단말기"]
+];
+
+let mode = localStorage.getItem("est_mode") || "corp";
+let cars = (() => {
+  try {
+    const saved = localStorage.getItem("est_cars_v1");
+    return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_CARS));
+  } catch {
+    return JSON.parse(JSON.stringify(DEFAULT_CARS));
+  }
+})();
+let activeId = localStorage.getItem("est_active_id") || (cars[0] && cars[0].id);
+let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","chat","codex"].includes(v)) return v; } catch {} return "chat"; })();
+
+// 새로 추가된 기본 차종은 이미 저장된 목록에도 한 번씩 넣는다.
+// 한 번 넣은 차종은 기록해 두어, 일부러 지운 차종이 새로고침마다 되살아나지 않게 한다.
+(function seedDefaultCars() {
+  let seeded = [];
+  try {
+    seeded = JSON.parse(localStorage.getItem("est_seeded_cars") || "[]");
+  } catch {
+    seeded = [];
+  }
+  if (!Array.isArray(seeded)) seeded = [];
+  const have = cars.map(c => c.id);
+  let added = false;
+  DEFAULT_CARS.forEach(d => {
+    if (seeded.indexOf(d.id) !== -1) return;
+    seeded.push(d.id);
+    if (have.indexOf(d.id) === -1) {
+      cars.push(JSON.parse(JSON.stringify(d)));
+      added = true;
+    }
+  });
+  localStorage.setItem("est_seeded_cars", JSON.stringify(seeded));
+  if (added) localStorage.setItem("est_cars_v1", JSON.stringify(cars));
+})();
+
+function saveCars() {
+  localStorage.setItem("est_cars_v1", JSON.stringify(cars));
+}
+function getActive() {
+  return cars.find(c => c.id === activeId) || cars[0];
+}
+function fmt(n) {
+  return Number(n || 0).toLocaleString("ko-KR") + "원";
+}
+/** 값에 들어가는 따옴표·꺾쇠를 막아 입력칸 value 로 안전하게 넣는다. */
+function escAttr(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+/** 특장(별도 품목) 합계 */
+function extraTotal(c) {
+  return ((c && c.extras) || []).reduce((sum, x) => sum + Number(x.amount || 0), 0);
+}
+/** 총 판매금액 계(특장 포함) */
+function saleTotalOf(c) {
+  return c.carPrice - c.discount + c.deliveryFee + extraTotal(c);
+}
+/** 등록비 포함 총 납입금액 */
+function fullTotalOf(c) {
+  return saleTotalOf(c) + c.mandatoryIns + c.regFee;
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function setMode(m) {
+  mode = m;
+  localStorage.setItem("est_mode", m);
+  renderAll();
+}
+function setView(v) {
+  currentView = v;
+  sessionStorage.setItem("est_view", v);
+  renderAll();
+  chatOnViewChange();
+}
+function selectCar(id) {
+  activeId = id;
+  localStorage.setItem("est_active_id", id);
+  renderAll();
+}
+
+function updateField(key, val) {
+  const car = getActive();
+  if (!car) return;
+  car[key] = val;
+  if (key === "title") car.shortName = val.replace("2026 ", "").slice(0, 18);
+  saveCars();
+  renderPreview();
+  renderCarStrip();
+}
+function updateNum(key, val) {
+  const car = getActive();
+  if (!car) return;
+  car[key] = Number(val || 0);
+  saveCars();
+  renderPreview();
+  renderCarStrip();
+}
+function toggleSupport(key) {
+  const car = getActive();
+  if (!car) return;
+  if (key === "corpPromo") car.corpPromo = !car.corpPromo;
+  if (key === "deliverySupport") car.deliverySupport = car.deliverySupport ? 0 : 200000;
+  if (key === "regSupport") car.regSupport = car.regSupport ? 0 : 87000;
+  saveCars();
+  renderAll();
+}
+function toggleService(key) {
+  const car = getActive();
+  if (!car) return;
+  car.services[key] = !car.services[key];
+  saveCars();
+  renderAll();
+}
+
+function addExtra() {
+  const car = getActive();
+  if (!car) return;
+  car.extras = car.extras || [];
+  car.extras.push({ name: "특장 품목", amount: 0, note: "" });
+  saveCars();
+  renderAll();
+}
+function updateExtra(i, key, val) {
+  const car = getActive();
+  if (!car || !car.extras || !car.extras[i]) return;
+  car.extras[i][key] = key === "amount" ? Number(val || 0) : val;
+  saveCars();
+  renderCarStrip();
+  renderPreview();
+  renderCompare();
+  const sumValue = document.getElementById("extraSumValue");
+  if (sumValue) sumValue.textContent = fmt(extraTotal(car));
+}
+function removeExtra(i) {
+  const car = getActive();
+  if (!car || !car.extras) return;
+  car.extras.splice(i, 1);
+  saveCars();
+  renderAll();
+}
+
+function deleteActiveCar() {
+  if (cars.length <= 1) {
+    showToast("최소 1개 차종은 남아 있어야 해요.");
+    return;
+  }
+  cars = cars.filter(c => c.id !== activeId);
+  activeId = cars[0].id;
+  saveCars();
+  localStorage.setItem("est_active_id", activeId);
+  renderAll();
+  showToast("차종을 삭제했어요.");
+}
+
+function openAddModal() {
+  document.getElementById("addModal").classList.add("open");
+}
+function closeAddModal() {
+  document.getElementById("addModal").classList.remove("open");
+}
+function saveNewCar() {
+  const title = document.getElementById("nTitle").value.trim() || "새 견적 차종";
+  const carPrice = Number(document.getElementById("nPrice").value || 0);
+  const deliveryFee = Number(document.getElementById("nDelivery").value || 0);
+  const regFee = Number(document.getElementById("nRegFee").value || 0);
+  const newCar = {
+    id: "car-" + Date.now(),
+    title,
+    shortName: title.replace("2026 ", "").slice(0, 18),
+    option: document.getElementById("nOption").value.trim() || "기본 사양",
+    carPrice,
+    discount: 0,
+    deliveryFee,
+    deliveryRegion: document.getElementById("nRegion").value.trim() || "경기도",
+    regFee,
+    mandatoryIns: 2800,
+    scheduleNote: document.getElementById("nSchedule").value.trim() || "계약 후 출고 일정 확인",
+    corpPromo: mode === "corp",
+    deliverySupport: mode === "corp" ? 200000 : 0,
+    regSupport: 87000,
+    services: { dashcam: true, tinting: true, ppf: true, floor: false, mat: true, toolbox: false, lpg: false, hipass: false }
+  };
+  cars.push(newCar);
+  activeId = newCar.id;
+  saveCars();
+  localStorage.setItem("est_active_id", activeId);
+  closeAddModal();
+  renderAll();
+  showToast("새 차종이 추가됐어요.");
+}
+
+function renderCarStrip() {
+  const strip = document.getElementById("carStrip");
+  document.getElementById("carCountBadge").textContent = cars.length + "개 차종";
+  strip.innerHTML = cars.map(c => {
+    const total = fullTotalOf(c);
+    return `<button class="car-tab ${c.id === activeId ? 'active' : ''}" onclick="selectCar('${c.id}')">
+      <div class="c-name">${c.shortName}</div>
+      <div class="c-price mono">${fmt(total)}</div>
+    </button>`;
+  }).join("") + `<button class="btn-add-car" onclick="openAddModal()">+ 차종 추가</button>`;
+}
+
+function renderForm() {
+  const c = getActive();
+  if (!c) return;
+  document.getElementById("fTitle").value = c.title;
+  document.getElementById("fOption").value = c.option;
+  document.getElementById("fSpec").value = c.spec || "";
+  document.getElementById("fPrice").value = c.carPrice;
+  document.getElementById("fDiscount").value = c.discount;
+  document.getElementById("fDelivery").value = c.deliveryFee;
+  document.getElementById("fRegion").value = c.deliveryRegion;
+  document.getElementById("fRegFee").value = c.regFee;
+  document.getElementById("fIns").value = c.mandatoryIns;
+  document.getElementById("fSchedule").value = c.scheduleNote;
+
+  const sup = [];
+  if (mode === "corp") {
+    sup.push(`<button class="chip ${c.corpPromo ? 'on red' : ''}" onclick="toggleSupport('corpPromo')">현장관리법인 20만 할인</button>`);
+  }
+  sup.push(`<button class="chip ${c.deliverySupport ? 'on red' : ''}" onclick="toggleSupport('deliverySupport')">탁송비 20만 지원</button>`);
+  sup.push(`<button class="chip ${c.regSupport ? 'on red' : ''}" onclick="toggleSupport('regSupport')">등록대행 8.7만 전액지원</button>`);
+  document.getElementById("supportChips").innerHTML = sup.join("");
+
+  document.getElementById("serviceChips").innerHTML = SERVICE_LABELS.map(([k, label]) =>
+    `<button class="chip ${c.services[k] ? 'on' : ''}" onclick="toggleService('${k}')">${c.services[k] ? '✓ ' : ''}${label}</button>`
+  ).join("");
+
+  const extras = c.extras || [];
+  document.getElementById("extraList").innerHTML = extras.length
+    ? extras.map((x, i) => `
+      <div class="extra-row">
+        <input value="${escAttr(x.name)}" placeholder="품목명 (예: 한중특장 R타입 윙바디)" oninput="updateExtra(${i}, 'name', this.value)">
+        <input class="mono" type="number" value="${Number(x.amount || 0)}" oninput="updateExtra(${i}, 'amount', this.value)">
+        <button class="extra-del" onclick="removeExtra(${i})" title="이 품목 삭제">✕</button>
+        <input class="ex-note" value="${escAttr(x.note || '')}" placeholder="사양·비고 (안내문과 이미지에 함께 표시)" oninput="updateExtra(${i}, 'note', this.value)">
+      </div>`).join("")
+    : `<div class="extra-empty">특장이 따로 없는 차종이에요. 윙바디·탑차처럼 차량가와 따로 잡히면 + 특장 추가로 넣어 주세요.</div>`;
+  document.getElementById("extraSum").style.display = extras.length ? "flex" : "none";
+  document.getElementById("extraSumValue").textContent = fmt(extraTotal(c));
+}
+
+function buildSingleMessage(c) {
+  const extras = c.extras || [];
+  const extraSum = extraTotal(c);
+  const saleTotal = c.carPrice - c.discount + c.deliveryFee;
+  const fullTotal = saleTotal + extraSum + c.mandatoryIns + c.regFee;
+  const activeServices = SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l);
+
+  let lines = [
+    `안녕하세요, 현대자동차 어등대리점 김성빈입니다.`,
+    `요청하신 ${c.title} 견적 핵심 내용 정리해 드립니다.`,
+    ``,
+    `■ 차량 및 금액`,
+    `- 옵션: ${c.option}`,
+  ];
+  if (c.spec) lines.push(`- 차량 사양: ${c.spec}`);
+  lines.push(`- 순수차량가: ${fmt(c.carPrice)}` + (c.discount > 0 ? ` (할인 ${fmt(c.discount)})` : ` (차량 할인 없음)`));
+  lines.push(`- 탁송료(${c.deliveryRegion}): ${fmt(c.deliveryFee)}`);
+  if (extras.length) {
+    lines.push(`- 차량 계(특장 제외): ${fmt(saleTotal)}`);
+    extras.forEach(x => lines.push(`- 특장 ${x.name}: ${fmt(x.amount)}`));
+    lines.push(`- 특장 합계: ${fmt(extraSum)}`);
+    lines.push(`- 총 판매금액(특장 포함): ${fmt(saleTotal + extraSum)}`);
+  }
+  lines.push(`- 등록비용 포함 총 납입금액: ${fmt(fullTotal)} (예상 등록비 ${fmt(c.regFee)} 포함)`);
+  lines.push(``, `■ 출고 일정`, `- ${c.scheduleNote}`, ``, `■ 지원 및 서비스 사항`);
+  if (mode === "corp" && c.corpPromo) lines.push(`- 현장관리법인 20만 원 추가 할인 (기존 현대차 구매 이력 법인)`);
+  if (c.regSupport) lines.push(`- 번호판·등록대행 수수료 ${fmt(c.regSupport)} 전액 지원`);
+  if (c.deliverySupport) lines.push(`- 탁송료 출고 완료 후 ${fmt(c.deliverySupport)} 별도 지원`);
+  if (activeServices.length) lines.push(`- 용품/서비스: ${activeServices.join(", ")}`);
+  if (!(mode === "corp" && c.corpPromo) && !c.regSupport && !c.deliverySupport && !activeServices.length) {
+    lines.push(`- 별도 지원·용품 없이 견적서 금액 그대로 안내드립니다.`);
+  }
+  lines.push(``, `보시고 궁금하신 점 있으시면 편하게 말씀 부탁드립니다!`);
+  return lines.join("\n");
+}
+
+function buildCompareMessage() {
+  const targetLabel = mode === "corp" ? "법인" : "고객";
+  let lines = [
+    `안녕하세요, 현대자동차 어등대리점 김성빈입니다.`,
+    `요청하신 ${cars.length}가지 차종 견적서와 상세 안내표 전달드립니다. 상세 이미지 확인 전 핵심만 먼저 요약해 드립니다.`,
+    ``
+  ];
+  cars.forEach((c, idx) => {
+    const total = fullTotalOf(c);
+    const svcs = SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l);
+    lines.push(`■ ${idx + 1}. ${c.title}`);
+    lines.push(`- 옵션: ${c.option}`);
+    lines.push(`- 차량가 ${fmt(c.carPrice)}` + (extraTotal(c) ? ` + 특장 ${fmt(extraTotal(c))}` : ``) + ` / 등록비 포함 총 ${fmt(total)} (${c.deliveryRegion} 탁송 기준)`);
+    lines.push(`- 일정: ${c.scheduleNote}`);
+    if (svcs.length) lines.push(`- 서비스: ${svcs.join(", ")}`);
+    lines.push(``);
+  });
+  lines.push(`보시고 궁금하신 점이나 진행 원하시는 차종 있으시면 편하게 말씀 부탁드립니다!`);
+  return lines.join("\n");
+}
+
+function renderPreview() {
+  const c = getActive();
+  if (!c) return;
+  const extras = c.extras || [];
+  const extraSum = extraTotal(c);
+  const saleTotal = c.carPrice - c.discount + c.deliveryFee;
+  const fullTotal = saleTotal + extraSum + c.mandatoryIns + c.regFee;
+
+  document.getElementById("prevTitle").textContent = `${c.title} 안내`;
+  const sub = [`옵션: ${c.option}`];
+  if (c.spec) sub.push(`차량 사양: ${c.spec}`);
+  sub.push(`총 납입(등록비 포함): ${fmt(fullTotal)}`);
+  document.getElementById("prevSub").textContent = sub.join("\n");
+
+  const rows = [
+    ["차량 가격", fmt(c.carPrice), c.discount > 0 ? `${fmt(c.discount)} 할인` : "할인 없음", c.discount > 0 ? "badge-red" : ""],
+  ];
+  if (mode === "corp" && c.corpPromo) {
+    rows.push(["현장관리법인 할인", "200,000원", "조건 충족 시 추가 할인", "badge-red"]);
+  }
+  extras.forEach(x => rows.push([x.name, fmt(x.amount), "특장 포함", "badge-blue"]));
+  if (extras.length) rows.push(["특장 합계", fmt(extraSum), "차량가와 별도", "badge-blue"]);
+  rows.push(["탁송료 (" + c.deliveryRegion + ")", fmt(c.deliveryFee), c.deliverySupport ? `출고 후 ${fmt(c.deliverySupport)} 지원` : "별도", c.deliverySupport ? "badge-red" : ""]);
+  rows.push(["예상 등록비", fmt(c.regFee), c.regSupport ? `대행료 ${fmt(c.regSupport)} 전액 지원` : "예상 기준", c.regSupport ? "badge-red" : ""]);
+  rows.push(["임시번호판 의무보험", fmt(c.mandatoryIns), "별도", ""]);
+  rows.push(["등록비 포함 총 납입", fmt(fullTotal), extras.length ? "특장 포함" : "견적 기준", "badge-blue"]);
+
+  SERVICE_LABELS.forEach(([k, label]) => {
+    if (c.services[k]) rows.push([label, "장착 / 제공", "지원", "badge-blue"]);
+  });
+
+  document.getElementById("prevTable").innerHTML = `<thead><tr><th>구분</th><th style="text-align:right">금액/내용</th><th style="text-align:right">지원</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="${r[3]}">${r[2]}</td></tr>`).join("") + `</tbody>`;
+
+  document.getElementById("prevNote").textContent = `📌 ${c.scheduleNote}`;
+  document.getElementById("singleMsgPreview").textContent = buildSingleMessage(c);
+}
+
+function renderCompare() {
+  const tbl = document.getElementById("compareTable");
+  const head = `<tr><th>항목</th>` + cars.map(c => `<th>${c.shortName}</th>`).join("") + `</tr>`;
+  const row = (label, fn) => `<tr><td style="font-weight:700;color:var(--muted)">${label}</td>` + cars.map(c => `<td>${fn(c)}</td>`).join("") + `</tr>`;
+  tbl.innerHTML = `<thead>${head}</thead><tbody>` +
+    row("옵션", c => c.option) +
+    row("차량가", c => `<span class="mono">${fmt(c.carPrice)}</span>`) +
+    row("특장", c => extraTotal(c)
+      ? `<span class="mono">${fmt(extraTotal(c))}</span><br><small style="color:var(--muted)">${(c.extras || []).map(x => x.name).join(" · ")}</small>`
+      : `<span style="color:var(--muted)">-</span>`) +
+    row("탁송료", c => `<span class="mono">${fmt(c.deliveryFee)}</span><br><small style="color:var(--muted)">${c.deliveryRegion}</small>`) +
+    row("예상 등록비", c => `<span class="mono">${fmt(c.regFee)}</span>`) +
+    row("총 납입금액", c => `<strong class="mono" style="color:var(--blue)">${fmt(fullTotalOf(c))}</strong>`) +
+    row("출고 일정", c => c.scheduleNote) +
+    row("지원 품목", c => SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l).join(", ")) +
+    `</tbody>`;
+
+  document.getElementById("compareMsgPreview").textContent = buildCompareMessage();
+}
+
+/* ---------- 답문의 : 상담 후 고객 답변 멘트 ---------- */
+const REPLY_PATH_OPTS = [
+  {
+    key: "visit", emoji: "🏢", label: "내방·방문 상담",
+    standard: "오늘 바쁘신 와중에도 어등대리점까지 직접 방문해 주셔서 진심으로 감사드립니다.",
+    soft: "오늘 바쁘신데 어등대리점까지 직접 와 주셔서 정말 감사했어요."
+  },
+  {
+    key: "call", emoji: "📞", label: "전화 상담",
+    standard: "방금 전화로 소중한 시간 내어 문의해 주셔서 진심으로 감사드립니다.",
+    soft: "방금 전화로 시간 내어 문의해 주셔서 정말 감사했어요."
+  },
+  {
+    key: "online", emoji: "💬", label: "온라인·톡 상담",
+    standard: "문의 남겨주셔서 진심으로 감사드립니다.",
+    soft: "문의 남겨주셔서 정말 감사해요."
+  }
+];
+const REPLY_DETAIL_OPTS = [
+  {
+    key: "quote", label: "견적서 전달",
+    standard: "말씀하신 조건으로 정리한 견적서 함께 보내드립니다.",
+    soft: "말씀하신 조건으로 정리한 견적서 같이 보내드려요."
+  },
+  {
+    key: "testdrive", label: "시승·일정 조율",
+    standard: "원하시는 날짜에 편하게 시승 및 일정 맞춰보실 수 있도록 준비해 두겠습니다.",
+    soft: "원하시는 날짜에 편하게 시승하고 일정 맞춰보실 수 있게 준비해 둘게요."
+  },
+  {
+    key: "finance", label: "할부·금융 비교",
+    standard: "부담 덜으실 수 있는 할부·금융 조건도 꼼꼼히 비교해서 안내드리겠습니다.",
+    soft: "부담 덜으시게 할부·금융 조건도 꼼꼼히 비교해서 알려드릴게요."
+  },
+  {
+    key: "stock", label: "재고·출고 확인",
+    standard: "가장 빠르게 받아보실 수 있는 재고 및 출고 일정 확인되는 대로 바로 연락드리겠습니다.",
+    soft: "가장 빨리 받아보실 수 있는 재고랑 출고 일정 확인되는 대로 바로 연락드릴게요."
+  }
+];
+const REPLY_TONE_OPTS = [
+  { key: "standard", label: "정중·표준" },
+  { key: "soft", label: "부드럽고 친근하게" }
+];
+
+let replyState = { name: "", phone: "", memo: "", path: "", details: [], tone: "standard" };
+
+function replyStorageGet(key, fallback) {
+  try {
+    const v = localStorage.getItem("est_reply_" + key);
+    return v === null ? fallback : v;
+  } catch { return fallback; }
+}
+function replyStorageSet(key, value) {
+  try {
+    localStorage.setItem("est_reply_" + key, typeof value === "string" ? value : JSON.stringify(value));
+  } catch {}
+}
+function replyStorageClear() {
+  try {
+    ["name", "phone", "memo", "path", "details", "tone"].forEach(k => localStorage.removeItem("est_reply_" + k));
+  } catch {}
+}
+function loadReplyState() {
+  replyState.name = replyStorageGet("name", "");
+  replyState.phone = replyStorageGet("phone", "");
+  replyState.memo = replyStorageGet("memo", "");
+  replyState.path = replyStorageGet("path", "");
+  replyState.tone = replyStorageGet("tone", "standard");
+  let details = [];
+  try { details = JSON.parse(replyStorageGet("details", "[]")); } catch { details = []; }
+  replyState.details = Array.isArray(details) ? details.filter(k => REPLY_DETAIL_OPTS.some(o => o.key === k)) : [];
+  if (!REPLY_TONE_OPTS.some(o => o.key === replyState.tone)) replyState.tone = "standard";
+  if (replyState.path && !REPLY_PATH_OPTS.some(o => o.key === replyState.path)) replyState.path = "";
+}
+function syncReplyInputs() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el && el.value !== v) el.value = v; };
+  set("rName", replyState.name);
+  set("rPhone", replyState.phone);
+  set("rMemo", replyState.memo);
+}
+function updateReply(key, value) {
+  replyState[key] = value;
+  replyStorageSet(key, value);
+  renderReplyPreview();
+}
+function setReplyPath(key) {
+  replyState.path = replyState.path === key ? "" : key;
+  replyStorageSet("path", replyState.path);
+  renderReplyChips();
+  renderReplyPreview();
+}
+function toggleReplyDetail(key) {
+  const i = replyState.details.indexOf(key);
+  if (i >= 0) replyState.details.splice(i, 1); else replyState.details.push(key);
+  replyStorageSet("details", replyState.details);
+  renderReplyChips();
+  renderReplyPreview();
+}
+function setReplyTone(key) {
+  replyState.tone = key;
+  replyStorageSet("tone", key);
+  renderReplyChips();
+  renderReplyPreview();
+}
+function clearReply() {
+  replyState = { name: "", phone: "", memo: "", path: "", details: [], tone: "standard" };
+  replyStorageClear();
+  renderReply();
+  showToast("입력칸을 비웠어요.");
+}
+function replyName() {
+  const n = (replyState.name || "").trim();
+  return n ? n + " 님" : "고객님";
+}
+function buildReplyMessage() {
+  const soft = replyState.tone === "soft";
+  const name = replyName();
+  const memo = (replyState.memo || "").trim();
+  const pathOpt = REPLY_PATH_OPTS.find(o => o.key === replyState.path);
+  const details = REPLY_DETAIL_OPTS.filter(o => replyState.details.indexOf(o.key) >= 0);
+
+  const lines = [];
+  lines.push(soft ? `안녕하세요, ${name} :)` : `안녕하세요, ${name}.`);
+  lines.push(`현대자동차 어등대리점 김성빈입니다.`);
+  lines.push(``);
+  lines.push(pathOpt ? pathOpt[soft ? "soft" : "standard"] : (soft ? "문의 남겨주셔서 정말 감사해요." : "문의 주셔서 진심으로 감사드립니다."));
+  lines.push(``);
+  if (memo) {
+    lines.push(soft
+      ? `말씀 주신 "${memo}" 건은 제가 직접 챙겨서 다시 알려드릴게요.`
+      : `말씀 주신 "${memo}" 관련 내용은 제가 직접 확인해서 다시 안내드리겠습니다.`);
+    lines.push(``);
+  }
+  if (details.length) {
+    details.forEach(o => lines.push(o[soft ? "soft" : "standard"]));
+  } else if (!memo) {
+    lines.push(soft ? "궁금하신 부분은 제가 하나하나 확인해서 알려드릴게요." : "문의 주신 내용은 제가 직접 확인해서 다시 안내드리겠습니다.");
+  }
+  lines.push(``);
+  lines.push(soft ? "궁금한 점 있으시면 언제든 편하게 연락 주세요!" : "궁금하신 점이나 더 알고 싶으신 부분 있으시면 언제든 편하게 연락 주시기 바랍니다.");
+  lines.push(``);
+  lines.push(`현대자동차 어등대리점 김성빈 올림`);
+  { const ph = window.LaraCard ? LaraCard.phone() : ''; if (ph) lines.push(ph); }
+  return lines.join("\n");
+}
+function replySmsHref() {
+  const digits = (replyState.phone || "").replace(/[^0-9+]/g, "");
+  if (!digits) return "";
+  return `sms:${digits}?body=${encodeURIComponent(buildReplyMessage())}`;
+}
+function openSms(e) {
+  if (!replySmsHref()) {
+    if (e) e.preventDefault();
+    showToast("고객 연락처를 먼저 입력해 주세요.");
+    return false;
+  }
+  return true;
+}
+function renderReplyChips() {
+  const pathEl = document.getElementById("rPathChips");
+  if (pathEl) {
+    pathEl.innerHTML = REPLY_PATH_OPTS.map(o =>
+      `<button class="chip ${replyState.path === o.key ? 'on' : ''}" onclick="setReplyPath('${o.key}')">${o.emoji} ${o.label}</button>`
+    ).join("");
+  }
+  const detailEl = document.getElementById("rDetailChips");
+  if (detailEl) {
+    detailEl.innerHTML = REPLY_DETAIL_OPTS.map(o => {
+      const on = replyState.details.indexOf(o.key) >= 0;
+      return `<button class="chip ${on ? 'on' : ''}" onclick="toggleReplyDetail('${o.key}')">${on ? '✓ ' : ''}${o.label}</button>`;
+    }).join("");
+  }
+  const toneEl = document.getElementById("rToneChips");
+  if (toneEl) {
+    toneEl.innerHTML = REPLY_TONE_OPTS.map(o =>
+      `<button class="chip ${replyState.tone === o.key ? 'on' : ''}" onclick="setReplyTone('${o.key}')">${o.label}</button>`
+    ).join("");
+  }
+}
+function renderReplyPreview() {
+  const msg = buildReplyMessage();
+  const box = document.getElementById("replyMsgPreview");
+  if (box) box.textContent = msg;
+  const sub = document.getElementById("rPreviewSub");
+  if (sub) {
+    const pathLabel = (REPLY_PATH_OPTS.find(o => o.key === replyState.path) || {}).label || "경로 미선택";
+    const toneLabel = (REPLY_TONE_OPTS.find(o => o.key === replyState.tone) || {}).label || "정중·표준";
+    sub.textContent = `${replyName()} · ${pathLabel} · ${toneLabel} · ${msg.length}자 (공백 포함)`;
+  }
+  const btn = document.getElementById("smsBtn");
+  if (btn) {
+    const href = replySmsHref();
+    btn.setAttribute("href", href || "#");
+    btn.style.opacity = href ? "1" : "0.55";
+  }
+}
+function renderReply() {
+  syncReplyInputs();
+  renderReplyChips();
+  renderReplyPreview();
+}
+
+function renderAll() {
+  document.getElementById("modeCorp").classList.toggle("active", mode === "corp");
+  document.getElementById("modePersonal").classList.toggle("active", mode === "personal");
+  document.getElementById("tabSingle").classList.toggle("active", currentView === "single");
+  document.getElementById("tabCompare").classList.toggle("active", currentView === "compare");
+  document.getElementById("tabReply").classList.toggle("active", currentView === "reply");
+  document.getElementById("tabChat").classList.toggle("active", currentView === "chat");
+  document.getElementById("singleView").classList.toggle("hidden", currentView !== "single");
+  document.getElementById("compareView").classList.toggle("hidden", currentView !== "compare");
+  document.getElementById("replyView").classList.toggle("hidden", currentView !== "reply");
+  document.getElementById("chatView").classList.toggle("hidden", currentView !== "chat");
+  document.getElementById("carCard").classList.toggle("hidden", currentView === "reply" || currentView === "chat");
+
+  renderCarStrip();
+  renderForm();
+  renderPreview();
+  renderCompare();
+  renderReply();
+}
+
+function selectMsg(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  try {
+    document.execCommand("copy");
+    showToast("전체 선택 및 복사했어요!");
+  } catch {
+    showToast("전체 선택됐어요! 복사 버튼을 눌러 주세요.");
+  }
+}
+
+function wrapCanvas(ctx, text, maxWidth) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ");
+  const lines = [];
+  let line = "";
+  words.forEach(word => {
+    const test = line ? line + " " + word : word;
+    if (!line || ctx.measureText(test).width <= maxWidth) {
+      line = test;
+    } else {
+      lines.push(line);
+      line = word;
+    }
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+
+function downloadInfographic() {
+  const c = getActive();
+  const canvas = document.getElementById("exportCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = 1400;
+  const PAD = 56;
+  const extras = c.extras || [];
+  const extraSum = extraTotal(c);
+  const total = fullTotalOf(c);
+
+  const rows = [
+    ["차량 가격", fmt(c.carPrice), c.discount > 0 ? fmt(c.discount) + " 할인" : "할인 없음", "#1A1D24"],
+  ];
+  if (mode === "corp" && c.corpPromo) rows.push(["현장관리법인 할인", "200,000원", "조건 충족 시 추가", "#C93B3B"]);
+  extras.forEach(x => rows.push([x.name, fmt(x.amount), "특장 포함", "#1D5FB8"]));
+  if (extras.length) rows.push(["특장 합계", fmt(extraSum), "차량가와 별도", "#1D5FB8"]);
+  rows.push(["탁송료 (" + c.deliveryRegion + ")", fmt(c.deliveryFee), c.deliverySupport ? "출고 후 " + fmt(c.deliverySupport) + " 지원" : "별도", c.deliverySupport ? "#C93B3B" : "#1A1D24"]);
+  if (c.regSupport) rows.push(["번호판+등록대행", fmt(c.regSupport), "전액 지원", "#C93B3B"]);
+  rows.push(["예상 등록비", fmt(c.regFee), "등록지 기준", "#1A1D24"]);
+  rows.push(["임시번호판 의무보험", fmt(c.mandatoryIns), "별도", "#1A1D24"]);
+  rows.push(["등록비 포함 총 납입", fmt(total), extras.length ? "특장 포함" : "견적 기준", "#1D5FB8"]);
+  SERVICE_LABELS.forEach(([k, label]) => {
+    if (c.services[k]) rows.push([label, "장착 / 제공", "지원", "#1D5FB8"]);
+  });
+
+  // 글줄을 먼저 재서 높이를 정한다(사양·비고가 길어도 잘리지 않게).
+  ctx.font = "22px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  const optionLines = wrapCanvas(ctx, `옵션: ${c.option}`, W - PAD * 2 - 36);
+  ctx.font = "19px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  const specLines = c.spec ? wrapCanvas(ctx, `차량 사양: ${c.spec}`, W - PAD * 2 - 36) : [];
+  const amountLine = `차량가 ${fmt(c.carPrice)}` + (extraSum ? `  |  특장 ${fmt(extraSum)}` : "") + `  |  등록비 포함 ${fmt(total)}`;
+  const noteLines = wrapCanvas(ctx, "※ " + c.scheduleNote, W - PAD * 2 - 40);
+  ctx.font = "18px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  const extraLines = [];
+  extras.forEach(x => {
+    if (!x.note) return;
+    wrapCanvas(ctx, `${x.name}: ${x.note}`, W - PAD * 2 - 40).forEach(l => extraLines.push(l));
+  });
+
+  const headH = 24 + (optionLines.length + specLines.length + 1) * 32;
+  const H = 108 + headH + 32 + 56 + 46 + rows.length * 62
+    + (extraLines.length ? 28 + extraLines.length * 28 : 0)
+    + 32 + (26 + noteLines.length * 30) + 40;
+  canvas.height = H;
+  canvas.width = W;
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, W, H);
+
+  // 제목
+  ctx.fillStyle = "#1A1D24";
+  ctx.font = "bold 42px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText(c.title + " 안내", PAD, 82);
+
+  // 요약 상자 (옵션 · 차량 사양 · 금액)
+  let y = 108;
+  ctx.fillStyle = "#F3F6FA";
+  ctx.fillRect(PAD, y, W - PAD * 2, headH);
+  let ly = y + 40;
+  ctx.fillStyle = "#183354";
+  ctx.font = "22px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  optionLines.forEach(l => { ctx.fillText(l, PAD + 18, ly); ly += 32; });
+  ctx.fillStyle = "#4A5A6E";
+  ctx.font = "19px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  specLines.forEach(l => { ctx.fillText(l, PAD + 18, ly); ly += 32; });
+  ctx.fillStyle = "#1D5FB8";
+  ctx.font = "bold 22px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText(amountLine, PAD + 18, ly);
+  y += headH + 32;
+
+  // 표
+  ctx.fillStyle = "#183354";
+  ctx.fillRect(PAD, y, W - PAD * 2, 56);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 24px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText("한눈에 보는 비용 및 지원사항", PAD + 24, y + 37);
+  y += 56;
+
+  ctx.fillStyle = "#E8EEF5";
+  ctx.fillRect(PAD, y, W - PAD * 2, 46);
+  ctx.fillStyle = "#1A1D24";
+  ctx.font = "bold 20px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText("구분", PAD + 24, y + 30);
+  ctx.fillText("금액 / 내용", 560, y + 30);
+  ctx.fillText("지원", 1020, y + 30);
+  y += 46;
+
+  rows.forEach((r, i) => {
+    ctx.fillStyle = i % 2 === 0 ? "#FFFFFF" : "#FAFBFD";
+    ctx.fillRect(PAD, y, W - PAD * 2, 62);
+    ctx.strokeStyle = "#DCE4EE";
+    ctx.strokeRect(PAD, y, W - PAD * 2, 62);
+    ctx.fillStyle = "#1A1D24";
+    ctx.font = "20px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+    ctx.fillText(r[0], PAD + 24, y + 38);
+    ctx.fillText(r[1], 560, y + 38);
+    ctx.fillStyle = r[3];
+    ctx.font = "bold 20px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+    ctx.fillText(r[2], 1020, y + 38);
+    y += 62;
+  });
+
+  // 특장 사양 (표 아래 작은 글씨)
+  if (extraLines.length) {
+    y += 28;
+    ctx.fillStyle = "#64748B";
+    ctx.font = "18px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+    extraLines.forEach(l => { ctx.fillText(l, PAD + 20, y); y += 28; });
+  }
+
+  // 안내 문구
+  y += 32;
+  const noteH = 26 + noteLines.length * 30;
+  ctx.fillStyle = "#F1F6FC";
+  ctx.fillRect(PAD, y, W - PAD * 2, noteH);
+  ctx.strokeStyle = "#8AB4E8";
+  ctx.strokeRect(PAD, y, W - PAD * 2, noteH);
+  ctx.fillStyle = "#183354";
+  ctx.font = "19px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  noteLines.forEach((l, i) => ctx.fillText(l, PAD + 20, y + 34 + i * 30));
+  y += noteH + 20;
+
+  // Footer
+  ctx.fillStyle = "#183354";
+  ctx.font = "bold 18px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
+  ctx.fillText(window.LaraCard ? LaraCard.footer("현대자동차 어등대리점  |  김성빈 카마스터") : "현대자동차 어등대리점  |  김성빈 카마스터", 56, y + 10);
+
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = `${c.shortName.replace(/\s+/g, "_")}_안내표.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast("안내표 이미지를 저장했어요!");
+}
+
+loadReplyState();
+renderAll();
+</script>

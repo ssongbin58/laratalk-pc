@@ -56,7 +56,7 @@ function cxToast(msg) {
 
 async function cxApi(path, opts) {
   if (typeof laraApi === 'function') return laraApi(path, opts);
-  const init = { method: (opts && opts.method) || 'GET', cache: 'no-store', headers: { 'x-laratalk': '1' } };
+  const init = { method: (opts && opts.method) || 'GET', cache: 'no-store', headers: { 'x-raratalk': '1', 'x-laratalk': '1' } };
   if (opts && opts.body !== undefined) {
     init.headers['content-type'] = 'application/json';
     init.body = JSON.stringify(opts.body);
@@ -100,6 +100,27 @@ function cxSetStatusBadge(state, text) {
   const badge = cxEl('cxBadge');
   if (badge) badge.dataset.state = state;
   cxSetText('cxBadgeText', text);
+}
+
+function cxRenderWorkStatus() {
+  const badge = cxEl('cxWorkStatus');
+  if (!badge) return;
+  const job = cx.job;
+  let state = 'idle';
+  let text = '코덱스 작업 대기 중';
+  if ((job && job.state === 'running') || (!job && cx.live && !cx.live.failed)) {
+    state = 'running';
+    text = `🟡 코덱스 작업 중 (${cxDuration(Date.now() - cx.runningSince)})`;
+  } else if (job && job.state === 'done') {
+    state = 'done';
+    text = `✅ 작업 완료 (${cxDuration(job.elapsed_ms || 0)})`;
+  } else if (job || (cx.live && cx.live.failed)) {
+    state = 'error';
+    text = '⚠️ 오류·중지';
+  }
+  badge.dataset.state = state;
+  // 경과 시간이 바뀌지 않았으면 스크린 리더에 같은 문구를 다시 알리지 않는다.
+  if (badge.textContent !== text) badge.textContent = text;
 }
 
 function cxRenderStatus(st) {
@@ -238,7 +259,6 @@ async function cxRun() {
     return;
   }
   if (r.data.job) cxApplyJob(r.data.job); // new job: cxApplyJob clears the old log
-  cxStartTicker();
 }
 
 async function cxStop() {
@@ -423,6 +443,9 @@ function cxTurnBegin(prompt, folder, mode) {
   cxSetText('cxTimer', '');
   cxSetText('cxJobTitle', '작업 로그 — ' + folder);
   cx.resultSeen = false;
+  cx.runningSince = cx.live.at;
+  cxRenderWorkStatus();
+  cxStartTicker();
   cxRenderSaid();
   // 방금 올린 지시가 보이도록(그 아래에 로그가 쌓인다)
   const body = cxEl('cxBody');
@@ -444,6 +467,8 @@ function cxShowTurnError(msg) {
     cx.live.failed = true;
     cx.live.error = String(msg || '');
   }
+  cxStopTicker();
+  cxRenderWorkStatus();
   cxShow('cxResult', true);
   cxSetText('cxResultTitle', '⚠️ 실행하지 못했어요');
   cxSetText('cxResultMeta', '');
@@ -506,6 +531,7 @@ function cxApplyJob(job, opts) {
   // 방금 내역으로 넘긴 작업의 늦은 신호(SSE 마지막 소식)는 새 턴에 붙이지 않는다.
   if (cx.ignoreJobId && job.id === cx.ignoreJobId && (!cx.job || cx.job.id !== job.id)) return;
   const sameJob = cx.job && cx.job.id === job.id;
+  const wasRunning = sameJob ? cx.job.state === 'running' : !!(cx.live && !cx.live.jobId && !cx.live.failed);
   // 뒤늦게 도착한 옛 상태(SSE 로 이미 '완료'를 받았는데 POST 응답의 '실행 중'이 나중에 옴)는 버린다.
   const rank = { running: 0, done: 1, failed: 1, stopped: 1 };
   if (sameJob && (rank[job.state] ?? 0) < (rank[cx.job.state] ?? 0)) return;
@@ -535,6 +561,8 @@ function cxApplyJob(job, opts) {
     else if (job.state === 'stopped') cxSetStatusBadge('warn', '중지됨');
     else cxSetStatusBadge('error', '작업 실패');
   }
+  cxRenderWorkStatus();
+  if (job.state === 'done' && wasRunning) cxToast('코덱스 작업이 완료되었어요!');
   cxRenderResult(job);
   // 지금 화면에 없던 로그는 서버에 한 번 더 물어 채운다(창을 새로 열었을 때).
   if (!(opts && opts.fromPoll)) cxCatchUpLog();
@@ -576,12 +604,13 @@ function cxDuration(ms) {
 function cxStartTicker() {
   if (cx.tick) return;
   cx.tick = setInterval(() => {
-    if (!cx.job || cx.job.state !== 'running') {
+    if (cx.job ? cx.job.state !== 'running' : !cx.live || cx.live.failed) {
       cxStopTicker();
       return;
     }
     const ms = Date.now() - (cx.runningSince || Date.now());
     cxSetText('cxTimer', '⏱ ' + cxDuration(ms));
+    cxRenderWorkStatus();
   }, 1000);
 }
 
@@ -641,9 +670,7 @@ async function cxCatchUpLog() {
   if (!cx.job || cx.job.id !== id) return;
   const fresh = r.data.job;
   if (fresh && fresh.id === id) {
-    const changed = cx.job.state !== fresh.state;
-    cx.job = fresh;
-    if (changed) cxApplyJob(fresh, { fromPoll: true });
+    cxApplyJob(fresh, { fromPoll: true });
   }
   cxAppendLines(r.data.lines || []);
 }

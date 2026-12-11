@@ -47,6 +47,7 @@ function scanOf(shortcuts, desktop = 'C:\\Users\\me\\Desktop') {
 test('바로가기 판별: 라라톡 실행 단추·프로그램 폴더·이 PC 주소를 가리키면 라라톡 것', () => {
   const root = 'C:\\Users\\me\\laratalk-pc';
   const yes = [
+    { target: 'D:\\raratalk-pc\\runtime\\node.exe', args: '"D:\\raratalk-pc\\launch.mjs"' },
     { target: 'C:\\Users\\me\\laratalk-pc\\라라톡PC.bat' },
     { target: 'D:\\USB\\라라톡_실행.bat' }, // 다른 폴더에 있어도 실행 단추 이름이면 라라톡
     { target: 'C:\\Users\\me\\laratalk-pc\\runtime\\node.exe', args: '"C:\\Users\\me\\laratalk-pc\\launch.mjs"' },

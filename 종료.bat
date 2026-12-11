@@ -13,7 +13,8 @@ set "LARA_NODE=node"
 :engine_ready
 
 rem 라라톡PC.bat 과 같은 데이터 폴더를 봐야 실행 중인 서버를 찾는다.
-set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
+set "LARATALK_HOME=%USERPROFILE%\.raratalk-pc"
+if exist "%USERPROFILE%\.laratalk-pc\" set "LARATALK_HOME=%USERPROFILE%\.laratalk-pc"
 if not exist "%~dp0data\" goto home_ready
 echo.>"%~dp0data\.write-test" 2>nul
 if not exist "%~dp0data\.write-test" goto home_ready
