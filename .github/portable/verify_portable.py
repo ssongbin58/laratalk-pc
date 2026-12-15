@@ -35,6 +35,7 @@ REQUIRED = [
     "callback.mjs",
     "README.txt",
     "라라톡PC.bat",
+    "라라톡PC_엣지.bat",
     "업데이트.bat",
     "종료.bat",
     "바탕화면_바로가기_만들기.bat",

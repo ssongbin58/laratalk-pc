@@ -1,4 +1,5 @@
 // 실행 도우미 검증: 전용 창(--app)을 열 브라우저는 Chrome 먼저, Edge 는 fallback
+//   (LARATALK_BROWSER=edge 로 켜면 — 라라톡PC_엣지.bat — Edge 먼저)
 //   node --test test/
 
 import test from 'node:test';
@@ -7,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { browserCandidates, findBrowser } from '../lib/browser.mjs';
+import { browserCandidates, findBrowser, edgeFirst } from '../lib/browser.mjs';
 import { openWindow } from '../launch.mjs';
 import { EventEmitter } from 'node:events';
 
@@ -62,6 +63,66 @@ test('브라우저 찾기: Chrome 이 없으면 Edge 로 넘어간다', () => {
   const { env, install } = fakePc();
   const edge = install(env['ProgramFiles(x86)'], EDGE_REST);
   assert.equal(findBrowser(env), edge);
+});
+
+test('브라우저 후보: LARATALK_BROWSER=edge 면 msedge.exe 3곳이 chrome.exe 3곳보다 앞선다', () => {
+  const { env } = fakePc();
+  for (const value of ['edge', 'Edge', 'EDGE', ' edge ']) {
+    const list = browserCandidates({ ...env, LARATALK_BROWSER: value });
+    assert.equal(list.length, 6, `값 ${JSON.stringify(value)}`);
+    assert.deepEqual(list.slice(0, 3).map((p) => p.endsWith(EDGE_REST)), [true, true, true], `값 ${JSON.stringify(value)}`);
+    assert.deepEqual(list.slice(3).map((p) => p.endsWith(CHROME_REST)), [true, true, true], `값 ${JSON.stringify(value)}`);
+    const bases = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA];
+    assert.deepEqual(list.slice(0, 3).map((p, i) => p.startsWith(bases[i])), [true, true, true]);
+  }
+});
+
+test('브라우저 후보: LARATALK_BROWSER 가 edge 가 아니면(chrome·빈 값·대문자 아님) 기존대로 Chrome 먼저', () => {
+  const { env } = fakePc();
+  for (const value of [undefined, '', 'chrome', 'Chrome', 'chromium', 'msedge']) {
+    const list = browserCandidates(value === undefined ? env : { ...env, LARATALK_BROWSER: value });
+    assert.deepEqual(list.slice(0, 3).map((p) => p.endsWith(CHROME_REST)), [true, true, true], `값 ${JSON.stringify(value)}`);
+    assert.deepEqual(list.slice(3).map((p) => p.endsWith(EDGE_REST)), [true, true, true], `값 ${JSON.stringify(value)}`);
+  }
+  assert.equal(edgeFirst({}), false);
+  assert.equal(edgeFirst({ LARATALK_BROWSER: '1' }), false);
+  assert.equal(edgeFirst({ LARATALK_BROWSER: 'edge' }), true);
+  assert.equal(edgeFirst({ LARATALK_BROWSER: 'Edge' }), true);
+});
+
+test('Edge 우선: Chrome 이 사용자 설치로 있어도 Edge 를 고른다', () => {
+  const { env, install } = fakePc();
+  const chrome = install(env.LOCALAPPDATA, CHROME_REST);
+  const edge = install(env.ProgramFiles, EDGE_REST);
+  const edgeEnv = { ...env, LARATALK_BROWSER: 'edge' };
+  assert.equal(findBrowser(edgeEnv), edge);
+  // 같은 PC 라도 엣지 판이 아니면 그대로 Chrome
+  assert.equal(findBrowser(env), chrome);
+});
+
+test('Edge 우선: Edge 가 없는 PC 에서는 Chrome 으로 넘어간다', () => {
+  const { env, install } = fakePc();
+  const chrome = install(env['ProgramFiles(x86)'], CHROME_REST);
+  assert.equal(findBrowser({ ...env, LARATALK_BROWSER: 'edge' }), chrome);
+});
+
+test('Edge 우선 실행: LARATALK_BROWSER=edge 면 전용 창을 msedge.exe 로 연다', () => {
+  const { root, env, install } = fakePc();
+  const edge = install(env.ProgramFiles, EDGE_REST);
+  install(env.LOCALAPPDATA, CHROME_REST); // Chrome 도 깔려 있지만 Edge 로 연다
+  const calls = [];
+  assert.equal(openWindow(48700, {
+    env: { ...env, LARATALK_BROWSER: 'edge' },
+    spawnProcess(exe, args) {
+      calls.push({ exe, args });
+      return Object.assign(new EventEmitter(), { unref() {} });
+    },
+    openFallback() { assert.fail('Edge 로 열리면 기본 브라우저로 넘기지 않는다'); },
+  }), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].exe, edge);
+  assert.deepEqual(calls[0].args, ['--app=http://127.0.0.1:48700/', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check']);
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 test('브라우저 찾기: 설치 경로가 하나도 없으면 빈 문자열', () => {
