@@ -110,8 +110,10 @@ test('Edge 우선 실행: LARATALK_BROWSER=edge 면 전용 창을 msedge.exe 로
   const { root, env, install } = fakePc();
   const edge = install(env.ProgramFiles, EDGE_REST);
   install(env.LOCALAPPDATA, CHROME_REST); // Chrome 도 깔려 있지만 Edge 로 연다
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk-edge-launch-'));
   const calls = [];
   assert.equal(openWindow(48700, {
+    home,
     env: { ...env, LARATALK_BROWSER: 'edge' },
     spawnProcess(exe, args) {
       calls.push({ exe, args });
@@ -121,8 +123,61 @@ test('Edge 우선 실행: LARATALK_BROWSER=edge 면 전용 창을 msedge.exe 로
   }), true);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].exe, edge);
-  assert.deepEqual(calls[0].args, ['--app=http://127.0.0.1:48700/', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check']);
+  assert.deepEqual(calls[0].args, [
+    '--app=http://127.0.0.1:48700/',
+    '--window-size=1280,900',
+    '--no-first-run',
+    '--no-default-browser-check',
+    `--user-data-dir=${path.join(home, 'edge-app-profile')}`,
+    '--disable-extensions',
+    '--disable-sync',
+  ]);
   fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('Edge 전용 창: edge-app-profile 을 만들고 다음 실행에서도 재사용한다', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk edge app '));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const profile = path.join(home, 'edge-app-profile');
+  const calls = [];
+  const options = {
+    home, env: {}, browser: () => 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    spawnProcess(exe, args, opts) {
+      calls.push({ exe, args, opts });
+      return Object.assign(new EventEmitter(), { unref() {} });
+    },
+    openFallback() { assert.fail('정상 실행은 기본 브라우저로 넘기지 않는다'); },
+  };
+  assert.equal(openWindow(48700, options), true);
+  assert.ok(fs.statSync(profile).isDirectory(), 'Edge 전용 프로필 폴더를 만든다');
+  assert.equal(fs.existsSync(path.join(home, 'chrome-app-profile')), false, 'Edge 실행은 Chrome 폴더를 만들지 않는다');
+  fs.writeFileSync(path.join(profile, 'keep.txt'), 'profile');
+  assert.equal(openWindow(48701, options), true);
+  assert.equal(fs.readFileSync(path.join(profile, 'keep.txt'), 'utf8'), 'profile');
+  for (const call of calls) {
+    assert.ok(call.args.includes(`--user-data-dir=${profile}`));
+    assert.ok(call.args.includes('--disable-extensions'));
+    assert.ok(call.args.includes('--disable-sync'));
+    assert.equal(call.opts.detached, true);
+    assert.equal(call.opts.stdio, 'ignore');
+  }
+});
+
+test('Edge 전용 창: LARATALK_USE_DEFAULT_PROFILE=1 이면 Edge 도 기본 프로필·확장그대로 연다', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk-edge-default-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  for (const exe of ['C:\\Edge\\msedge.exe', 'C:\\Chrome\\chrome.exe']) {
+    assert.equal(openWindow(48700, {
+      home, env: { LARATALK_USE_DEFAULT_PROFILE: '1' }, browser: () => exe,
+      spawnProcess(_, args) {
+        assert.deepEqual(args, ['--app=http://127.0.0.1:48700/', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check']);
+        return Object.assign(new EventEmitter(), { unref() {} });
+      },
+    }), true);
+  }
+  assert.equal(fs.existsSync(path.join(home, 'edge-app-profile')), false);
+  assert.equal(fs.existsSync(path.join(home, 'chrome-app-profile')), false);
 });
 
 test('브라우저 찾기: 설치 경로가 하나도 없으면 빈 문자열', () => {
@@ -162,16 +217,19 @@ test('Chrome 전용 창: 공백이 있는 데이터 경로에 프로필을 만�
   }
 });
 
-test('전용 창: Edge 및 기존 Chrome 프로필 선택은 기존 실행 인자를 유지', () => {
-  for (const [exe, env] of [['C:\\Edge\\msedge.exe', {}], ['C:\\Chrome\\chrome.exe', { LARATALK_USE_DEFAULT_PROFILE: '1' }]]) {
+test('전용 창: Chrome·Edge 가 아닌 실행 파일이면 프로필 인자를 붙이지 않는다', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk-other-exe-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  for (const exe of ['C:\\Program Files\\Mozilla Firefox\\firefox.exe', 'C:\\Apps\\msedgewebview2.exe', 'C:\\Program Files\\BraveSoftware\\chrome.exe.bak']) {
     assert.equal(openWindow(48700, {
-      env, browser: () => exe,
+      home, env: {}, browser: () => exe,
       spawnProcess(_, args) {
         assert.deepEqual(args, ['--app=http://127.0.0.1:48700/', '--window-size=1280,900', '--no-first-run', '--no-default-browser-check']);
         return Object.assign(new EventEmitter(), { unref() {} });
       },
     }), true);
   }
+  assert.deepEqual(fs.readdirSync(home), [], '프로필 폴더를 만들지 않는다');
 });
 
 test('브라우저 없는 검증 모드에서는 검색·프로필 생성·실행을 하지 않는다', () => {

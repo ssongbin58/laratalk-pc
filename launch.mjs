@@ -56,10 +56,20 @@ export function openWindow(port, { home = paths.home, env = process.env, browser
   if (exe) {
     try {
       const args = [`--app=${url}`, '--window-size=1280,900', '--no-first-run', '--no-default-browser-check'];
-      if (/(?:^|[\\/])chrome(?:\.exe)?$/i.test(exe) && env.LARATALK_USE_DEFAULT_PROFILE !== '1') {
-        const profile = path.resolve(home, 'chrome-app-profile');
-        fs.mkdirSync(profile, { recursive: true });
-        args.push(`--user-data-dir=${profile}`, '--disable-extensions', '--disable-sync');
+      // 전용(경량) 프로필 — Chrome 은 chrome-app-profile, Edge 는 edge-app-profile.
+      //   평소 쓰는 프로필의 무거운 탭·확장프로그램과 부딪혀 창이 곧 닫히는 일을 막는다.
+      //   LARATALK_USE_DEFAULT_PROFILE=1 이면 브라우저 기본 프로필로 연다(예전 동작).
+      if (env.LARATALK_USE_DEFAULT_PROFILE !== '1') {
+        const folder = /(?:^|[\\/])msedge(?:\.exe)?$/i.test(exe)
+          ? 'edge-app-profile'
+          : /(?:^|[\\/])chrome(?:\.exe)?$/i.test(exe)
+            ? 'chrome-app-profile'
+            : '';
+        if (folder) {
+          const profile = path.resolve(home, folder);
+          fs.mkdirSync(profile, { recursive: true });
+          args.push(`--user-data-dir=${profile}`, '--disable-extensions', '--disable-sync');
+        }
       }
       const child = spawnProcess(exe, args, {
         detached: true,
