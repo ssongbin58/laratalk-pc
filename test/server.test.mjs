@@ -1355,9 +1355,13 @@ const i = args.indexOf('-p');
 const prompt = i >= 0 ? args[i + 1] : '';
 if (prompt.includes('실패해')) { console.error('일부러 실패'); process.exit(4); }
 console.log('\\u001b[32m제미나이 시작\\u001b[0m');
-console.log('받은 지시: ' + prompt);
-console.log('폴더: ' + process.cwd());
-setTimeout(() => process.exit(0), 20);
+if (prompt.includes('느리게')) {
+  setTimeout(() => { console.log('받은 지시: ' + prompt); process.exit(0); }, 60000);
+} else {
+  console.log('받은 지시: ' + prompt);
+  console.log('폴더: ' + process.cwd());
+  setTimeout(() => process.exit(0), 20);
+}
 `;
 
 async function startFakeGemini(dir) {
@@ -1469,6 +1473,92 @@ test('PC 작업(제미나이): 미설치면 실행하지 않고 npm i -g @google
     });
     assert.equal(ran.status, 409);
     assert.equal(ran.data.installed, false);
+  } finally {
+    await app.stop();
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+
+test('PC 작업(멀티 AI): 코덱스·제미나이를 독립 슬롯으로 동시 실행하고 한쪽만 중지한다', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-multi-'));
+  const fakeCodex = await startFakeCodex(path.join(base, 'codex-bin'));
+  const fakeGemini = await startFakeGemini(path.join(base, 'gemini-bin'));
+  const work = path.join(base, 'project');
+  fs.mkdirSync(work, { recursive: true });
+  const home = path.join(base, 'lt');
+  const app = await startApp({
+    home,
+    port: 49650,
+    extraEnv: { LARATALK_CODEX_PATH: fakeCodex, LARATALK_GEMINI_PATH: fakeGemini },
+  });
+  const H = { 'x-laratalk': '1', 'content-type': 'application/json' };
+  const post = (p, body) => getJson(app.base, p, { method: 'POST', headers: H, body: JSON.stringify(body) });
+  try {
+    // 두 도우미를 동시에 실행한다(각자 오래 걸리는 지시).
+    const c1 = await post('/api/codex/run', { folder: work, prompt: '느리게 코덱스 대기', mode: 'read', provider: 'codex' });
+    const g1 = await post('/api/codex/run', { folder: work, prompt: '느리게 제미나이 대기', mode: 'read', provider: 'gemini' });
+    assert.equal(c1.status, 200, JSON.stringify(c1.data));
+    assert.equal(g1.status, 200, JSON.stringify(g1.data));
+    assert.equal(c1.data.job.provider, 'codex');
+    assert.equal(g1.data.job.provider, 'gemini');
+    assert.notEqual(c1.data.job.id, g1.data.job.id, '독립 작업 ID 를 쓴다');
+    assert.equal(c1.data.job.state, 'running');
+    assert.equal(g1.data.job.state, 'running');
+
+    // 같은 도우미의 슬롯만 막고, 다른 도우미는 계속 받는다.
+    const dupCodex = await post('/api/codex/run', { folder: work, prompt: '또 실행', provider: 'codex' });
+    assert.equal(dupCodex.status, 409, '코덱스 슬롯이 실행 중이면 코덱스만 막는다');
+
+    const stC = await getJson(app.base, '/api/codex/status?provider=codex');
+    const stG = await getJson(app.base, '/api/codex/status?provider=gemini');
+    assert.equal(stC.data.job.id, c1.data.job.id);
+    assert.equal(stG.data.job.id, g1.data.job.id);
+    assert.equal(stC.data.job.state, 'running');
+    assert.equal(stG.data.job.state, 'running');
+    assert.equal(stC.data.jobs.codex.id, c1.data.job.id, '상태 응답이 두 슬롯을 함께 알려 준다');
+    assert.equal(stC.data.jobs.gemini.id, g1.data.job.id);
+
+    const jobC = await getJson(app.base, '/api/codex/job?provider=codex&since=0');
+    const jobG = await getJson(app.base, '/api/codex/job?provider=gemini&since=0');
+    assert.equal(jobC.data.job.id, c1.data.job.id);
+    assert.equal(jobG.data.job.id, g1.data.job.id);
+    assert.ok(jobC.data.lines.some((l) => l.text.includes('작업 도우미: 코덱스')));
+    assert.ok(jobG.data.lines.some((l) => l.text.includes('작업 도우미: 제미나이')));
+    assert.ok(!jobC.data.lines.some((l) => l.text.includes('제미나이')), '코덱스 로그에 제미나이 안내가 섞이지 않는다');
+
+    // 제미나이만 중지 → 코덱스는 계속 실행 중이어야 한다.
+    const stopG = await post('/api/codex/stop', { provider: 'gemini' });
+    assert.equal(stopG.data.stopped, true);
+    assert.equal(stopG.data.job.provider, 'gemini');
+    assert.equal(stopG.data.job.state, 'stopped');
+    const afterG = await getJson(app.base, '/api/codex/status?provider=gemini');
+    const afterC = await getJson(app.base, '/api/codex/status?provider=codex');
+    assert.equal(afterG.data.job.state, 'stopped');
+    assert.equal(afterC.data.job.state, 'running', '제미나이를 멈춰도 코덱스는 계속 실행 중');
+    assert.equal(afterC.data.job.id, c1.data.job.id);
+
+    // 코덱스도 중지하고, 이번엔 둘 다 빨리 끝나는 작업을 실행해 각자 결과가 남는지 본다.
+    const stopC = await post('/api/codex/stop', { provider: 'codex' });
+    assert.equal(stopC.data.stopped, true);
+    const c2 = await post('/api/codex/run', { folder: work, prompt: '코덱스 동시 결과', mode: 'read', provider: 'codex' });
+    const g2 = await post('/api/codex/run', { folder: work, prompt: '제미나이 동시 결과', mode: 'read', provider: 'gemini' });
+    assert.equal(c2.status, 200);
+    assert.equal(g2.status, 200);
+    const doneC = await waitFor(async () => {
+      const j = await getJson(app.base, '/api/codex/job?provider=codex&since=0');
+      return j.data.job && j.data.job.id === c2.data.job.id && j.data.job.state !== 'running' ? j.data.job : null;
+    }, { timeout: 15000, label: '코덱스 동시 작업 완료' });
+    const doneG = await waitFor(async () => {
+      const j = await getJson(app.base, '/api/codex/job?provider=gemini&since=0');
+      return j.data.job && j.data.job.id === g2.data.job.id && j.data.job.state !== 'running' ? j.data.job : null;
+    }, { timeout: 15000, label: '제미나이 동시 작업 완료' });
+    assert.equal(doneC.state, 'done');
+    assert.equal(doneG.state, 'done');
+    assert.ok(doneC.final.includes('코덱스 동시 결과'));
+    assert.ok(!doneC.final.includes('제미나이'));
+    assert.ok(doneG.final.includes('제미나이 동시 결과'));
+    assert.ok(doneG.summary.includes('PC 작업(제미나이)'));
   } finally {
     await app.stop();
     fs.rmSync(base, { recursive: true, force: true });

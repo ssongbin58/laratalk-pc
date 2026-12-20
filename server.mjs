@@ -172,9 +172,40 @@ function saveArchive(next) {
 const cx = {
   // 도우미별 설치 확인 결과(60초 동안 그대로 쓴다) — 'codex' | 'gemini'
   statuses: { codex: { status: null, at: 0 }, gemini: { status: null, at: 0 } },
-  job: null, // 지금(또는 마지막) 작업
-  child: null,
+  // 도우미별 독립 실행 슬롯 — 코덱스와 제미나이를 동시에 각자 실행한다.
+  slots: {
+    codex: { job: null, child: null },
+    gemini: { job: null, child: null },
+  },
 };
+
+/** 도우미 이름의 실행 슬롯(없으면 만든다). */
+function cxSlot(provider) {
+  const name = cxProvider(provider);
+  if (!cx.slots[name]) cx.slots[name] = { job: null, child: null };
+  return cx.slots[name];
+}
+
+/** 두 슬롯의 지금(또는 마지막) 작업을 한 번에 돌려준다. */
+function cxJobsMeta() {
+  return { codex: cxJobMeta(cxSlot('codex').job), gemini: cxJobMeta(cxSlot('gemini').job) };
+}
+
+/** 도우미 구분 없이 부를 때(예전 API 호환): 가장 최근에 시작한 작업을 고른다. */
+function cxLatestJob() {
+  const jobs = ['codex', 'gemini'].map((p) => cxSlot(p).job).filter(Boolean);
+  if (!jobs.length) return null;
+  const at = (j) => Number(j.startedMs || Date.parse(j.started_at || '') || 0);
+  return jobs.slice().sort((a, b) => at(b) - at(a))[0];
+}
+
+/** 실행 중인 작업이 하나라도 있는지. */
+function cxAnyRunning() {
+  return ['codex', 'gemini'].some((p) => {
+    const j = cxSlot(p).job;
+    return !!(j && j.state === 'running');
+  });
+}
 
 /** 작업 도우미 이름 정리 — 모르는 값은 코덱스로 본다. */
 function cxProvider(raw) {
@@ -208,8 +239,8 @@ function cxPushRecent(dir) {
   return list;
 }
 
-function cxJobMeta() {
-  const j = cx.job;
+function cxJobMeta(job) {
+  const j = job === undefined ? cxLatestJob() : job;
   if (!j) return null;
   return {
     id: j.id,
@@ -264,7 +295,7 @@ function cxPushLine(job, kind, text) {
 }
 
 function cxProgress(job) {
-  broadcast('codex', { job: cxJobMeta() });
+  broadcast('codex', { job: cxJobMeta(job), jobs: cxJobsMeta(), provider: job && job.provider ? job.provider : 'codex' });
 }
 
 function cxSummary(job) {
@@ -284,7 +315,7 @@ async function cxStatus({ provider = 'codex', refresh = false } = {}) {
   const slot = cx.statuses[name];
   const now = Date.now();
   if (!refresh && slot.status && now - slot.at < 60000) {
-    return { ...slot.status, provider: name, recents: cxRecents(), job: cxJobMeta() };
+    return { ...slot.status, provider: name, recents: cxRecents(), job: cxJobMeta(cxSlot(name).job), jobs: cxJobsMeta() };
   }
   const det =
     name === 'gemini'
@@ -303,7 +334,7 @@ async function cxStatus({ provider = 'codex', refresh = false } = {}) {
   slot.status = det;
   slot.at = now;
   store.log(name === 'gemini' ? '제미나이 확인' : '코덱스 확인', det.installed ? det.path : '미설치', det.version || '');
-  return { ...det, provider: name, recents: cxRecents(), job: cxJobMeta() };
+  return { ...det, provider: name, recents: cxRecents(), job: cxJobMeta(cxSlot(name).job), jobs: cxJobsMeta() };
 }
 
 function cxOnStdoutLine(job, rawLine) {
@@ -337,15 +368,17 @@ function cxFail(job, message) {
   job.summary = cxSummary(job);
   cxFlush(job);
   cxProgress(job);
-  cx.child = null;
+  const slot = cxSlot(job.provider);
+  if (slot.job === job) slot.child = null;
 }
 
 async function cxStart(body) {
   const b = body && typeof body === 'object' ? body : {};
-  if (cx.job && cx.job.state === 'running') {
-    return { status: 409, body: { ok: false, error: '아직 작업 도우미가 일하는 중이에요. [■ 중지]를 누른 뒤 다시 실행해 주세요.' } };
-  }
   const provider = cxProvider(b.provider);
+  const slot = cxSlot(provider);
+  if (slot.job && slot.job.state === 'running') {
+    return { status: 409, body: { ok: false, error: cxProviderLabel(provider) + '가 아직 일하는 중이에요. [■ 중지]를 누른 뒤 다시 실행해 주세요.' } };
+  }
   const label = cxProviderLabel(provider);
   const st = await cxStatus({ provider });
   if (!st.installed) {
@@ -396,7 +429,7 @@ async function cxStart(body) {
     usage: null,
     stopped_by_user: false,
   };
-  cx.job = job;
+  slot.job = job;
   cxPushRecent(check.dir);
   cxPushLine(job, 'note', `작업 도우미: ${label}`);
   cxPushLine(job, 'note', `작업 폴더: ${check.dir}`);
@@ -423,9 +456,9 @@ async function cxStart(body) {
     });
   } catch (e) {
     cxFail(job, `${label}를 띄우지 못했습니다: ` + (e && e.message ? e.message : String(e)));
-    return { status: 502, body: { ok: false, error: job.error, job: cxJobMeta() } };
+    return { status: 502, body: { ok: false, error: job.error, job: cxJobMeta(job), jobs: cxJobsMeta() } };
   }
-  cx.child = child;
+  slot.child = child;
   store.log(provider === 'gemini' ? '제미나이 프로세스' : '코덱스 프로세스', job.id, `pid=${child.pid}`, `stdin=${!!child.stdin}`);
 
   // 코덱스는 지시를 stdin 으로 넣고 닫는다(명령줄 인용 문제·셸 해석을 피한다).
@@ -495,7 +528,7 @@ async function cxStart(body) {
     job.summary = cxSummary(job);
     cxFlush(job);
     cxProgress(job);
-    cx.child = null;
+    if (slot.child === child) slot.child = null;
     store.log(provider === 'gemini' ? '제미나이 끝' : '코덱스 끝', job.id, job.state, `${codexlib.humanDuration(job.elapsed_ms)}`);
   });
 
@@ -511,20 +544,38 @@ async function cxStart(body) {
   }, Math.max(10000, limit));
   if (job.timer.unref) job.timer.unref();
 
-  return { status: 200, body: { ok: true, job: cxJobMeta(), guide: st.guide || [] } };
+  return { status: 200, body: { ok: true, job: cxJobMeta(job), jobs: cxJobsMeta(), guide: st.guide || [] } };
 }
 
-function cxStop() {
-  const job = cx.job;
-  if (!job || job.state !== 'running' || !cx.child) return { ok: true, stopped: false, job: cxJobMeta() };
-  job.state = 'stopped';
-  job.stopped_by_user = true;
-  job.error = '중지했습니다.';
-  cxPushLine(job, 'note', '■ 중지했습니다.');
-  codexlib.killTree(cx.child, { platform: process.platform, env: process.env });
-  cxProgress(job);
-  store.log(providerLabelOfJob(job) + ' 중지', job.id);
-  return { ok: true, stopped: true, job: cxJobMeta() };
+/** 실행 중인 슬롯을 멈춘다 — provider 를 주면 그 도우미만, 없으면 실행 중인 슬롯 모두. */
+function cxStop(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  let targets = [];
+  if (b.id) {
+    targets = ['codex', 'gemini'].filter((p) => cxSlot(p).job && cxSlot(p).job.id === String(b.id));
+  } else if (b.provider != null) {
+    targets = [cxProvider(b.provider)];
+  } else {
+    targets = ['codex', 'gemini'];
+  }
+  let stoppedAny = false;
+  let firstStopped = null;
+  for (const pid of targets) {
+    const slot = cxSlot(pid);
+    const job = slot.job;
+    if (!job || job.state !== 'running' || !slot.child) continue;
+    job.state = 'stopped';
+    job.stopped_by_user = true;
+    job.error = '중지했습니다.';
+    cxPushLine(job, 'note', '■ 중지했습니다.');
+    codexlib.killTree(slot.child, { platform: process.platform, env: process.env });
+    cxProgress(job);
+    store.log(providerLabelOfJob(job) + ' 중지', job.id);
+    if (!firstStopped) firstStopped = job;
+    stoppedAny = true;
+  }
+  const focus = firstStopped || (b.provider != null ? cxSlot(cxProvider(b.provider)).job : cxLatestJob());
+  return { ok: true, stopped: stoppedAny, job: cxJobMeta(focus), jobs: cxJobsMeta() };
 }
 
 // ── 화면(브라우저)으로 보내는 이벤트 ─────────────────────────────────────────
@@ -1083,7 +1134,7 @@ async function handleApi(req, res, urlObj) {
 
   if (p === '/api/local/update-and-reload' && method === 'POST') {
     if (updateInProgress) return sendJson(res, 409, { error: '업데이트를 진행 중이에요. 잠시 기다려 주세요.' });
-    if (cx.child || app.pendingAuth || activeMutations > 1) return sendJson(res, 409, { error: '진행 중인 작업이나 로그인을 마친 뒤 업데이트해 주세요.' });
+    if (cx.slots.codex.child || cx.slots.gemini.child || app.pendingAuth || activeMutations > 1) return sendJson(res, 409, { error: '진행 중인 작업이나 로그인을 마친 뒤 업데이트해 주세요.' });
     updateInProgress = true;
     let restarting = false;
     try {
@@ -1357,11 +1408,20 @@ async function handleApi(req, res, urlObj) {
   }
 
   if (p === '/api/codex/job' && method === 'GET') {
-    const job = cx.job;
-    if (!job) return sendJson(res, 200, { ok: true, job: null, lines: [] });
+    const providerQ = urlObj.searchParams.get('provider');
+    const idQ = urlObj.searchParams.get('id');
+    let job = null;
+    if (idQ) {
+      job = ['codex', 'gemini'].map((pid) => cxSlot(pid).job).find((j) => j && j.id === idQ) || null;
+    } else if (providerQ != null && providerQ !== '') {
+      job = cxSlot(cxProvider(providerQ)).job;
+    } else {
+      job = cxLatestJob();
+    }
+    if (!job) return sendJson(res, 200, { ok: true, job: null, jobs: cxJobsMeta(), lines: [] });
     const since = Number(urlObj.searchParams.get('since')) || 0;
     const lines = job.lines.filter((l) => l.seq > since);
-    return sendJson(res, 200, { ok: true, job: cxJobMeta(), lines });
+    return sendJson(res, 200, { ok: true, job: cxJobMeta(job), jobs: cxJobsMeta(), lines });
   }
 
   if (p === '/api/codex/run' && method === 'POST') {
@@ -1371,7 +1431,9 @@ async function handleApi(req, res, urlObj) {
   }
 
   if (p === '/api/codex/stop' && method === 'POST') {
-    const out = cxStop();
+    let body = {};
+    try { body = await readJsonBody(req); } catch {}
+    const out = cxStop(body);
     return sendJson(res, 200, out);
   }
 
@@ -1567,9 +1629,11 @@ function writeRuntime() {
 function shutdown(code = 0) {
   stopEvents();
   restoreScheme();
-  if (cx.child) {
+  for (const pid of ['codex', 'gemini']) {
+    const child = cx.slots[pid] && cx.slots[pid].child;
+    if (!child) continue;
     try {
-      codexlib.killTree(cx.child, { platform: process.platform, env: process.env });
+      codexlib.killTree(child, { platform: process.platform, env: process.env });
     } catch {}
   }
   try {

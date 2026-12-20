@@ -34,6 +34,8 @@ const CC_ICONS = {
   plus:'<path d="M12 4v16M4 12h16"/>',
   close:'<path d="m6 6 12 12M6 18 18 6"/>',
   link:'<path d="M13 4h7v7M20 4 10 14M10 5H4v15h15v-6"/>',
+  scale:'<path d="M12 3v18M5 7h14M5 7l-3 6a3 3 0 0 0 6 0Zm14 0-3 6a3 3 0 0 0 6 0Z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
 };
 function ccIcon(name) { return '<svg class="cc-icon" viewBox="0 0 24 24" aria-hidden="true">'+(CC_ICONS[name] || CC_ICONS.file)+'</svg>'; }
 function ccEl(id) { return document.getElementById(id); }
@@ -58,6 +60,7 @@ function ccApplyLayout() {
   ccEl('ccDockToggle').setAttribute('aria-expanded',String(!cc.chatClosed));
   ccEl('ccDockToggle').insertAdjacentHTML('afterbegin',ccIcon('chat'));
   document.body.classList.remove('side-collapsed');
+  if (typeof rtSyncBack === 'function') rtSyncBack();
 }
 function ccToggleChat(force) { cc.chatClosed=typeof force==='boolean' ? !force : !cc.chatClosed; ccApplyLayout(); if(!cc.chatClosed) laraScroll(true); }
 function ccAsk(text) { ccToggleChat(true); const input=ccEl('chatInput'); input.value = input.value.trim() ? input.value+'\n'+text : text; chatAutoGrow(input); input.focus(); }
@@ -86,9 +89,16 @@ function ccRenderCareAlert(data) {
   const num = ccEl('ccCareAlertCount');
   if (num) num.textContent = String(count);
 }
+function ccRenderCareTones() {
+  const box=ccEl('ccCareTones');
+  if (!box || typeof careToneChipsHtml !== 'function') return;
+  try { box.innerHTML=careToneChipsHtml(); } catch {}
+}
 function ccRenderCare() {
   const data=cc.care;
   if (typeof window.careUpdateTopAlert === 'function') window.careUpdateTopAlert(data);
+  ccRenderCareTones();
+  if (!ccEl('ccBrief')) return;
   if (!data) { ccEl('ccBrief').innerHTML='<p>오늘의 고객 자료를 확인하고 있어요.</p>'; return; }
   if (!data.ok) { ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>—</strong><span>오늘 안부 대상</span></div></div><p>'+ccEscape(data.error || '고객 자료를 불러오지 못했습니다.')+'</p>'; return; }
   const plans=(data.plans || []).filter(p=>p.day===data.today);
@@ -107,11 +117,32 @@ async function ccLoadCare() {
     if (typeof window.careCheckTodayPopup === 'function') window.careCheckTodayPopup();
   } finally { cc.careLoading = false; }
 }
+function ccSlotFallback(provider) {
+  const label=ccProviderLabel(provider);
+  const st=(typeof cx!=='undefined' && cx && cx.statusBy) ? cx.statusBy[provider] : null;
+  const job=(typeof cx!=='undefined' && cx && cx.slots && cx.slots[provider]) ? cx.slots[provider].job : (ccProvider()===provider && typeof cx!=='undefined' && cx ? cx.job : null);
+  if (job && job.state==='running') return {state:'running', text:label+' 작업 중'};
+  if (job && job.state==='done') return {state:'done', text:label+' 작업 완료'};
+  if (job && (job.state==='failed' || job.state==='stopped')) return {state:'error', text:label+' 확인 필요'};
+  if (st) return st.installed ? {state:'ready', text:label+' 준비됨'} : {state:'missing', text:label+' 설치 필요'};
+  return {state:'checking', text:label+' 상태 확인 중…'};
+}
 function ccRenderPc() {
-  const badge=ccEl('cxWorkStatus');
-  const label=ccProviderLabel();
-  ccEl('ccPcStatus').textContent=cx.job ? (badge?.textContent || '작업 상태 확인 중').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim() : cx.status ? cx.status.installed ? label+'가 설치되어 있습니다. 작업을 시작할 수 있어요.' : label+' 설치를 확인해 주세요. PC 작업에서 연결 방법을 볼 수 있습니다.' : '작업 도우미 연결을 확인하고 있어요.';
-  ccEl('ccPcTag').textContent=cx.status?.installed===false ? '연결 필요' : ({running:'작업 중',done:'완료',error:'확인 필요',idle:'대기'})[badge?.dataset.state] || '대기';
+  const getInfo=(provider)=>{ try { if (typeof cxSlotInfo==='function') return cxSlotInfo(provider); } catch {} return ccSlotFallback(provider); };
+  const codex=getInfo('codex');
+  const gemini=getInfo('gemini');
+  const put=(id,val)=>{ const el=ccEl(id); if(el) el.textContent=val; };
+  put('ccPcCodexText', codex.text);
+  put('ccPcGeminiText', gemini.text);
+  const cdot=ccEl('ccPcCodexState'), gdot=ccEl('ccPcGeminiState');
+  if(cdot) cdot.dataset.state=codex.state;
+  if(gdot) gdot.dataset.state=gemini.state;
+  const running=codex.state==='running' || gemini.state==='running';
+  const anyMissing=codex.state==='missing' && gemini.state==='missing';
+  const tag=ccEl('ccPcTag');
+  if(tag) tag.textContent=running ? '동시 작업 중' : anyMissing ? '연결 필요' : (codex.state==='done' || gemini.state==='done') ? '완료' : (codex.state==='ready' || gemini.state==='ready') ? '준비됨' : '확인 중';
+  const status=ccEl('ccPcStatus');
+  if(status) status.textContent=running ? [codex.state==='running'?'코덱스 작업 중':'',gemini.state==='running'?'제미나이 작업 중':''].filter(Boolean).join(' · ') : '두 도우미를 각각 독립 슬롯으로 동시에 실행할 수 있어요.';
 }
 function ccRenderSettings() {
   const s=cc.settings;
@@ -130,7 +161,7 @@ function ccRenderSettings() {
   const providerSelect=ccEl('ccPcProvider');
   if(providerSelect) providerSelect.value=provider;
   // 실행 단추는 선택한 도우미의 설치·실행 가능 여부로만 막는다(partial-codex.js 의 cxRenderStatus 와 같은 규칙).
-  ccEl('cxRunBtn').disabled=!!(cx.job && cx.job.state==='running') || !(cx.status && cx.status.provider===provider && cx.status.installed && cx.status.runnable !== false);
+  const runBtn=ccEl('cxRunBtn'); if(runBtn) runBtn.disabled=!!(cx.slots && cx.slots.codex && cx.slots.codex.job && cx.slots.codex.job.state==='running') || !(cx.status && cx.status.provider===provider && cx.status.installed && cx.status.runnable !== false);
   ccEl('ccPcProviderNote').textContent=note;
 }
 async function ccSaveSettings(patch) {
@@ -230,7 +261,7 @@ function ccInstall() {
   window.chatRevealComposer=function(text){ccToggleChat(true);const ta=ccEl('chatInput');if(typeof text==='string' && text) chatWritePrompt(text,ta);ta.focus();laraScroll(true);return ta;};
   const close=document.createElement('button'); close.type='button'; close.className='icon-btn cc-close-dock'; close.setAttribute('aria-label','비서 채팅 접기'); close.onclick=()=>ccToggleChat(false); close.innerHTML=ccIcon('close'); document.querySelector('.chat-head-actions').append(close);
   ccEl('chatComposer').insertAdjacentHTML('beforeend','<div class="cc-chat-quick" aria-label="빠른 액션"><button type="button" onclick="setView(\'care\')" data-icon="users">고객·안부</button><button type="button" onclick="setView(\'single\')" data-icon="file">견적 안내</button><button type="button" onclick="setView(\'archive\')" data-icon="archive">작업 보관함</button><button type="button" onclick="setView(\'tools\')" data-icon="tools">내 도구</button></div>');
-  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar"><label class="cc-field">작업 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
+  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar cc-dual-bar"><div class="cx-provider-tabs" role="tablist" aria-label="PC 작업 도우미"><button type="button" class="cx-provider-tab active" id="cxTabCodex" role="tab" aria-selected="true" onclick="cxShowProvider(\'codex\')">코덱스 <span class="cx-tab-state" id="cxTabCodexState">확인 중</span></button><button type="button" class="cx-provider-tab" id="cxTabGemini" role="tab" aria-selected="false" onclick="cxShowProvider(\'gemini\')">제미나이 <span class="cx-tab-state" id="cxTabGeminiState">확인 중</span></button></div><label class="cc-field cc-default-provider">기본 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
   const oldApply=window.layoutApply; window.layoutApply=function(){oldApply(); ccApplyLayout();};
   const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); cxRefresh(false); } ccApplyLayout(); };
   const oldDashBody=window.dashRenderBody; window.dashRenderBody=function(){ oldDashBody(); const memo=ccEl('dashBody').querySelector('.dash-sec:nth-child(4)'); if(memo) ccEl('ccMemoMount').replaceChildren(memo); ccRender(); };
@@ -238,7 +269,7 @@ function ccInstall() {
   ccEl('ccMemoMount').addEventListener('click',e=>{const btn=e.target.closest('[data-act]'); if(btn) dashAct(btn.dataset.act,btn.dataset.id);});
   ccEl('ccMemoMount').addEventListener('input',e=>{if(e.target.id==='dashNote') dashNoteChanged(e.target.value);});
   const oldArchRender=window.archRender; window.archRender=function(){oldArchRender(); ccRender();};
-  const oldPcRender=window.cxRenderWorkStatus; window.cxRenderWorkStatus=function(){oldPcRender(); ccRenderPc(); if(cc.settings) ccRenderSettings();};
+  const oldPcRender=window.cxRenderWorkStatus; window.cxRenderWorkStatus=function(){oldPcRender.apply(this,arguments); ccRenderPc(); if(cc.settings) ccRenderSettings();};
   const oldPcStatus=window.cxRenderStatus; window.cxRenderStatus=function(){oldPcStatus.apply(this,arguments);ccRenderPc();if(cc.settings) ccRenderSettings();};
   document.addEventListener('click',e=>{ const node=e.target.closest('[data-cc-archive],[data-cc-tool],[data-cc-edit-tool],[data-cc-edit-lead],[data-cc-delete-lead]'); if(!node) return; if(node.dataset.ccArchive) archOpen(node.dataset.ccArchive); if(node.dataset.ccTool) ccOpenTool(node.dataset.ccTool); if(node.dataset.ccEditTool) ccEditTool(node.dataset.ccEditTool); if(node.dataset.ccEditLead) ccEditLead(node.dataset.ccEditLead); if(node.dataset.ccDeleteLead) ccDeleteLead(node.dataset.ccDeleteLead); });
   ccEl('archViewBody').addEventListener('click',e=>{const image=e.target.closest('img.md-img');if(image){lbImage(image.currentSrc || image.src,image.alt);return;}const link=e.target.closest('a[href^="/api/local/attachment?"]');if(link){e.preventDefault();const url=new URL(link.href);lbFile(link.textContent,url.searchParams.get('path') || '',link.getAttribute('href'));}});

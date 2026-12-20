@@ -665,115 +665,157 @@
     </a>
   </div>
 <!-- View Switcher -->
-<!-- SINGLE VIEW -->
-  <div id="singleView" class="grid-layout">
-    <div>
-      <div class="card">
-        <div class="sec-title">
-          <span>기본 가격 · 일정</span>
-          <button onclick="deleteActiveCar()" style="border:0;background:transparent;color:var(--red);font-size:12px;font-weight:600;cursor:pointer">이 차종 삭제</button>
-        </div>
-        <div class="field-grid">
-          <div class="field full">
-            <label>차종명</label>
-            <input id="fTitle" oninput="updateField('title', this.value)">
-          </div>
-          <div class="field full">
-            <label>선택품목 / 옵션</label>
-            <input id="fOption" oninput="updateField('option', this.value)">
-          </div>
-          <div class="field">
-            <label>순수차량가 (원)</label>
-            <input id="fPrice" type="number" class="mono" oninput="updateNum('carPrice', this.value)">
-          </div>
-          <div class="field">
-            <label>차량 할인 (원)</label>
-            <input id="fDiscount" type="number" class="mono" oninput="updateNum('discount', this.value)">
-          </div>
-          <div class="field">
-            <label>탁송료 (원)</label>
-            <input id="fDelivery" type="number" class="mono" oninput="updateNum('deliveryFee', this.value)">
-          </div>
-          <div class="field">
-            <label>탁송 지역</label>
-            <input id="fRegion" oninput="updateField('deliveryRegion', this.value)">
-          </div>
-          <div class="field">
-            <label>예상 등록비 (원)</label>
-            <input id="fRegFee" type="number" class="mono" oninput="updateNum('regFee', this.value)">
-          </div>
-          <div class="field">
-            <label>의무보험 (원)</label>
-            <input id="fIns" type="number" class="mono" oninput="updateNum('mandatoryIns', this.value)">
-          </div>
-          <div class="field full">
-            <label>출고 예상 일정 / 주의사항</label>
-            <textarea id="fSchedule" oninput="updateField('scheduleNote', this.value)"></textarea>
-          </div>
-          <div class="field full">
-            <label>차량 사양 (안내문·이미지에 함께 표시)</label>
-            <input id="fSpec" oninput="updateField('spec', this.value)" placeholder="예: 슈퍼캡 극초장축 고상 F170 프레스티지 ZF8단 자동 (WQ9FUJPCP …)">
+  <!-- SINGLE VIEW -->
+  <div id="singleView" class="est-studio">
+    <div class="est-layout">
+      <div class="est-stack">
+        <div id="singleEditorMount" class="est-editor-mount">
+          <div id="estimateEditor" class="est-stack">
+            <section class="step-card" id="estStepCar">
+              <div class="step-head">
+                <span class="step-num">1</span>
+                <div><b>차량 선택 · 기본가</b><small>차종과 기본 견적을 확인하고 고치세요.</small></div>
+                <button type="button" class="step-delete" onclick="deleteActiveCar()">이 차종 삭제</button>
+              </div>
+              <div class="field-grid">
+                <div class="field full">
+                  <label>차종명</label>
+                  <input id="fTitle" oninput="updateField('title', this.value)">
+                </div>
+                <div class="field full">
+                  <label>선택품목 / 옵션</label>
+                  <input id="fOption" oninput="updateField('option', this.value)">
+                </div>
+                <div class="field">
+                  <label>순수차량가 (원)</label>
+                  <input id="fPrice" type="number" class="mono" oninput="updateNum('carPrice', this.value)">
+                </div>
+                <div class="field">
+                  <label>기본 차량 할인 (원)</label>
+                  <input id="fDiscount" type="number" class="mono" oninput="updateNum('discount', this.value)">
+                </div>
+                <div class="field">
+                  <label>탁송료 (원)</label>
+                  <input id="fDelivery" type="number" class="mono" oninput="updateNum('deliveryFee', this.value)">
+                </div>
+                <div class="field">
+                  <label>탁송 지역</label>
+                  <input id="fRegion" oninput="updateField('deliveryRegion', this.value)">
+                </div>
+                <div class="field">
+                  <label>예상 등록비 (원)</label>
+                  <input id="fRegFee" type="number" class="mono" oninput="updateNum('regFee', this.value)">
+                </div>
+                <div class="field">
+                  <label>의무보험 (원)</label>
+                  <input id="fIns" type="number" class="mono" oninput="updateNum('mandatoryIns', this.value)">
+                </div>
+                <div class="field full">
+                  <label>출고 예상 일정 / 주의사항</label>
+                  <textarea id="fSchedule" oninput="updateField('scheduleNote', this.value)"></textarea>
+                </div>
+                <div class="field full">
+                  <label>차량 사양 (안내문·이미지에 함께 표시)</label>
+                  <input id="fSpec" oninput="updateField('spec', this.value)" placeholder="예: 슈퍼캡 극초장축 고상 F170 프레스티지 ZF8단 자동 (WQ9FUJPCP …)">
+                </div>
+              </div>
+            </section>
+
+            <section class="step-card" id="estStepBenefits">
+              <div class="step-head">
+                <span class="step-num">2</span>
+                <div><b>지원혜택 · 할인</b><small>프리셋을 누르면 행이 추가됩니다. 항목명·세부조건·금액을 그 자리에서 고치고 지울 수 있어요.</small></div>
+              </div>
+              <div class="preset-label">원클릭 프리셋</div>
+              <div class="preset-chips" id="benefitPresets" role="group" aria-label="지원혜택·할인 프리셋"></div>
+              <div class="item-list" id="benefitList"></div>
+              <div class="list-sum" id="benefitSum" hidden><span>합계 차감 혜택</span><span class="mono" id="benefitDeductSum"></span></div>
+            </section>
+
+            <section class="step-card" id="estStepExtras">
+              <div class="step-head">
+                <span class="step-num">3</span>
+                <div><b>특장 · 용품 / 별도 품목</b><small>같은 썬팅·블랙박스도 브랜드·농도·사양을 자유롭게 적고 금액을 고칠 수 있어요. 금액 0원은 장착·제공으로 표시됩니다.</small></div>
+              </div>
+              <div class="preset-label">원클릭 프리셋</div>
+              <div class="preset-chips" id="extraPresets" role="group" aria-label="특장·용품 프리셋"></div>
+              <div class="item-list" id="extraList"></div>
+              <div class="extra-sum" id="extraSum" style="display:none">
+                <span>특장 · 용품 합계</span><span class="mono" id="extraSumValue"></span>
+              </div>
+            </section>
+
+            <section class="step-card" id="estStepTotal">
+              <div class="step-head">
+                <span class="step-num">4</span>
+                <div><b>실시간 합계 · 카톡 안내 멘트</b><small>고치는 즉시 합계와 별표 없는 순수 텍스트 멘트에 반영됩니다.</small></div>
+              </div>
+              <div class="est-total-grid">
+                <div><small>차량가 − 할인·혜택</small><b id="estSumVehicle" class="mono"></b></div>
+                <div><small>특장 · 용품</small><b id="estSumExtras" class="mono"></b></div>
+                <div class="est-total-main"><small>등록비 포함 총 납입</small><b id="estSumTotal" class="mono"></b></div>
+              </div>
+              <div class="est-msg-actions">
+                <button type="button" class="btn-primary" onclick="selectMsg('singleMsgPreview')">📋 카톡 멘트 복사</button>
+                <button type="button" class="btn-secondary" onclick="downloadInfographic()">🖼️ 안내표 이미지 저장</button>
+              </div>
+              <div class="msg-box est-msg" id="singleMsgPreview"></div>
+            </section>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="sec-title">
-          <span>특장 · 별도 품목</span>
-          <button onclick="addExtra()" style="border:0;background:transparent;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer">+ 특장 추가</button>
-        </div>
-        <div id="extraList"></div>
-        <div class="extra-sum" id="extraSum" style="display:none">
-          <span>특장 합계</span><span class="mono" id="extraSumValue"></span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="sec-title"><span>지원 혜택 · 서비스 품목</span></div>
-        <div class="chip-group" id="supportChips" style="margin-bottom:10px"></div>
-        <div class="chip-group" id="serviceChips"></div>
-      </div>
-    </div>
-
-    <div>
-      <div class="card" style="padding:0;overflow:hidden">
-        <div class="preview-header" id="prevTitle"></div>
-        <div class="preview-sub" id="prevSub"></div>
-        <table class="sum-table" id="prevTable"></table>
-        <div style="padding:12px 14px">
-          <div id="prevNote" style="font-size:12.5px;color:var(--blue);background:var(--blue-soft);padding:10px;border-radius:8px;margin-bottom:10px"></div>
-          <div class="action-row">
-            <button class="btn-primary" onclick="downloadInfographic()">🖼️ 안내표 이미지 저장</button>
-            <button class="btn-secondary" onclick="selectMsg('singleMsgPreview')">📋 멘트 전체 선택</button>
+      <div class="est-stack">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="preview-header" id="prevTitle"></div>
+          <div class="preview-sub" id="prevSub"></div>
+          <table class="sum-table" id="prevTable"></table>
+          <div style="padding:12px 14px">
+            <div id="prevNote" style="font-size:12.5px;color:var(--blue);background:var(--blue-soft);padding:10px;border-radius:8px;margin-bottom:10px"></div>
+            <div class="action-row">
+              <button type="button" class="btn-secondary" onclick="selectMsg('singleMsgPreview')">📋 카톡 멘트 전체 선택</button>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="sec-title"><span>카톡 전송용 요약 멘트 (길게 눌러 복사)</span></div>
-        <div class="msg-box" id="singleMsgPreview"></div>
+        <div class="card est-tip-card">
+          <b>안내표 미리보기</b>
+          <p>왼쪽에서 고친 내용이 이 표에 바로 반영됩니다. 카톡 멘트에는 <code>**</code> 같은 마크다운 기호 없이 순수 텍스트만 들어갑니다.</p>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- COMPARE VIEW -->
   <div id="compareView" class="hidden">
-    <div class="card">
-      <div class="sec-title">
-        <span>차종별 한눈에 비교</span>
-        <button class="btn-secondary" style="padding:6px 12px;font-size:12px" onclick="selectMsg('compareMsgPreview')">📋 비교 멘트 선택</button>
+    <div class="est-layout">
+      <div class="est-stack">
+        <div class="step-card est-compare-note">
+          <div class="step-head" style="margin-bottom:0">
+            <span class="step-num">✎</span>
+            <div><b>비교할 차종 편집</b><small>위의 차종 카드에서 차종을 고르면 그 차종의 기본가·혜택·특장을 여기서 바로 고칠 수 있어요. 고친 내용은 아래 비교표와 멘트에 즉시 반영됩니다.</small></div>
+          </div>
+        </div>
+        <div id="compareEditorMount" class="est-editor-mount"></div>
       </div>
-      <div class="compare-wrap">
-        <table class="compare-tbl" id="compareTable"></table>
+      <div class="est-stack">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="preview-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px">
+            <span>차종별 한눈에 비교</span>
+            <button class="btn-secondary" style="padding:6px 12px;font-size:12px" onclick="selectMsg('compareMsgPreview')">📋 비교 멘트 선택</button>
+          </div>
+          <div class="compare-wrap" style="padding:12px">
+            <table class="compare-tbl" id="compareTable"></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><span>다차종 비교 카톡 멘트 미리보기 (순수 텍스트)</span></div>
+          <div class="msg-box est-msg" id="compareMsgPreview"></div>
+        </div>
       </div>
-    </div>
-    <div class="card">
-      <div class="sec-title"><span>다차종 비교 카톡 멘트 미리보기</span></div>
-      <div class="msg-box" id="compareMsgPreview"></div>
     </div>
   </div>
 
-  <!-- REPLY VIEW (답문의) -->
+<!-- REPLY VIEW (답문의) -->
   <div id="replyView" class="grid-layout hidden">
     <div>
       <div class="card">
@@ -1030,17 +1072,112 @@ function fmt(n) {
 function escAttr(v) {
   return String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
-/** 특장(별도 품목) 합계 */
+let _estSeq = 0;
+function estUid(prefix) {
+  _estSeq += 1;
+  return prefix + "_" + Date.now().toString(36) + "_" + _estSeq;
+}
+/** 지원혜택·할인 프리셋 — 클릭하면 행이 추가되고 이름·조건·금액을 그 자리에서 고친다. */
+const BENEFIT_PRESETS = [
+  { id: "yearEnd", label: "연말 특별조건", hint: "-50만", name: "연말 특별조건", amount: 500000, apply: "deduct", note: "연말 특별 조건" },
+  { id: "displayBase", label: "전시차 기본", hint: "-30만", name: "전시차 기본", amount: 300000, apply: "deduct", note: "전시차 기본 조건" },
+  { id: "displayPure", label: "순수 전시차", hint: "-50만", name: "순수 전시차", amount: 500000, apply: "deduct", note: "순수 전시차 조건" },
+  { id: "deliveryDiscount", label: "탁송료 할인", hint: "-20만", name: "탁송료 할인", amount: 200000, apply: "deduct", note: "탁송료 할인" },
+  { id: "familyTax", label: "다자녀/세제 감면", name: "다자녀/세제 감면", amount: 0, apply: "deduct", note: "취득세 감면 — 대상·금액 확인" },
+  { id: "oldCar", label: "노후차 지원", name: "노후차 지원", amount: 0, apply: "deduct", note: "노후차 교체 지원 — 대상·금액 확인" }
+];
+/** 특장·용품/별도 품목 프리셋 — 썬팅·블랙박스도 브랜드·농도·금액을 자유롭게 고친다. */
+const EXTRA_PRESETS = [
+  { id: "tinting", label: "썬팅", name: "썬팅", amount: 0, note: "" },
+  { id: "dashcam", label: "블랙박스", name: "블랙박스", amount: 0, note: "" },
+  { id: "undercoat", label: "언더코팅", name: "언더코팅", amount: 0, note: "" },
+  { id: "glassCoat", label: "유리막코팅", name: "유리막코팅", amount: 0, note: "" },
+  { id: "wingBody", label: "전동 윙바디", name: "전동 윙바디", amount: 0, note: "차종·규격 확인" },
+  { id: "reeferLift", label: "냉동탑/리프트", name: "냉동탑/리프트", amount: 0, note: "사양·규격 확인" },
+  { id: "deliveryFee", label: "탁송료", name: "탁송료", amount: 0, note: "탁송 지역·금액 확인" }
+];
+
+/** 예전 저장 차종을 새 편집 모델(지원혜택·별도품목 목록)로 한 번만 옮긴다. */
+function normalizeCar(c) {
+  if (!c || typeof c !== "object") return false;
+  let changed = false;
+  if (!Array.isArray(c.benefits)) {
+    const list = [];
+    if (Number(c.discount || 0) > 0) {
+      list.push({ id: estUid("bf"), name: "차량 할인", amount: Number(c.discount || 0), apply: "deduct", note: "" });
+      c.discount = 0;
+    }
+    if (c.corpPromo) {
+      // 예전 화면에서는 총액을 차감하지 않고 조건부 안내로만 보여 줬다 — 그 계산을 그대로 보존한다.
+      list.push({ id: estUid("bf"), name: "현장관리법인 할인", amount: 200000, apply: "support", note: "기존 현대차 구매 이력 법인 · 조건 충족 시 추가 할인 (총액 차감 아님)" });
+      c.corpPromo = false;
+    }
+    if (Number(c.deliverySupport || 0) > 0) {
+      list.push({ id: estUid("bf"), name: "탁송비 지원", amount: Number(c.deliverySupport || 0), apply: "support", note: "출고 완료 후 별도 지원 (총액 차감 아님)" });
+      c.deliverySupport = 0;
+    }
+    if (Number(c.regSupport || 0) > 0) {
+      list.push({ id: estUid("bf"), name: "등록대행 수수료 지원", amount: Number(c.regSupport || 0), apply: "support", note: "번호판·등록대행 수수료 전액 지원 (총액 차감 아님)" });
+      c.regSupport = 0;
+    }
+    c.benefits = list;
+    changed = true;
+  }
+  if (!Array.isArray(c.extras)) {
+    c.extras = [];
+    changed = true;
+  }
+  if (c.services && typeof c.services === "object") {
+    SERVICE_LABELS.forEach(([key, label]) => {
+      if (c.services[key] && !c.extras.some(x => x && x.name === label)) {
+        c.extras.push({ id: estUid("ex"), name: label, amount: 0, note: "", kind: "service" });
+        changed = true;
+      }
+    });
+    delete c.services;
+    changed = true;
+  }
+  c.benefits.forEach(b => {
+    if (!b.id) { b.id = estUid("bf"); changed = true; }
+    if (b.apply !== "support" && b.apply !== "deduct") { b.apply = "deduct"; changed = true; }
+    if (typeof b.name !== "string") { b.name = ""; changed = true; }
+    if (typeof b.note !== "string") { b.note = ""; changed = true; }
+    if (typeof b.amount !== "number") { b.amount = Number(b.amount || 0); changed = true; }
+  });
+  c.extras.forEach(x => {
+    if (!x.id) { x.id = estUid("ex"); changed = true; }
+    if (typeof x.name !== "string") { x.name = ""; changed = true; }
+    if (typeof x.note !== "string") { x.note = ""; changed = true; }
+    if (typeof x.amount !== "number") { x.amount = Number(x.amount || 0); changed = true; }
+  });
+  if (!c.id) { c.id = estUid("car"); changed = true; }
+  return changed;
+}
+function normalizeAllCars() {
+  let changed = false;
+  (cars || []).forEach(c => { if (normalizeCar(c)) changed = true; });
+  if (changed) saveCars();
+}
+normalizeAllCars();
+
+/** 지원혜택 합계 — 합계 차감(deduct) / 지원 안내(support, 총액 차감 아님) */
+function benefitDeductTotal(c) {
+  return ((c && c.benefits) || []).filter(b => b.apply !== "support").reduce((sum, b) => sum + Number(b.amount || 0), 0);
+}
+function benefitSupportTotal(c) {
+  return ((c && c.benefits) || []).filter(b => b.apply === "support").reduce((sum, b) => sum + Number(b.amount || 0), 0);
+}
+/** 특장·용품(별도 품목) 합계 */
 function extraTotal(c) {
   return ((c && c.extras) || []).reduce((sum, x) => sum + Number(x.amount || 0), 0);
 }
-/** 총 판매금액 계(특장 포함) */
+/** 총 판매금액 계(기본 할인·추가 혜택·특장·용품 포함) */
 function saleTotalOf(c) {
-  return c.carPrice - c.discount + c.deliveryFee + extraTotal(c);
+  return Number(c.carPrice || 0) - Number(c.discount || 0) - benefitDeductTotal(c) + Number(c.deliveryFee || 0) + extraTotal(c);
 }
 /** 등록비 포함 총 납입금액 */
 function fullTotalOf(c) {
-  return saleTotalOf(c) + c.mandatoryIns + c.regFee;
+  return saleTotalOf(c) + Number(c.mandatoryIns || 0) + Number(c.regFee || 0);
 }
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -1049,16 +1186,73 @@ function showToast(msg) {
   setTimeout(() => el.classList.remove("show"), 2000);
 }
 
+/* ── 뒤로가기(브라우저 history + 상단 ← 뒤로 단추) ────────────────── */
+const RT_VIEW_NAMES = { home: "지휘소", single: "단일 안내", compare: "차종 비교", reply: "답문의", care: "고객·안부", codex: "PC 작업", chat: "라라 채팅", leads: "가망고객", marketing: "스레드·마케팅", archive: "작업 보관함", tools: "내 도구 모음", lara: "라라 채팅" };
+let rtNavReady = false;
+function rtValidView(v) { return Object.prototype.hasOwnProperty.call(RT_VIEW_NAMES, v); }
+function rtHistoryState(view, depth) { return { raratalkEstimate: true, view, depth }; }
+function rtNavPush(v) {
+  if (!rtNavReady || typeof history === "undefined" || !history.pushState) return;
+  const cur = history.state && history.state.raratalkEstimate ? history.state : null;
+  if (cur && cur.view === v) return;
+  const depth = Math.max(0, Number(cur && cur.depth) || 0) + 1;
+  try { history.pushState(rtHistoryState(v, depth), ""); } catch {}
+}
+function rtSyncBack() {
+  const btn = document.getElementById("navBackBtn");
+  if (!btn) return;
+  btn.classList.toggle("hidden", currentView === "home");
+  btn.setAttribute("aria-label", currentView === "home" ? "지휘소" : "뒤로 가기");
+}
+function navBack() {
+  const st = typeof history !== "undefined" && history.state && history.state.raratalkEstimate ? history.state : null;
+  if (st && Number(st.depth) > 0 && history.back) { history.back(); return; }
+  setView("home", { replaceHistory: true });
+}
+function rtInitHistory() {
+  if (rtNavReady) return;
+  try {
+    if (currentView !== "home" && rtValidView(currentView)) {
+      // 하위 화면을 바로 열었거나 새로고침했을 때도 브라우저 뒤로가기가 지휘소 홈으로 돌아오게 기준 항목을 남긴다.
+      history.replaceState(rtHistoryState("home", 0), "");
+      history.pushState(rtHistoryState(currentView, 1), "");
+    } else {
+      history.replaceState(rtHistoryState("home", 0), "");
+    }
+  } catch {}
+  window.addEventListener("popstate", e => {
+    const st = e.state && e.state.raratalkEstimate ? e.state : null;
+    const v = st && rtValidView(st.view) ? st.view : "home";
+    setView(v, { fromPop: true });
+  });
+  rtNavReady = true;
+  rtSyncBack();
+}
+
 function setMode(m) {
   mode = m;
   localStorage.setItem("est_mode", m);
   renderAll();
 }
-function setView(v) {
+function setView(v, opts) {
+  if (v === "chat") v = "lara";
+  if (!rtValidView(v)) v = "home";
+  const prev = currentView;
+  opts = opts || {};
   currentView = v;
-  sessionStorage.setItem("est_view", v);
+  try { sessionStorage.setItem("est_view", v); } catch {}
+  if (prev !== v) {
+    if (opts.replaceHistory && typeof history !== "undefined" && history.replaceState) {
+      try { history.replaceState(rtHistoryState(v, Number(history.state && history.state.raratalkEstimate && history.state.depth) || 0), ""); } catch {}
+    } else if (!opts.fromPop) {
+      rtNavPush(v);
+    }
+  }
+  if (typeof closeSideDrawer === "function") closeSideDrawer();
   renderAll();
-  chatOnViewChange();
+  if (typeof chatOnViewChange === "function") chatOnViewChange();
+  if (typeof wbOnViewChange === "function") wbOnViewChange();
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {}
 }
 function selectCar(id) {
   activeId = id;
@@ -1066,22 +1260,27 @@ function selectCar(id) {
   renderAll();
 }
 
+function refreshEstimateLive() {
+  const car = getActive();
+  if (!car) return;
+  saveCars();
+  renderCarStrip();
+  renderPreview();
+  renderCompare();
+  updateEstimateTotals(car);
+}
 function updateField(key, val) {
   const car = getActive();
   if (!car) return;
   car[key] = val;
   if (key === "title") car.shortName = val.replace("2026 ", "").slice(0, 18);
-  saveCars();
-  renderPreview();
-  renderCarStrip();
+  refreshEstimateLive();
 }
 function updateNum(key, val) {
   const car = getActive();
   if (!car) return;
   car[key] = Number(val || 0);
-  saveCars();
-  renderPreview();
-  renderCarStrip();
+  refreshEstimateLive();
 }
 function toggleSupport(key) {
   const car = getActive();
@@ -1095,29 +1294,72 @@ function toggleSupport(key) {
 function toggleService(key) {
   const car = getActive();
   if (!car) return;
+  car.services = car.services || {};
   car.services[key] = !car.services[key];
   saveCars();
   renderAll();
 }
 
+/* ── 지원혜택·할인 프리셋과 자유 편집 ─────────────────────────────── */
+function addBenefitPreset(id) {
+  const car = getActive();
+  const preset = BENEFIT_PRESETS.find(p => p.id === id);
+  if (!car || !preset) return;
+  car.benefits = car.benefits || [];
+  car.benefits.push({ id: estUid("bf"), name: preset.name, amount: preset.amount, apply: preset.apply, note: preset.note || "" });
+  saveCars();
+  renderAll();
+  showToast(preset.label + " 혜택을 추가했어요 — 이름·조건·금액을 고칠 수 있어요");
+}
+function addBenefit() {
+  const car = getActive();
+  if (!car) return;
+  car.benefits = car.benefits || [];
+  car.benefits.push({ id: estUid("bf"), name: "", amount: 0, apply: "deduct", note: "" });
+  saveCars();
+  renderAll();
+}
+function updateBenefit(i, key, val) {
+  const car = getActive();
+  if (!car || !car.benefits || !car.benefits[i]) return;
+  if (key === "amount") car.benefits[i].amount = Math.max(0, Number(val || 0));
+  else if (key === "apply") car.benefits[i].apply = val === "support" ? "support" : "deduct";
+  else car.benefits[i][key] = val;
+  refreshEstimateLive();
+}
+function removeBenefit(i) {
+  const car = getActive();
+  if (!car || !car.benefits) return;
+  car.benefits.splice(i, 1);
+  saveCars();
+  renderAll();
+}
+
+/* ── 특장·용품/별도 품목 프리셋과 자유 편집 ──────────────────────── */
+function addExtraPreset(id) {
+  const car = getActive();
+  const preset = EXTRA_PRESETS.find(p => p.id === id);
+  if (!car || !preset) return;
+  car.extras = car.extras || [];
+  car.extras.push({ id: estUid("ex"), name: preset.name, amount: preset.amount, note: preset.note || "" });
+  saveCars();
+  renderAll();
+  showToast(preset.label + " 품목을 추가했어요 — 브랜드·사양·금액을 고칠 수 있어요");
+}
 function addExtra() {
   const car = getActive();
   if (!car) return;
   car.extras = car.extras || [];
-  car.extras.push({ name: "특장 품목", amount: 0, note: "" });
+  car.extras.push({ id: estUid("ex"), name: "", amount: 0, note: "" });
   saveCars();
   renderAll();
 }
 function updateExtra(i, key, val) {
   const car = getActive();
   if (!car || !car.extras || !car.extras[i]) return;
-  car.extras[i][key] = key === "amount" ? Number(val || 0) : val;
-  saveCars();
-  renderCarStrip();
-  renderPreview();
-  renderCompare();
-  const sumValue = document.getElementById("extraSumValue");
-  if (sumValue) sumValue.textContent = fmt(extraTotal(car));
+  if (key === "amount") car.extras[i].amount = Math.max(0, Number(val || 0));
+  else car.extras[i][key] = val;
+  refreshEstimateLive();
 }
 function removeExtra(i) {
   const car = getActive();
@@ -1163,10 +1405,8 @@ function saveNewCar() {
     regFee,
     mandatoryIns: 2800,
     scheduleNote: document.getElementById("nSchedule").value.trim() || "계약 후 출고 일정 확인",
-    corpPromo: mode === "corp",
-    deliverySupport: mode === "corp" ? 200000 : 0,
-    regSupport: 87000,
-    services: { dashcam: true, tinting: true, ppf: true, floor: false, mat: true, toolbox: false, lpg: false, hipass: false }
+    benefits: [],
+    extras: []
   };
   cars.push(newCar);
   activeId = newCar.id;
@@ -1192,97 +1432,203 @@ function renderCarStrip() {
 function renderForm() {
   const c = getActive();
   if (!c) return;
-  document.getElementById("fTitle").value = c.title;
-  document.getElementById("fOption").value = c.option;
-  document.getElementById("fSpec").value = c.spec || "";
-  document.getElementById("fPrice").value = c.carPrice;
-  document.getElementById("fDiscount").value = c.discount;
-  document.getElementById("fDelivery").value = c.deliveryFee;
-  document.getElementById("fRegion").value = c.deliveryRegion;
-  document.getElementById("fRegFee").value = c.regFee;
-  document.getElementById("fIns").value = c.mandatoryIns;
-  document.getElementById("fSchedule").value = c.scheduleNote;
+  normalizeCar(c);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v == null ? "" : v; };
+  setVal("fTitle", c.title);
+  setVal("fOption", c.option);
+  setVal("fSpec", c.spec || "");
+  setVal("fPrice", c.carPrice);
+  setVal("fDiscount", c.discount);
+  setVal("fDelivery", c.deliveryFee);
+  setVal("fRegion", c.deliveryRegion);
+  setVal("fRegFee", c.regFee);
+  setVal("fIns", c.mandatoryIns);
+  setVal("fSchedule", c.scheduleNote);
 
-  const sup = [];
-  if (mode === "corp") {
-    sup.push(`<button class="chip ${c.corpPromo ? 'on red' : ''}" onclick="toggleSupport('corpPromo')">현장관리법인 20만 할인</button>`);
+  const bp = document.getElementById("benefitPresets");
+  if (bp) {
+    bp.innerHTML = BENEFIT_PRESETS.map(p =>
+      `<button type="button" class="preset-chip" data-benefit-preset="${p.id}" onclick="addBenefitPreset('${p.id}')">${escAttr(p.label)}${p.hint ? `<small>${escAttr(p.hint)}</small>` : ""}</button>`
+    ).join("") + `<button type="button" class="preset-chip add" data-benefit-preset="custom" onclick="addBenefit()">+ 직접 추가</button>`;
   }
-  sup.push(`<button class="chip ${c.deliverySupport ? 'on red' : ''}" onclick="toggleSupport('deliverySupport')">탁송비 20만 지원</button>`);
-  sup.push(`<button class="chip ${c.regSupport ? 'on red' : ''}" onclick="toggleSupport('regSupport')">등록대행 8.7만 전액지원</button>`);
-  document.getElementById("supportChips").innerHTML = sup.join("");
+  const ep = document.getElementById("extraPresets");
+  if (ep) {
+    ep.innerHTML = EXTRA_PRESETS.map(p =>
+      `<button type="button" class="preset-chip" data-extra-preset="${p.id}" onclick="addExtraPreset('${p.id}')">${escAttr(p.label)}</button>`
+    ).join("") + `<button type="button" class="preset-chip add" data-extra-preset="custom" onclick="addExtra()">+ 직접 추가</button>`;
+  }
 
-  document.getElementById("serviceChips").innerHTML = SERVICE_LABELS.map(([k, label]) =>
-    `<button class="chip ${c.services[k] ? 'on' : ''}" onclick="toggleService('${k}')">${c.services[k] ? '✓ ' : ''}${label}</button>`
-  ).join("");
+  const benefits = c.benefits || [];
+  const bl = document.getElementById("benefitList");
+  if (bl) {
+    bl.innerHTML = benefits.length
+      ? benefits.map((b, i) => `
+        <div class="item-row item-benefit" data-benefit-row="${i}">
+          <input class="item-name" value="${escAttr(b.name)}" placeholder="항목명 (예: 연말 특별조건)" aria-label="혜택 항목명" oninput="updateBenefit(${i}, 'name', this.value)">
+          <input class="item-amount mono" type="number" min="0" value="${Number(b.amount || 0)}" placeholder="0" aria-label="혜택 금액" oninput="updateBenefit(${i}, 'amount', this.value)">
+          <select class="item-apply" aria-label="반영 방식" onchange="updateBenefit(${i}, 'apply', this.value)">
+            <option value="deduct"${b.apply !== "support" ? " selected" : ""}>합계 차감</option>
+            <option value="support"${b.apply === "support" ? " selected" : ""}>지원 안내</option>
+          </select>
+          <button type="button" class="item-del" onclick="removeBenefit(${i})" title="이 혜택 삭제" aria-label="혜택 삭제">✕</button>
+          <input class="item-note" value="${escAttr(b.note || "")}" placeholder="세부조건·메모 (예: 재고 한정, 기존 현대차 구매 이력 법인)" aria-label="혜택 세부조건" oninput="updateBenefit(${i}, 'note', this.value)">
+        </div>`).join("")
+      : `<div class="item-empty">아직 추가한 지원혜택·할인이 없어요. 위 프리셋을 누르거나 <b>+ 직접 추가</b>로 넣어 보세요.</div>`;
+  }
 
   const extras = c.extras || [];
-  document.getElementById("extraList").innerHTML = extras.length
-    ? extras.map((x, i) => `
-      <div class="extra-row">
-        <input value="${escAttr(x.name)}" placeholder="품목명 (예: 한중특장 R타입 윙바디)" oninput="updateExtra(${i}, 'name', this.value)">
-        <input class="mono" type="number" value="${Number(x.amount || 0)}" oninput="updateExtra(${i}, 'amount', this.value)">
-        <button class="extra-del" onclick="removeExtra(${i})" title="이 품목 삭제">✕</button>
-        <input class="ex-note" value="${escAttr(x.note || '')}" placeholder="사양·비고 (안내문과 이미지에 함께 표시)" oninput="updateExtra(${i}, 'note', this.value)">
-      </div>`).join("")
-    : `<div class="extra-empty">특장이 따로 없는 차종이에요. 윙바디·탑차처럼 차량가와 따로 잡히면 + 특장 추가로 넣어 주세요.</div>`;
-  document.getElementById("extraSum").style.display = extras.length ? "flex" : "none";
-  document.getElementById("extraSumValue").textContent = fmt(extraTotal(c));
+  const el = document.getElementById("extraList");
+  if (el) {
+    el.innerHTML = extras.length
+      ? extras.map((x, i) => `
+        <div class="item-row" data-extra-row="${i}">
+          <input class="item-name" value="${escAttr(x.name)}" placeholder="품목명 (예: 썬팅 - 레인보우 V90)" aria-label="품목명" oninput="updateExtra(${i}, 'name', this.value)">
+          <input class="item-amount mono" type="number" min="0" value="${Number(x.amount || 0)}" placeholder="0" aria-label="품목 금액" oninput="updateExtra(${i}, 'amount', this.value)">
+          <button type="button" class="item-del" onclick="removeExtra(${i})" title="이 품목 삭제" aria-label="품목 삭제">✕</button>
+          <input class="item-note" value="${escAttr(x.note || "")}" placeholder="브랜드·농도·사양·비고 (예: 레인보우 V90, 앞면 35% / 뒷면 15%)" aria-label="품목 세부 내용" oninput="updateExtra(${i}, 'note', this.value)">
+        </div>`).join("")
+      : `<div class="item-empty">특장·용품이 따로 없어요. 윙바디·탑차·썬팅·블랙박스처럼 차량가와 따로 잡히면 위 프리셋을 누르거나 <b>+ 직접 추가</b>로 넣어 주세요.</div>`;
+  }
+  const extraSumEl = document.getElementById("extraSum");
+  if (extraSumEl) extraSumEl.style.display = extras.length ? "flex" : "none";
+  updateEstimateTotals(c);
+}
+
+function updateEstimateTotals(c) {
+  c = c || getActive();
+  if (!c) return;
+  const vehicle = Number(c.carPrice || 0) - Number(c.discount || 0) - benefitDeductTotal(c);
+  const extras = extraTotal(c);
+  const total = fullTotalOf(c);
+  const sv = document.getElementById("estSumVehicle");
+  if (sv) sv.textContent = fmt(vehicle);
+  const se = document.getElementById("estSumExtras");
+  if (se) se.textContent = fmt(extras);
+  const st = document.getElementById("estSumTotal");
+  if (st) st.textContent = fmt(total);
+  const bsum = document.getElementById("benefitSum");
+  const bded = benefitDeductTotal(c);
+  const bsup = benefitSupportTotal(c);
+  if (bsum) {
+    bsum.hidden = !(bded || bsup);
+    const btxt = document.getElementById("benefitDeductSum");
+    if (btxt) btxt.textContent = (bded ? "-" + fmt(bded) : "0원") + (bsup ? " · 지원 안내 " + fmt(bsup) : "");
+  }
+  const ev = document.getElementById("extraSumValue");
+  if (ev) ev.textContent = fmt(extras);
+}
+
+function previewRows(c) {
+  const extras = c.extras || [];
+  const benefits = c.benefits || [];
+  const extraSum = extraTotal(c);
+  const rows = [];
+  rows.push({
+    label: "차량 가격",
+    value: fmt(c.carPrice),
+    note: Number(c.discount || 0) > 0 ? `${fmt(c.discount)} 할인` : "할인 없음",
+    tone: Number(c.discount || 0) > 0 ? "red" : ""
+  });
+  if (Number(c.discount || 0) > 0) {
+    rows.push({ label: "기본 차량 할인", value: "-" + fmt(c.discount), note: "차량가에서 차감", tone: "red" });
+  }
+  benefits.forEach(b => {
+    const amt = Number(b.amount || 0);
+    if (b.apply === "support") {
+      rows.push({ label: b.name || "지원 혜택", value: amt > 0 ? fmt(amt) : "지원", note: b.note || "지원 안내 (총액 차감 아님)", tone: "red" });
+    } else {
+      rows.push({ label: b.name || "할인 혜택", value: amt > 0 ? "-" + fmt(amt) : "0원", note: b.note || "혜택 적용", tone: "red" });
+    }
+  });
+  extras.forEach(x => {
+    const amt = Number(x.amount || 0);
+    rows.push({
+      label: x.name || "별도 품목",
+      value: amt > 0 ? fmt(amt) : "장착 / 제공",
+      note: x.note || (amt > 0 ? "특장·용품 포함" : "용품·서비스"),
+      tone: "blue"
+    });
+  });
+  if (extraSum > 0) rows.push({ label: "특장 · 용품 합계", value: fmt(extraSum), note: "차량가와 별도 품목", tone: "blue" });
+  rows.push({ label: "탁송료 (" + (c.deliveryRegion || "지역") + ")", value: fmt(c.deliveryFee), note: "탁송 기준", tone: "" });
+  rows.push({ label: "예상 등록비", value: fmt(c.regFee), note: "등록지 기준 예상", tone: "" });
+  rows.push({ label: "임시번호판 의무보험", value: fmt(c.mandatoryIns), note: "별도", tone: "" });
+  rows.push({ label: "등록비 포함 총 납입", value: fmt(fullTotalOf(c)), note: extraSum > 0 ? "특장·용품 포함" : "견적 기준", tone: "blue" });
+  return rows;
 }
 
 function buildSingleMessage(c) {
   const extras = c.extras || [];
+  const benefits = c.benefits || [];
   const extraSum = extraTotal(c);
-  const saleTotal = c.carPrice - c.discount + c.deliveryFee;
-  const fullTotal = saleTotal + extraSum + c.mandatoryIns + c.regFee;
-  const activeServices = SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l);
+  const deductSum = benefitDeductTotal(c);
+  const saleTotal = Number(c.carPrice || 0) - Number(c.discount || 0) - deductSum + Number(c.deliveryFee || 0);
+  const fullTotal = saleTotal + extraSum + Number(c.mandatoryIns || 0) + Number(c.regFee || 0);
 
   let lines = [
-    `안녕하세요, 현대자동차 어등대리점 김성빈입니다.`,
+    "안녕하세요, 현대자동차 어등대리점 김성빈입니다.",
     `요청하신 ${c.title} 견적 핵심 내용 정리해 드립니다.`,
-    ``,
-    `■ 차량 및 금액`,
-    `- 옵션: ${c.option}`,
+    "",
+    "■ 차량 및 금액",
+    `- 옵션: ${c.option}`
   ];
   if (c.spec) lines.push(`- 차량 사양: ${c.spec}`);
-  lines.push(`- 순수차량가: ${fmt(c.carPrice)}` + (c.discount > 0 ? ` (할인 ${fmt(c.discount)})` : ` (차량 할인 없음)`));
+  lines.push(`- 순수차량가: ${fmt(c.carPrice)}`);
+  if (Number(c.discount || 0) > 0) lines.push(`- 기본 차량 할인: -${fmt(c.discount)}`);
   lines.push(`- 탁송료(${c.deliveryRegion}): ${fmt(c.deliveryFee)}`);
+  if (deductSum > 0) lines.push(`- 추가 할인·혜택 합계: -${fmt(deductSum)}`);
+  lines.push(`- 차량 계(별도 품목 제외): ${fmt(saleTotal)}`);
+
   if (extras.length) {
-    lines.push(`- 차량 계(특장 제외): ${fmt(saleTotal)}`);
-    extras.forEach(x => lines.push(`- 특장 ${x.name}: ${fmt(x.amount)}`));
-    lines.push(`- 특장 합계: ${fmt(extraSum)}`);
-    lines.push(`- 총 판매금액(특장 포함): ${fmt(saleTotal + extraSum)}`);
+    lines.push("", "■ 특장 · 용품 / 별도 품목");
+    extras.forEach(x => {
+      const amt = Number(x.amount || 0);
+      lines.push(`- ${x.name || "별도 품목"}: ${amt > 0 ? fmt(amt) : "장착 / 제공"}${x.note ? ` (${x.note})` : ""}`);
+    });
+    if (extraSum > 0) lines.push(`- 특장 · 용품 합계: ${fmt(extraSum)}`);
   }
+
+  if (benefits.length) {
+    lines.push("", "■ 지원혜택 · 할인");
+    benefits.forEach(b => {
+      const amt = Number(b.amount || 0);
+      const val = b.apply === "support"
+        ? (amt > 0 ? `${fmt(amt)} 지원` : "지원 안내")
+        : (amt > 0 ? `-${fmt(amt)}` : "금액 확인");
+      lines.push(`- ${b.name || "혜택"}: ${val}${b.note ? ` · ${b.note}` : ""}`);
+    });
+  }
+
+  if (extraSum > 0) lines.push(`- 총 판매금액(특장·용품 포함): ${fmt(saleTotal + extraSum)}`);
   lines.push(`- 등록비용 포함 총 납입금액: ${fmt(fullTotal)} (예상 등록비 ${fmt(c.regFee)} 포함)`);
-  lines.push(``, `■ 출고 일정`, `- ${c.scheduleNote}`, ``, `■ 지원 및 서비스 사항`);
-  if (mode === "corp" && c.corpPromo) lines.push(`- 현장관리법인 20만 원 추가 할인 (기존 현대차 구매 이력 법인)`);
-  if (c.regSupport) lines.push(`- 번호판·등록대행 수수료 ${fmt(c.regSupport)} 전액 지원`);
-  if (c.deliverySupport) lines.push(`- 탁송료 출고 완료 후 ${fmt(c.deliverySupport)} 별도 지원`);
-  if (activeServices.length) lines.push(`- 용품/서비스: ${activeServices.join(", ")}`);
-  if (!(mode === "corp" && c.corpPromo) && !c.regSupport && !c.deliverySupport && !activeServices.length) {
-    lines.push(`- 별도 지원·용품 없이 견적서 금액 그대로 안내드립니다.`);
+  lines.push("", "■ 출고 일정", `- ${c.scheduleNote}`);
+  if (!extras.length && !benefits.length && Number(c.discount || 0) <= 0) {
+    lines.push("", "■ 지원 및 서비스 사항", "- 별도 지원·용품 없이 견적서 금액 그대로 안내드립니다.");
   }
-  lines.push(``, `보시고 궁금하신 점 있으시면 편하게 말씀 부탁드립니다!`);
+  lines.push("", "보시고 궁금하신 점 있으시면 편하게 말씀 부탁드립니다!");
   return lines.join("\n");
 }
 
 function buildCompareMessage() {
-  const targetLabel = mode === "corp" ? "법인" : "고객";
   let lines = [
-    `안녕하세요, 현대자동차 어등대리점 김성빈입니다.`,
+    "안녕하세요, 현대자동차 어등대리점 김성빈입니다.",
     `요청하신 ${cars.length}가지 차종 견적서와 상세 안내표 전달드립니다. 상세 이미지 확인 전 핵심만 먼저 요약해 드립니다.`,
-    ``
+    ""
   ];
   cars.forEach((c, idx) => {
     const total = fullTotalOf(c);
-    const svcs = SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l);
+    const deduct = Number(c.discount || 0) + benefitDeductTotal(c);
+    const extras = c.extras || [];
+    const benefits = c.benefits || [];
     lines.push(`■ ${idx + 1}. ${c.title}`);
     lines.push(`- 옵션: ${c.option}`);
-    lines.push(`- 차량가 ${fmt(c.carPrice)}` + (extraTotal(c) ? ` + 특장 ${fmt(extraTotal(c))}` : ``) + ` / 등록비 포함 총 ${fmt(total)} (${c.deliveryRegion} 탁송 기준)`);
+    lines.push(`- 차량가 ${fmt(c.carPrice)}` + (deduct ? ` − 할인·혜택 ${fmt(deduct)}` : "") + (extraTotal(c) ? ` + 특장·용품 ${fmt(extraTotal(c))}` : "") + ` / 등록비 포함 총 ${fmt(total)} (${c.deliveryRegion} 탁송 기준)`);
+    if (benefits.length) lines.push(`- 혜택: ${benefits.map(b => `${b.name || "혜택"} ${b.apply === "support" ? "지원" : "할인"} ${Number(b.amount || 0) > 0 ? fmt(b.amount) : "금액 확인"}`).join(", ")}`);
+    if (extras.length) lines.push(`- 특장·용품: ${extras.map(x => `${x.name || "품목"}(${Number(x.amount || 0) > 0 ? fmt(x.amount) : "제공"})${x.note ? " " + x.note : ""}`).join(", ")}`);
     lines.push(`- 일정: ${c.scheduleNote}`);
-    if (svcs.length) lines.push(`- 서비스: ${svcs.join(", ")}`);
-    lines.push(``);
+    lines.push("");
   });
-  lines.push(`보시고 궁금하신 점이나 진행 원하시는 차종 있으시면 편하게 말씀 부탁드립니다!`);
+  lines.push("보시고 궁금하신 점이나 진행 원하시는 차종 있으시면 편하게 말씀 부탁드립니다!");
   return lines.join("\n");
 }
 
@@ -1290,58 +1636,51 @@ function renderPreview() {
   const c = getActive();
   if (!c) return;
   const extras = c.extras || [];
-  const extraSum = extraTotal(c);
-  const saleTotal = c.carPrice - c.discount + c.deliveryFee;
-  const fullTotal = saleTotal + extraSum + c.mandatoryIns + c.regFee;
-
+  const fullTotal = fullTotalOf(c);
   document.getElementById("prevTitle").textContent = `${c.title} 안내`;
   const sub = [`옵션: ${c.option}`];
   if (c.spec) sub.push(`차량 사양: ${c.spec}`);
   sub.push(`총 납입(등록비 포함): ${fmt(fullTotal)}`);
   document.getElementById("prevSub").textContent = sub.join("\n");
 
-  const rows = [
-    ["차량 가격", fmt(c.carPrice), c.discount > 0 ? `${fmt(c.discount)} 할인` : "할인 없음", c.discount > 0 ? "badge-red" : ""],
-  ];
-  if (mode === "corp" && c.corpPromo) {
-    rows.push(["현장관리법인 할인", "200,000원", "조건 충족 시 추가 할인", "badge-red"]);
-  }
-  extras.forEach(x => rows.push([x.name, fmt(x.amount), "특장 포함", "badge-blue"]));
-  if (extras.length) rows.push(["특장 합계", fmt(extraSum), "차량가와 별도", "badge-blue"]);
-  rows.push(["탁송료 (" + c.deliveryRegion + ")", fmt(c.deliveryFee), c.deliverySupport ? `출고 후 ${fmt(c.deliverySupport)} 지원` : "별도", c.deliverySupport ? "badge-red" : ""]);
-  rows.push(["예상 등록비", fmt(c.regFee), c.regSupport ? `대행료 ${fmt(c.regSupport)} 전액 지원` : "예상 기준", c.regSupport ? "badge-red" : ""]);
-  rows.push(["임시번호판 의무보험", fmt(c.mandatoryIns), "별도", ""]);
-  rows.push(["등록비 포함 총 납입", fmt(fullTotal), extras.length ? "특장 포함" : "견적 기준", "badge-blue"]);
-
-  SERVICE_LABELS.forEach(([k, label]) => {
-    if (c.services[k]) rows.push([label, "장착 / 제공", "지원", "badge-blue"]);
-  });
-
+  const rows = previewRows(c);
   document.getElementById("prevTable").innerHTML = `<thead><tr><th>구분</th><th style="text-align:right">금액/내용</th><th style="text-align:right">지원</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="${r[3]}">${r[2]}</td></tr>`).join("") + `</tbody>`;
+    rows.map(r => `<tr><td>${escAttr(r.label)}</td><td class="num">${escAttr(r.value)}</td><td class="badge-${r.tone || "none"}">${escAttr(r.note)}</td></tr>`).join("") + `</tbody>`;
 
   document.getElementById("prevNote").textContent = `📌 ${c.scheduleNote}`;
   document.getElementById("singleMsgPreview").textContent = buildSingleMessage(c);
+  updateEstimateTotals(c);
 }
 
 function renderCompare() {
   const tbl = document.getElementById("compareTable");
-  const head = `<tr><th>항목</th>` + cars.map(c => `<th>${c.shortName}</th>`).join("") + `</tr>`;
+  if (!tbl) return;
+  const head = `<tr><th>항목</th>` + cars.map(c => `<th>${escAttr(c.shortName)}</th>`).join("") + `</tr>`;
   const row = (label, fn) => `<tr><td style="font-weight:700;color:var(--muted)">${label}</td>` + cars.map(c => `<td>${fn(c)}</td>`).join("") + `</tr>`;
   tbl.innerHTML = `<thead>${head}</thead><tbody>` +
-    row("옵션", c => c.option) +
+    row("옵션", c => escAttr(c.option)) +
     row("차량가", c => `<span class="mono">${fmt(c.carPrice)}</span>`) +
-    row("특장", c => extraTotal(c)
-      ? `<span class="mono">${fmt(extraTotal(c))}</span><br><small style="color:var(--muted)">${(c.extras || []).map(x => x.name).join(" · ")}</small>`
+    row("할인·혜택", c => {
+      const deduct = Number(c.discount || 0) + benefitDeductTotal(c);
+      const sup = benefitSupportTotal(c);
+      if (!deduct && !sup) return `<span style="color:var(--muted)">-</span>`;
+      const names = [];
+      if (Number(c.discount || 0) > 0) names.push(`기본 할인 ${fmt(c.discount)}`);
+      (c.benefits || []).forEach(b => names.push(`${b.name || "혜택"} ${b.apply === "support" ? "지원" : "할인"} ${Number(b.amount || 0) > 0 ? fmt(b.amount) : ""}`.trim()));
+      return (deduct ? `<span class="mono">-${fmt(deduct)}</span><br>` : "") + `<small style="color:var(--muted);white-space:normal">${escAttr(names.join(" · "))}</small>`;
+    }) +
+    row("특장·용품", c => (c.extras || []).length
+      ? `<span class="mono">${fmt(extraTotal(c))}</span><br><small style="color:var(--muted);white-space:normal">${escAttr((c.extras || []).map(x => `${x.name || "품목"}(${Number(x.amount || 0) > 0 ? fmt(x.amount) : "제공"})`).join(" · "))}</small>`
       : `<span style="color:var(--muted)">-</span>`) +
-    row("탁송료", c => `<span class="mono">${fmt(c.deliveryFee)}</span><br><small style="color:var(--muted)">${c.deliveryRegion}</small>`) +
+    row("탁송료", c => `<span class="mono">${fmt(c.deliveryFee)}</span><br><small style="color:var(--muted)">${escAttr(c.deliveryRegion)}</small>`) +
     row("예상 등록비", c => `<span class="mono">${fmt(c.regFee)}</span>`) +
     row("총 납입금액", c => `<strong class="mono" style="color:var(--blue)">${fmt(fullTotalOf(c))}</strong>`) +
-    row("출고 일정", c => c.scheduleNote) +
-    row("지원 품목", c => SERVICE_LABELS.filter(([k]) => c.services[k]).map(([, l]) => l).join(", ")) +
+    row("출고 일정", c => escAttr(c.scheduleNote)) +
+    row("지원·용품", c => escAttr((c.benefits || []).filter(b => b.apply === "support").map(b => b.name).concat((c.extras || []).map(x => x.name)).filter(Boolean).join(", "))) +
     `</tbody>`;
 
-  document.getElementById("compareMsgPreview").textContent = buildCompareMessage();
+  const msgEl = document.getElementById("compareMsgPreview");
+  if (msgEl) msgEl.textContent = buildCompareMessage();
 }
 
 /* ---------- 답문의 : 상담 후 고객 답변 멘트 ---------- */
@@ -1560,11 +1899,22 @@ function renderAll() {
   document.getElementById("chatView").classList.toggle("hidden", currentView !== "chat");
   document.getElementById("carCard").classList.toggle("hidden", currentView === "reply" || currentView === "chat");
 
+  syncEstimateEditorMount();
   renderCarStrip();
   renderForm();
   renderPreview();
   renderCompare();
   renderReply();
+  if (typeof rtSyncBack === "function") rtSyncBack();
+}
+
+/** 단일 안내·차종 비교가 같은 단계별 편집기를 함께 쓴다(보이는 화면 쪽으로 옮겨 붙임). */
+function syncEstimateEditorMount() {
+  const editor = document.getElementById("estimateEditor");
+  if (!editor) return;
+  const targetId = currentView === "compare" ? "compareEditorMount" : "singleEditorMount";
+  const target = document.getElementById(targetId);
+  if (target && editor.parentElement !== target) target.appendChild(editor);
 }
 
 function selectMsg(elId) {
@@ -1611,20 +1961,12 @@ function downloadInfographic() {
   const extraSum = extraTotal(c);
   const total = fullTotalOf(c);
 
-  const rows = [
-    ["차량 가격", fmt(c.carPrice), c.discount > 0 ? fmt(c.discount) + " 할인" : "할인 없음", "#1A1D24"],
-  ];
-  if (mode === "corp" && c.corpPromo) rows.push(["현장관리법인 할인", "200,000원", "조건 충족 시 추가", "#C93B3B"]);
-  extras.forEach(x => rows.push([x.name, fmt(x.amount), "특장 포함", "#1D5FB8"]));
-  if (extras.length) rows.push(["특장 합계", fmt(extraSum), "차량가와 별도", "#1D5FB8"]);
-  rows.push(["탁송료 (" + c.deliveryRegion + ")", fmt(c.deliveryFee), c.deliverySupport ? "출고 후 " + fmt(c.deliverySupport) + " 지원" : "별도", c.deliverySupport ? "#C93B3B" : "#1A1D24"]);
-  if (c.regSupport) rows.push(["번호판+등록대행", fmt(c.regSupport), "전액 지원", "#C93B3B"]);
-  rows.push(["예상 등록비", fmt(c.regFee), "등록지 기준", "#1A1D24"]);
-  rows.push(["임시번호판 의무보험", fmt(c.mandatoryIns), "별도", "#1A1D24"]);
-  rows.push(["등록비 포함 총 납입", fmt(total), extras.length ? "특장 포함" : "견적 기준", "#1D5FB8"]);
-  SERVICE_LABELS.forEach(([k, label]) => {
-    if (c.services[k]) rows.push([label, "장착 / 제공", "지원", "#1D5FB8"]);
-  });
+  const rows = previewRows(c).map(r => [
+    r.label,
+    r.value,
+    String(r.note || "").slice(0, 34),
+    r.tone === "red" ? "#C93B3B" : r.tone === "blue" ? "#1D5FB8" : "#1A1D24"
+  ]);
 
   // 글줄을 먼저 재서 높이를 정한다(사양·비고가 길어도 잘리지 않게).
   ctx.font = "22px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
@@ -1635,9 +1977,9 @@ function downloadInfographic() {
   const noteLines = wrapCanvas(ctx, "※ " + c.scheduleNote, W - PAD * 2 - 40);
   ctx.font = "18px 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif";
   const extraLines = [];
-  extras.forEach(x => {
+  extras.concat(c.benefits || []).forEach(x => {
     if (!x.note) return;
-    wrapCanvas(ctx, `${x.name}: ${x.note}`, W - PAD * 2 - 40).forEach(l => extraLines.push(l));
+    wrapCanvas(ctx, `${x.name || "항목"}: ${x.note}`, W - PAD * 2 - 40).forEach(l => extraLines.push(l));
   });
 
   const headH = 24 + (optionLines.length + specLines.length + 1) * 32;
@@ -1738,5 +2080,6 @@ function downloadInfographic() {
 }
 
 loadReplyState();
+if (typeof rtInitHistory === "function") rtInitHistory();
 renderAll();
 </script>

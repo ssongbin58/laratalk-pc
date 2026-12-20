@@ -1,16 +1,46 @@
 <div class="cc-topbar">
-  <div class="cc-breadcrumb"><button type="button" class="cc-icon-button" onclick="sideToggle(true)" aria-label="메뉴 열기" data-icon="menu"></button><span>나의 업무 공간</span><span>/</span><b id="ccPageTitle">지휘소</b></div>
+  <div class="cc-breadcrumb"><button type="button" class="cc-icon-button" onclick="sideToggle(true)" aria-label="메뉴 열기" data-icon="menu"></button><button type="button" class="rt-back-btn hidden" id="navBackBtn" onclick="navBack()" aria-label="뒤로 가기" title="이전 화면으로 돌아가기">← <span>뒤로</span></button><span>나의 업무 공간</span><span>/</span><b id="ccPageTitle">지휘소</b></div>
   <div class="cc-top-actions"><span id="ccToday"></span><button type="button" class="cc-button cc-care-alert hidden" id="ccCareAlert" onclick="careOpenPopup('top')" data-icon="users" aria-label="오늘의 안부 확인 열기">오늘의 안부 <b id="ccCareAlertCount">0</b>명 확인</button><button type="button" class="cc-button" onclick="ccRefresh()" data-icon="refresh">새로고침</button><button type="button" class="cc-button" id="ccDockToggle" onclick="ccToggleChat()" aria-controls="chatView" aria-expanded="true" data-icon="chat">비서 접기</button></div>
 </div>
 <section id="commandView" class="cc-page" aria-label="지휘소">
-  <div class="cc-intro"><div><span class="cc-eyebrow">오늘도, 한 걸음 더 가까이</span><h1 id="ccGreeting">성빈 님의 지휘소</h1><p>고객부터 오늘의 마무리까지, 한눈에 챙겨 보세요.</p></div><span class="cc-intro-mark" data-icon="sun"></span></div>
-  <div class="cc-grid">
-    <article class="cc-card cc-brief"><div class="cc-card-head"><h2 data-icon="sun">오늘의 브리핑</h2><span class="cc-tag">고객 자료 읽기 전용</span></div><div id="ccBrief" aria-live="polite"><p>오늘의 고객 자료를 확인하고 있어요.</p></div><button type="button" class="cc-text-button" onclick="setView('care')">안부 대상자 확인하기 <span aria-hidden="true">→</span></button></article>
-    <article class="cc-card cc-threads"><div class="cc-card-head"><h2 data-icon="threads">스레드 현황</h2><button class="cc-text-button" type="button" onclick="setView('marketing')">관리 →</button></div><b class="cc-handle" id="ccThreadHandle">@hyundai.raraland</b><p>라라랜드의 이야기를 이어 가세요.</p><div class="cc-thread-stats"><div><strong id="ccThreadLeads">—</strong><span>등록한 가망고객</span></div><div><strong>미연결</strong><span>계정 통계 연동</span></div></div><a class="cc-button" id="ccThreadLink" href="https://www.threads.net/@hyundai.raraland" target="_blank" rel="noopener">내 스레드 열기 ↗</a></article>
+  <div class="cc-intro"><div><span class="cc-eyebrow">오늘도, 한 걸음 더 가까이</span><h1 id="ccGreeting">성빈 님의 지휘소</h1><p>역할별 전담 AI 비서 팀이 오늘의 일을 나눠 챙겨 드립니다.</p></div><span class="cc-intro-mark" data-icon="sun"></span></div>
+  <div class="cc-team-grid">
+    <article class="cc-card cc-team-card cc-team-care" id="ccTeamCare">
+      <div class="cc-card-head"><h2 data-icon="users">고객·안부 비서</h2><span class="cc-tag">고객 자료 읽기 전용</span></div>
+      <div id="ccBrief" aria-live="polite"><p>오늘의 고객 자료를 확인하고 있어요.</p></div>
+      <div class="cc-team-presets"><span class="cc-team-mini-label">계절·행사 문구 프리셋</span><div id="ccCareTones" class="care-tone-chips cc-home-tones" role="group" aria-label="안부 문구 프리셋"></div></div>
+      <div class="cc-inline cc-team-actions"><button type="button" class="cc-primary" onclick="careOpenPopup('top')" data-icon="users">오늘의 안부 팝업 열기</button><button type="button" class="cc-button" onclick="setView('care')" data-icon="file">안부 명단·고객 보기</button></div>
+    </article>
+    <article class="cc-card cc-team-card cc-team-threads">
+      <div class="cc-card-head"><h2 data-icon="threads">스레드 비서</h2><button class="cc-text-button" type="button" onclick="setView('marketing')">관리 →</button></div>
+      <b class="cc-handle" id="ccThreadHandle">@hyundai.raraland</b>
+      <p>라라랜드의 이야기를 이어 가세요. 마케팅·소통·문의 확인을 바로 이어 갑니다.</p>
+      <div class="cc-thread-stats"><div><strong id="ccThreadLeads">—</strong><span>등록한 가망고객</span></div><div><strong>미연결</strong><span>계정 통계 연동</span></div></div>
+      <div class="cc-inline cc-team-actions"><a class="cc-primary" id="ccThreadLink" href="https://www.threads.net/@hyundai.raraland" target="_blank" rel="noopener">내 스레드 열기 ↗</a><button class="cc-button" type="button" onclick="ccAsk('스레드 게시글 초안을 함께 준비해 줘.')" data-icon="chat">게시글 초안 준비</button></div>
+    </article>
+    <article class="cc-card cc-team-card cc-team-sales">
+      <div class="cc-card-head"><h2 data-icon="file">견적·영업 비서</h2><span class="cc-tag">빠른 실행</span></div>
+      <p>단일 안내·차종 비교·답문의를 한 번에 열어 고객 안내를 바로 끝냅니다.</p>
+      <div class="cc-team-quick"><button type="button" class="cc-button" onclick="setView('single')" data-icon="file">단일 안내 만들기</button><button type="button" class="cc-button" onclick="setView('compare')" data-icon="scale">차종 비교</button><button type="button" class="cc-button" onclick="setView('reply')" data-icon="mail">답문의</button><button type="button" class="cc-button" onclick="ccAsk('고객 견적 안내 문구를 함께 정리해 줘.')" data-icon="chat">라라에게 견적 묻기</button></div>
+      <p class="cc-muted">법인·개인 선택은 모든 견적 화면과 답문의에 함께 적용됩니다.</p>
+    </article>
+    <article class="cc-card cc-team-card cc-team-pc">
+      <div class="cc-card-head"><h2 data-icon="terminal">PC 개발 비서</h2><span class="cc-tag" id="ccPcTag">확인 중</span></div>
+      <p>코덱스와 제미나이를 각각 독립 슬롯으로 동시에 실행합니다.</p>
+      <div class="cc-pc-slots">
+        <div class="cc-pc-slot" id="ccPcCodexRow"><span class="cc-pc-dot" id="ccPcCodexState" data-state="checking"></span><div><b>코덱스 (Codex)</b><small id="ccPcCodexText">상태 확인 중…</small></div></div>
+        <div class="cc-pc-slot" id="ccPcGeminiRow"><span class="cc-pc-dot" id="ccPcGeminiState" data-state="checking"></span><div><b>제미나이 (Gemini)</b><small id="ccPcGeminiText">상태 확인 중…</small></div></div>
+      </div>
+      <label class="cc-field cc-pc-default">기본 도우미<select id="ccProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label>
+      <p class="cc-muted" id="ccProviderNote"></p>
+      <p class="cc-muted" id="ccPcStatus" aria-live="polite"></p>
+      <div class="cc-inline cc-team-actions"><button type="button" class="cc-primary" onclick="setView('codex')" data-icon="terminal">PC 작업 열기 →</button></div>
+    </article>
+  </div>
+  <div class="cc-grid cc-ops-grid">
     <article class="cc-card cc-duty"><div class="cc-card-head"><h2 data-icon="check">당직 · 마감 체크</h2><span class="cc-tag" id="ccTaskCount">불러오는 중</span></div><div id="ccDutyMount"></div></article>
     <article class="cc-card cc-recent"><div class="cc-card-head"><h2 data-icon="archive">내가 했던 작업들</h2><button class="cc-text-button" type="button" onclick="setView('archive')">전체 보기 →</button></div><div id="ccRecent"></div><div class="cc-tool-head"><h3>내 도구 모음</h3><button class="cc-text-button" type="button" onclick="setView('tools')">도구 관리 →</button></div><div id="ccQuickTools" class="cc-tool-grid"></div></article>
     <article class="cc-card"><div class="cc-card-head"><h2 data-icon="users">가망고객 파이프라인</h2><button class="cc-text-button" type="button" onclick="setView('leads')">관리 →</button></div><div class="cc-pipeline" id="ccPipeline"></div><p class="cc-muted">단계는 직접 선택한 값으로 집계합니다.</p></article>
-    <article class="cc-card"><div class="cc-card-head"><h2 data-icon="terminal">PC 작업</h2><span class="cc-tag" id="ccPcTag">확인 중</span></div><div id="ccPcStatus" aria-live="polite">작업 상태를 확인하고 있어요.</div><label class="cc-field">작업 도우미<select id="ccProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label><p class="cc-muted" id="ccProviderNote"></p><button type="button" class="cc-button" onclick="setView('codex')">PC 작업 열기 →</button></article>
   </div>
 </section>
 <section id="leadsView" class="cc-page hidden" aria-label="가망고객"><div class="cc-page-heading"><div><span class="cc-eyebrow">다음 만남을 준비하는 곳</span><h1>가망고객</h1><p>유입 경로와 관계없이 등록하고, 상담 단계를 직접 선택하세요.</p></div><button class="cc-primary" type="button" onclick="ccEditLead()" data-icon="plus">고객 등록</button></div><div class="cc-card"><div class="cc-filters"><input id="ccLeadQuery" type="search" placeholder="이름 · 아이디 · 메모 검색" aria-label="가망고객 검색" oninput="ccRenderLeads()"><select id="ccLeadFilter" aria-label="상담 단계 필터" onchange="ccRenderLeads()"><option value="">모든 단계</option><option value="new">새 문의</option><option value="consulting">상담 중</option><option value="quote">견적 안내</option><option value="won">계약 완료</option></select></div><div id="ccLeadList"></div></div></section>

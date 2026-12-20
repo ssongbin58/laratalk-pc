@@ -28,3 +28,62 @@ button { cursor:pointer; } .cc-icon { width:19px; height:19px; flex-shrink:0; di
 .cc-top-actions .cc-care-alert:hover { background:#FFE9B8; border-color:#D9AE4B; }
 .cc-top-actions .cc-care-alert.hidden { display:none!important; }
 .cc-top-actions .cc-care-alert b { font-weight:700; }
+
+/* ===== RaraTalk 2차 — AI 비서 팀 홈 · PCs 듀얼 슬롯 · 뒤로가기 ===== */
+.cc-topbar .rt-back-btn { margin-right:2px; }
+.cc-breadcrumb .rt-back-btn { display:inline-flex; }
+.cc-team-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch; margin-bottom:16px; }
+.cc-team-card { display:flex; flex-direction:column; gap:10px; }
+.cc-team-card .cc-card-head { margin-bottom:2px; }
+.cc-team-card > p { font-size:12px !important; line-height:1.7 !important; color:var(--muted) !important; margin:0 !important; }
+.cc-team-care { background:#FFFBF2; border-color:#EFE0BC; }
+.cc-team-presets { background:#FFF7E4; border:1px solid #F1DFB4; border-radius:11px; padding:10px; }
+.cc-team-mini-label { display:block; font-size:10px; font-weight:700; color:#7A5A20; margin-bottom:7px; letter-spacing:.2px; }
+.cc-home-tones { display:flex; flex-wrap:wrap; gap:5px; }
+.cc-home-tones .care-tone-chip { font-size:10.5px; padding:5px 8px; }
+.cc-team-actions { margin-top:auto; padding-top:4px; }
+.cc-team-quick { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.cc-team-quick .cc-button { justify-content:flex-start; font-size:11px; padding:9px 9px; }
+.cc-pc-slots { display:flex; flex-direction:column; gap:7px; }
+.cc-pc-slot { display:flex; align-items:center; gap:9px; padding:9px 10px; border:1px solid var(--border); border-radius:10px; background:#FFFEFB; min-width:0; }
+.cc-pc-slot > div { min-width:0; }
+.cc-pc-slot b { display:block; font-size:11.5px; }
+.cc-pc-slot small { display:block; font-size:10px; color:var(--muted); margin-top:2px; overflow-wrap:anywhere; }
+.cc-pc-dot { width:10px; height:10px; border-radius:50%; background:#C9C3B5; flex:0 0 auto; box-shadow:0 0 0 3px #F4F0E6; }
+.cc-pc-dot[data-state="running"] { background:#F59E0B; animation:ccPcPulse 1.1s ease-in-out infinite; }
+.cc-pc-dot[data-state="done"], .cc-pc-dot[data-state="ready"] { background:#6F9B3C; }
+.cc-pc-dot[data-state="error"], .cc-pc-dot[data-state="missing"], .cc-pc-dot[data-state="warn"] { background:#C45A3A; }
+@keyframes ccPcPulse { 0%,100% { opacity:1; } 50% { opacity:.35; } }
+.cc-pc-default { margin:4px 0 0 !important; }
+.cc-ops-grid { margin-top:2px; }
+@media(max-width:1250px) { .cc-team-grid { gap:12px; } }
+@media(max-width:720px) {
+  .cc-team-grid { grid-template-columns:1fr; gap:12px; }
+  .cc-team-quick { grid-template-columns:1fr; }
+  .cc-breadcrumb .rt-back-btn { padding:6px 8px; font-size:11px; }
+}
+@media(max-width:420px) {
+  .cc-breadcrumb .rt-back-btn span { display:none; }
+  .cc-breadcrumb .rt-back-btn { padding:6px 8px; }
+}
+
+/* PC 작업 — 코덱스·제미나이 독립 슬롯 패널 */
+.cc-dual-bar { padding:10px 14px 9px; }
+.cx-provider-tabs { display:flex; gap:6px; margin-bottom:8px; }
+.cx-provider-tab { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--border); border-radius:9px; background:#fff; color:#6B6558; padding:8px 8px; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
+.cx-provider-tab:hover { background:#FFF9EC; border-color:#E8C97A; }
+.cx-provider-tab.active { background:#FFF3D9; border-color:#E0B960; color:#5B3D05; }
+.cx-tab-state { font-size:9.5px; font-weight:600; color:#8A8069; background:#F6F3EC; border-radius:999px; padding:2px 6px; white-space:nowrap; }
+.cx-tab-state[data-state="running"] { background:#F59E0B; color:#382902; }
+.cx-tab-state[data-state="done"], .cx-tab-state[data-state="ready"] { background:#EFF5E3; color:#3F5A1E; }
+.cx-tab-state[data-state="error"], .cx-tab-state[data-state="missing"], .cx-tab-state[data-state="warn"] { background:#FDEEE8; color:#9C3B24; }
+.codex-view > .cx-panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.codex-view > .cx-panel.hidden { display:none !important; }
+.codex-view > .cx-panel .cx-body { flex:1 1 auto; min-height:0; }
+.cx-panel-title { flex:0 0 auto; padding:7px 12px; background:#FFF9EC; border-bottom:1px solid #F1DFB4; color:#6B4E16; font-size:10.5px; font-weight:700; letter-spacing:.2px; }
+.cc-dual-bar .cc-default-provider { margin-top:0 !important; margin-bottom:0 !important; }
+.cc-dual-bar .cc-default-provider select { margin-top:4px; }
+@media(max-width:720px) {
+  .cx-provider-tab { font-size:10.5px; padding:7px 5px; }
+  .cx-tab-state { display:none; }
+}

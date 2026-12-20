@@ -1,0 +1,52 @@
+/* ===== RaraTalk 2차 — 뒤로가기 · 단계별 견적 편집 ===== */
+.rt-back-btn { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--border); background:#fff; color:var(--text); border-radius:9px; padding:7px 10px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; flex:0 0 auto; white-space:nowrap; }
+.rt-back-btn:hover { background:#FFF3D9; border-color:#E8C97A; }
+.rt-back-btn.hidden { display:none !important; }
+.est-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+.est-stack { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.est-editor-mount { min-width:0; }
+.step-card { background:#fff; border:1px solid var(--border); border-radius:15px; padding:16px; box-shadow:var(--shadow); min-width:0; }
+.step-head { display:flex; align-items:flex-start; gap:10px; margin-bottom:14px; }
+.step-num { width:26px; height:26px; border-radius:50%; background:var(--gold); color:#382902; font-weight:700; font-size:12px; display:grid; place-items:center; flex:0 0 auto; margin-top:1px; }
+.step-head > div { flex:1; min-width:0; }
+.step-head b { display:block; font-size:14px; letter-spacing:-.2px; }
+.step-head small { display:block; color:var(--muted); font-size:11px; margin-top:3px; line-height:1.55; }
+.step-delete { border:0; background:transparent; color:var(--red); font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap; padding:2px 0; }
+.preset-label { font-size:11px; color:var(--muted); font-weight:600; margin:2px 0 7px; }
+.preset-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.preset-chip { border:1px solid #E8C97A; background:#FFF9EC; color:#5B3D05; border-radius:999px; padding:7px 10px; font-size:11.5px; font-weight:600; cursor:pointer; line-height:1.25; font-family:inherit; text-align:left; }
+.preset-chip:hover { background:#FFF0CF; border-color:#D9AE4B; }
+.preset-chip small { font-weight:500; color:#9A7B44; margin-left:3px; }
+.preset-chip.add { border-style:dashed; border-color:#D8D2C4; background:#fff; color:var(--blue); }
+.item-list { display:flex; flex-direction:column; gap:8px; }
+.item-empty { font-size:12px; color:var(--muted); padding:10px 12px; border:1px dashed var(--border); border-radius:10px; line-height:1.6; background:#FAF7F0; }
+.item-row { display:grid; grid-template-columns:minmax(0,1fr) 112px 32px; gap:6px; align-items:center; padding:9px; border:1px solid var(--border); border-radius:11px; background:#FFFEFB; }
+.item-row.item-benefit { grid-template-columns:minmax(0,1fr) 100px 102px 32px; }
+.item-row input, .item-row select { width:100%; min-width:0; border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--text); padding:8px 9px; font-family:inherit; font-size:12px; }
+.item-row .item-note { grid-column:1 / -1; }
+.item-row .item-del { border:1px solid var(--border); background:#fff; color:var(--red); border-radius:8px; height:34px; cursor:pointer; font-size:12px; line-height:1; }
+.item-row .item-amount { text-align:right; }
+.list-sum { display:flex; justify-content:space-between; gap:10px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); font-size:12px; font-weight:700; color:var(--blue); flex-wrap:wrap; }
+.est-total-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+.est-total-grid > div { background:#FAF7F0; border:1px solid var(--border); border-radius:10px; padding:10px; min-width:0; }
+.est-total-grid small { display:block; font-size:10px; color:var(--muted); margin-bottom:4px; }
+.est-total-grid b { font-size:13px; overflow-wrap:anywhere; }
+.est-total-grid .est-total-main { background:#FFF3D9; border-color:#F1DFB4; }
+.est-total-grid .est-total-main b { color:var(--blue); font-size:14px; }
+.est-msg-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.est-msg { max-height:380px; overflow:auto; }
+.est-tip-card b { display:block; font-size:13px; margin-bottom:6px; }
+.est-tip-card p { font-size:12px; color:var(--muted); margin:0; line-height:1.7; }
+.est-tip-card code { background:#FAF7F0; border:1px solid var(--border); border-radius:4px; padding:1px 4px; font-size:11px; }
+@media (max-width: 1250px) {
+  .est-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+}
+@media (max-width: 900px) {
+  .est-layout { grid-template-columns:1fr; }
+}
+@media (max-width: 620px) {
+  .item-row.item-benefit { grid-template-columns:minmax(0,1fr) 96px 32px; }
+  .item-row.item-benefit .item-apply { grid-column:1 / -1; grid-row:2; }
+  .est-total-grid { grid-template-columns:1fr; }
+  .rt-back-btn { padding:6px 8px; }
+}

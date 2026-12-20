@@ -81,13 +81,14 @@ const cssExtra = readPartial('partial-css-extra.css');
 const cssDash = readPartial('partial-dashboard.css');
 const cssCodex = readPartial('partial-codex.css');
 const cssCare = readPartial('partial-care.css');
+const cssEstStudio = readPartial('partial-est-studio.css');
 
 // ── 글자 굵기 정돈 ──────────────────────────────────────────────────────────
 // 웹폰트(Pretendard Variable)가 없을 때 윈도우는 맑은 고딕으로 떨어지는데, 이 폰트에는
 // 굵은 자리가 하나뿐이라 font-weight 800·900 이 뻥튀기(가짜 볼드)로 뭉개져 보인다.
 // 그래서 화면 CSS 의 800·900 은 700 으로 맞춘다(계층은 600·700 으로 유지).
 const capWeights = (s) => s.replace(/font-weight:\s*(800|900)\b/g, 'font-weight: 700');
-const cssAll = capWeights([css, cssShell, cssExtra, cssDash, cssCodex, cssCare, readPartial('partial-command.css')].join('\n'));
+const cssAll = capWeights([css, cssShell, cssExtra, cssDash, cssCodex, cssCare, cssEstStudio, readPartial('partial-command.css')].join('\n'));
 if (/font-weight:\s*(800|900)\b/.test(cssAll)) throw new Error('굵기 정리가 덜 됐습니다');
 
 // ── 개인 연락처는 코드에 넣지 않는다 ────────────────────────────────────────
