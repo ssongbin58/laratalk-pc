@@ -495,3 +495,75 @@ test('고객 검색: 이름·전화번호·차종으로 찾고, 삭제 고객은
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/* ── 2017년 이후 출고 필터 · 계절 안부 톤 ─────────────────────────────── */
+
+test('안부 대상: 2017-01-01 이후 출고 고객만 기본 포함, 이전 고객은 토글로 포함한다', async () => {
+  const { dir, file, db } = makeDb();
+  addCustomer(db, { name: '옛고객', phone: '010-1111-0001', deliveryDate: '2016-12-31' });
+  addCustomer(db, { name: '경계고객', phone: '010-1111-0002', deliveryDate: '2017-01-01' });
+  addCustomer(db, { name: '최근고객', phone: '010-1111-0003', deliveryDate: '2024-05-10' });
+  addCustomer(db, { name: '날짜없음', phone: '010-1111-0004', deliveryDate: null });
+  addPlan(db, { key: 'monthly:2026-12-11', rule: 'monthly', name: '매월 전체 안부', day: '2026-12-11', template: T.monthly });
+  db.close();
+
+  try {
+    const out = await care.today({ today: TODAY, days: 3, dbPath: file, now: NOW });
+    assert.equal(out.careSince, '2017-01-01');
+    assert.equal(out.includeBefore2017, false);
+    assert.equal(out.excludedBefore2017Count, 1, '2016-12-31 출고 1명만 기본 제외');
+    assert.equal(out.totalCustomers, 4);
+    assert.equal(out.eligibleCustomers, 3);
+    const p = plan(out, 'monthly:2026-12-11');
+    assert.deepEqual(phones(p), ['01011110002', '01011110003', '01011110004']);
+    assert.equal(p.recipients.find((r) => r.name === '경계고객').before2017, false);
+    assert.equal(p.recipients.find((r) => r.name === '날짜없음').before2017, false, '출고일이 없으면 제외하지 않는다');
+
+    const all = await care.today({ today: TODAY, days: 3, dbPath: file, now: NOW, includeBefore2017: true });
+    assert.equal(all.includeBefore2017, true);
+    assert.equal(all.excludedBefore2017Count, 0);
+    const allPlan = plan(all, 'monthly:2026-12-11');
+    assert.deepEqual(phones(allPlan), ['01011110001', '01011110002', '01011110003', '01011110004']);
+    assert.equal(allPlan.recipients.find((r) => r.name === '옛고객').before2017, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('안부 톤: 계절·자연스러운 기본 문구와 5개 시즌 프리셋을 주고, N년차 문구를 쓰지 않는다', async () => {
+  const { dir, file, db } = makeDb();
+  addCustomer(db, { name: '홍길동', phone: '010-1111-2222', deliveryDate: '2023-03-02' });
+  addPlan(db, { key: 'monthly:2026-12-11', rule: 'monthly', name: '매월 전체 안부', day: '2026-12-11', template: '{고객명} 고객님, 출고하신지 {경과년}년차 되셨습니다. {담당자} 드림' });
+  db.close();
+
+  try {
+    const out = await care.today({ today: TODAY, days: 3, dbPath: file, now: NOW });
+    assert.deepEqual(out.tones.map((t) => t.id), ['daily', 'seollal', 'spring', 'monsoon', 'chuseok', 'winter']);
+    assert.ok(out.tones.every((t) => t.label && t.template));
+    const byId = Object.fromEntries(out.tones.map((t) => [t.id, t]));
+    assert.match(byId.daily.template, /날씨가 많이 춥네요/);
+    assert.match(byId.daily.template, /함께하신 시간이 벌써 많이 흐르셨네요/);
+    assert.ok(!/\{경과년\}|년차/.test(byId.daily.template), 'N년차 문구를 쓰지 않는다');
+
+    const r = plan(out, 'monthly:2026-12-11').recipients[0];
+    assert.equal(r.alias, '홍길동');
+    assert.equal(
+      r.toneBody,
+      '안녕하세요 홍길동 고객님, 날씨가 많이 춥네요. 잘 지내고 계시지요? 저랑 함께하신 시간이 벌써 많이 흐르셨네요. 현대자동차 김성빈입니다.',
+    );
+    // 계획 원문(고객관리센터 문구)은 body 로 그대로 남는다
+    assert.match(r.body, /출고하신지 3년차/);
+
+    // 이름이 없으면 '고객님'만 남긴다
+    assert.equal(
+      care.renderTone(byId.spring.template, { alias: '', manager: '김성빈' }),
+      '꽃피는 봄이 찾아왔습니다, 고객님. 환절기 감기 조심하시고 좋은 일만 가득하시길 바랍니다. 현대자동차 김성빈입니다.',
+    );
+    assert.match(care.renderTone(byId.seollal.template, { alias: '철수', manager: '김성빈' }), /^새해 복 많이 받으세요, 철수 고객님\./);
+    assert.match(care.renderTone(byId.monsoon.template, { alias: '철수', manager: '김성빈' }), /장마철 비소식/);
+    assert.match(care.renderTone(byId.chuseok.template, { alias: '철수', manager: '김성빈' }), /한가위/);
+    assert.match(care.renderTone(byId.winter.template, { alias: '철수', manager: '김성빈' }), /한파엔/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

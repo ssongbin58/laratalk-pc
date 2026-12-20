@@ -49,6 +49,7 @@ REQUIRED = [
     "lib/browser.mjs",
     "lib/codex.mjs",
     "lib/command-center.mjs",
+    "lib/gemini.mjs",
     "lib/customer-care.mjs",
     "라라톡PC_엣지.bat",
     "data",

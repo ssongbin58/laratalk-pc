@@ -1341,3 +1341,136 @@ test('작업 보관함: 담기 → 파일로 유지 · 중복 방지 · 고치�
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
+
+/* =====================================================================
+   🛠️ PC 작업(제미나이) — 도우미를 고르면 gemini CLI 로 같은 흐름이 돈다
+   가짜 `gemini` 스크립트로 설치 확인 · 실행(-p) · 로그/결과 · 도우미별 상태 분리 · 미설치 안내를 검증한다.
+   ===================================================================== */
+
+const FAKE_GEMINI = `#!${process.execPath}
+const args = process.argv.slice(2);
+if (args.includes('--version')) { console.log('0.71.1'); process.exit(0); }
+if (args.includes('--help')) { console.log('Usage: gemini [options]\\n  -p, --prompt  --approval-mode  --skip-trust  --yolo  --output-format'); process.exit(0); }
+const i = args.indexOf('-p');
+const prompt = i >= 0 ? args[i + 1] : '';
+if (prompt.includes('실패해')) { console.error('일부러 실패'); process.exit(4); }
+console.log('\\u001b[32m제미나이 시작\\u001b[0m');
+console.log('받은 지시: ' + prompt);
+console.log('폴더: ' + process.cwd());
+setTimeout(() => process.exit(0), 20);
+`;
+
+async function startFakeGemini(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  if (process.platform === 'win32') {
+    fs.writeFileSync(path.join(dir, 'gemini.cjs'), FAKE_GEMINI, 'utf8');
+    const file = path.join(dir, 'gemini.cmd');
+    fs.writeFileSync(file, `@echo off\r\n"${process.execPath}" "%~dp0\\gemini.cjs" %*\r\n`, 'utf8');
+    return file;
+  }
+  const file = path.join(dir, 'gemini');
+  fs.writeFileSync(file, FAKE_GEMINI, 'utf8');
+  fs.chmodSync(file, 0o755);
+  return file;
+}
+
+test('PC 작업(제미나이): 도우미를 바꾸면 gemini CLI 로 실행·로그·결과가 같은 흐름으로 흐른다', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-gm-'));
+  const fake = await startFakeGemini(path.join(base, 'bin'));
+  const work = path.join(base, 'project');
+  fs.mkdirSync(work, { recursive: true });
+  const home = path.join(base, 'lt');
+  const app = await startApp({ home, port: 49600, extraEnv: { LARATALK_GEMINI_PATH: fake, LARATALK_CODEX_PATH: '' } });
+  const H = { 'x-laratalk': '1', 'content-type': 'application/json' };
+  try {
+    const st = await getJson(app.base, '/api/codex/status?provider=gemini&refresh=1');
+    assert.equal(st.status, 200);
+    assert.equal(st.data.provider, 'gemini');
+    assert.equal(st.data.installed, true, '가짜 gemini 를 찾아야 한다');
+    assert.equal(st.data.version, '0.71.1');
+    assert.equal(st.data.path, fake);
+    assert.equal(st.data.exec.approvalMode, true);
+    assert.equal(st.data.exec.skipTrust, true);
+
+    // 다른 도우미의 상태는 그대로 분리돼 있다(코덱스는 미설치).
+    const codex = await getJson(app.base, '/api/codex/status?refresh=1');
+    assert.equal(codex.data.provider, 'codex');
+    assert.equal(codex.data.installed, false);
+
+    const ran = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '이 폴더 설명해 줘', mode: 'read', provider: 'gemini' }),
+    });
+    assert.equal(ran.status, 200, JSON.stringify(ran.data));
+    assert.equal(ran.data.job.provider, 'gemini');
+    const done = await waitFor(
+      async () => {
+        const j = await getJson(app.base, '/api/codex/job?since=0');
+        return j.data.job && j.data.job.state !== 'running' ? j.data : null;
+      },
+      { timeout: 15000, label: '제미나이 작업 종료' },
+    );
+    assert.equal(done.job.state, 'done');
+    assert.equal(done.job.provider, 'gemini');
+    assert.equal(done.job.mode, 'read');
+    assert.ok(done.job.final.includes('받은 지시: 이 폴더 설명해 줘'), '지시가 -p 인자로 전달된다: ' + done.job.final);
+    assert.ok(done.job.final.includes('폴더: ' + fs.realpathSync(work)) || done.job.final.includes('폴더: ' + work), '작업 폴더에서 실행된다: ' + done.job.final);
+    assert.ok(!/\u001b\[/.test(done.job.final), 'ANSI 색 제어 문자는 결과에서 지운다');
+    assert.ok(done.lines.some((l) => l.text.includes('작업 도우미: 제미나이')));
+    assert.ok(done.job.summary.includes('PC 작업(제미나이)'));
+
+    // 실패한 종료 코드도 이유와 함께 남는다
+    await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '일부러 실패해', mode: 'edit', provider: 'gemini' }),
+    });
+    const failed = await waitFor(
+      async () => {
+        const j = await getJson(app.base, '/api/codex/job?since=0');
+        return j.data.job && j.data.job.state === 'failed' ? j.data.job : null;
+      },
+      { timeout: 15000, label: '제미나이 실패 종료' },
+    );
+    assert.equal(failed.exit_code, 4);
+    assert.ok(String(failed.error || '').includes('4'));
+    assert.ok(String(failed.error || '').includes('제미나이'));
+  } finally {
+    await app.stop();
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('PC 작업(제미나이): 미설치면 실행하지 않고 npm i -g @google/gemini-cli 설치 안내를 준다', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-gm2-'));
+  const work = path.join(base, 'project');
+  fs.mkdirSync(work, { recursive: true });
+  const home = path.join(base, 'lt');
+  const app = await startApp({
+    home,
+    port: 49610,
+    extraEnv: {
+      PATH: path.join(base, 'empty'), Path: path.join(base, 'empty'),
+      HOME: path.join(base, 'emptyhome'), USERPROFILE: path.join(base, 'emptyhome'),
+      APPDATA: path.join(base, 'emptyhome', 'roaming'), LOCALAPPDATA: path.join(base, 'emptyhome', 'local'),
+      LARATALK_GEMINI_PATH: '',
+    },
+  });
+  const H = { 'x-laratalk': '1', 'content-type': 'application/json' };
+  try {
+    const st = await getJson(app.base, '/api/codex/status?provider=gemini&refresh=1');
+    assert.equal(st.data.installed, false);
+    assert.ok(st.data.guide.some((g) => g.includes('npm i -g @google/gemini-cli')));
+    const ran = await getJson(app.base, '/api/codex/run', {
+      method: 'POST',
+      headers: H,
+      body: JSON.stringify({ folder: work, prompt: '해 줘', provider: 'gemini' }),
+    });
+    assert.equal(ran.status, 409);
+    assert.equal(ran.data.installed, false);
+  } finally {
+    await app.stop();
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});

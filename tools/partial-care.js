@@ -3,6 +3,11 @@
    · 서버(/api/care/today)가 읽어 준 계획·고객·문구를 그대로 보여 준다.
    · 이 화면은 아무것도 보내지 않는다. 문구·번호를 복사하거나
      폰 문자(sms:)로 넘겨 성빈 님 폰에서 보내기 쉽게 정리만 한다.
+   · 기본 대상은 2017년 1월 1일 이후 출고 고객(그 전 고객은 토글로 본다).
+   · 문구는 '출고 N년차' 대신 계절·자연스러운 안부 톤이 기본이고,
+     [설날 / 봄맞이 / 장마철 / 추석 / 한파·연말] 프리셋을 한 번에 적용한다.
+   · 오늘 대상자가 있으면 '오늘의 안부 확인' 팝업에서 체크·문구 수정 후
+     [한 번에 복사] 또는 [문자 앱 열기(sms:)]로 폰 문자와 연계한다.
    ===================================================================== */
 
 const care = {
@@ -16,9 +21,26 @@ const care = {
   searchTimer: null,
   searchSeq: 0,
   open: {},
+  tone: 'daily',
+  includeBefore2017: false,
+  edits: {}, // 고객 id → 직접 고친 문구
+  checked: {}, // 오늘 팝업 체크 상태 (고객 id → true/false)
+  clicked: {}, // 팝업에서 문자 앱으로 연 고객 id
+  popupOpen: false,
+  byId: {}, // 고객 id → 오늘 명단의 고객
 };
 
 const CARE_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** 서버가 tones 를 못 준 경우를 대비한 기본 프리셋(서버 lib/customer-care.mjs 와 같은 문구). */
+const CARE_FALLBACK_TONES = [
+  { id: 'daily', label: '일상·계절 안부', template: '안녕하세요 {고객명} 고객님, 날씨가 많이 춥네요. 잘 지내고 계시지요? 저랑 함께하신 시간이 벌써 많이 흐르셨네요. 현대자동차 {담당자}입니다.' },
+  { id: 'seollal', label: '설날', template: '새해 복 많이 받으세요, {고객명} 고객님. 따뜻한 설 명절 보내시고 온 가족이 건강하시길 바랍니다. 새해에도 현대자동차 {담당자}가 함께하겠습니다.' },
+  { id: 'spring', label: '봄맞이', template: '꽃피는 봄이 찾아왔습니다, {고객명} 고객님. 환절기 감기 조심하시고 좋은 일만 가득하시길 바랍니다. 현대자동차 {담당자}입니다.' },
+  { id: 'monsoon', label: '장마철', template: '장마철 비소식이 이어지네요, {고객명} 고객님. 빗길 운전 조심하시고 늘 안전운전하세요. 현대자동차 {담당자}입니다.' },
+  { id: 'chuseok', label: '추석', template: '풍성한 한가위 보내세요, {고객명} 고객님. 가족과 함께하는 명절이 더 따뜻하시길 바랍니다. 현대자동차 {담당자}입니다.' },
+  { id: 'winter', label: '한파·연말', template: '찬바람이 부쩍 차가워졌네요, {고객명} 고객님. 한파엔 따뜻하게 입으시고 건강하게 연말 보내세요. 현대자동차 {담당자}입니다.' },
+];
 
 function careEsc(v) {
   return window.LaraMD ? window.LaraMD.esc(v) : String(v == null ? '' : v);
@@ -81,6 +103,65 @@ function careVeh(customer) {
   return parts.join(' · ');
 }
 
+/* ── 문구 톤(프리셋) ─────────────────────────────────────────────── */
+
+function careTones() {
+  const list = care.data && Array.isArray(care.data.tones) && care.data.tones.length ? care.data.tones : CARE_FALLBACK_TONES;
+  return list;
+}
+
+function careTone() {
+  const list = careTones();
+  return list.find((t) => t.id === care.tone) || list[0];
+}
+
+function careToneChipsHtml() {
+  const active = careTone().id;
+  return careTones()
+    .map(
+      (t) =>
+        '<button type="button" class="care-tone-chip' + (t.id === active ? ' active' : '') + '" data-care-tone="' + careEsc(t.id) + '"' +
+        (t.id === active ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+        (t.note ? ' title="' + careEsc(t.note) + '"' : '') + '>' + careEsc(t.label) + '</button>',
+    )
+    .join('');
+}
+
+/** 톤 문구에 문자용 이름·담당자를 채운다. 이름이 없으면 '고객님'만 남긴다. */
+function careRenderTone(template, r) {
+  let text = String(template == null ? '' : template);
+  const alias = String((r && r.alias) || '').trim();
+  const manager = String((care.data && care.data.manager) || '김성빈').trim();
+  if (alias) {
+    text = text.replace(/\{고객명\}\s*고객님/g, alias + ' 고객님').replace(/\{고객명\}/g, alias);
+  } else {
+    text = text.replace(/\{고객명\}\s*고객님/g, '고객님').replace(/\{고객명\}\s*/g, '');
+  }
+  text = text.replace(/\{담당자\}/g, manager || '담당자');
+  return text.replace(/\s{2,}/g, ' ').trim();
+}
+
+/** 이 고객에게 보낼 문구 — 직접 고친 문구가 있으면 그것, 없으면 지금 고른 톤. */
+function careMessageFor(r) {
+  if (!r) return '';
+  const edited = care.edits[String(r.id)];
+  if (edited != null) return edited;
+  return careRenderTone(careTone().template, r);
+}
+
+function careSetTone(id) {
+  const exists = careTones().some((t) => t.id === id);
+  if (!exists) return;
+  care.tone = id;
+  try {
+    localStorage.setItem('care_tone', id);
+  } catch {}
+  // 프리셋을 고르면 모두에게 한 번에 적용한다 — 직접 고친 문구는 초기화한다.
+  care.edits = {};
+  careRender();
+  if (care.popupOpen) careRenderPopup();
+}
+
 /* ── 복사 ─────────────────────────────────────────────────────────── */
 
 async function careCopyText(text, message) {
@@ -113,12 +194,16 @@ async function careCopyText(text, message) {
 
 /* ── 데이터 ───────────────────────────────────────────────────────── */
 
+function careApiQuery() {
+  return '/api/care/today?days=' + encodeURIComponent(String(care.days)) + (care.includeBefore2017 ? '&includeBefore2017=1' : '');
+}
+
 async function careLoad(manual = false) {
   if (care.loading) return;
   care.loading = true;
   careRenderBadge();
   try {
-    const r = await laraApi('/api/care/today?days=' + encodeURIComponent(String(care.days)));
+    const r = await laraApi(careApiQuery());
     if (r.ok && r.data && r.data.ok) {
       care.data = r.data;
       care.at = Date.now();
@@ -146,6 +231,7 @@ async function careLoad(manual = false) {
   careRender();
   careRenderBadge();
   if (manual && care.data && care.data.ok) careToast('안부 명단을 새로 불러왔어요');
+  if (care.data && care.data.ok) careAutoOpenIfNeeded();
 }
 
 function careRenderBadge() {
@@ -173,7 +259,75 @@ function careRenderBadge() {
   text.textContent = ready > 0 ? `보낼 수 있는 안부 ${ready}명` : '보낼 안부 없음';
 }
 
+/** 지휘소 상단의 '오늘의 안부' 안내 단추를 갱신한다. */
+function careUpdateTopAlert(data) {
+  const btn = careEl('ccCareAlert');
+  if (!btn) return;
+  const d = data && data.ok ? data : care.data && care.data.ok ? care.data : null;
+  const count = d ? Number(d.todayCustomerCount) || 0 : 0;
+  btn.classList.toggle('hidden', !count);
+  const num = careEl('ccCareAlertCount');
+  if (num) num.textContent = String(count);
+}
+window.careUpdateTopAlert = careUpdateTopAlert;
+
 /* ── 그리기 ───────────────────────────────────────────────────────── */
+
+/** 문구 톤 선택기·2017년 이전 고객 토글 줄 — 한 번만 만든다. */
+function careEnsureTools() {
+  if (careEl('careTools')) return;
+  const plans = careEl('carePlans');
+  if (!plans || !plans.parentNode) return;
+  const tools = document.createElement('div');
+  tools.className = 'care-tools';
+  tools.id = 'careTools';
+  tools.innerHTML =
+    '<div class="care-tones-row">' +
+    '<span class="care-tools-label">문구 톤</span>' +
+    '<div class="care-tone-chips" id="careToneChips" role="group" aria-label="안부 문구 프리셋"></div>' +
+    '<button type="button" class="care-mini care-today-btn" id="careTodayBtn" data-care="popup-open">📋 오늘의 안부 확인</button>' +
+    '</div>' +
+    '<div class="care-filter-row">' +
+    '<label class="care-old-toggle"><input type="checkbox" id="careIncludeOld"> 2017년 1월 1일 이전 출고 고객도 보기</label>' +
+    '<span class="care-old-note" id="careOldNote"></span>' +
+    '</div>';
+  plans.parentNode.insertBefore(tools, plans);
+  const oldToggle = careEl('careIncludeOld');
+  if (oldToggle) {
+    oldToggle.addEventListener('change', () => {
+      care.includeBefore2017 = !!oldToggle.checked;
+      try {
+        localStorage.setItem('care_include_old', care.includeBefore2017 ? '1' : '0');
+      } catch {}
+      care.at = 0;
+      careLoad(false);
+    });
+  }
+}
+
+function careRenderTools(data) {
+  careEnsureTools();
+  const tools = careEl('careTools');
+  if (!tools) return;
+  const ok = !!(data && data.ok);
+  tools.hidden = !ok;
+  if (!ok) return;
+  const chips = careEl('careToneChips');
+  if (chips) chips.innerHTML = careToneChipsHtml();
+  const oldToggle = careEl('careIncludeOld');
+  if (oldToggle) oldToggle.checked = !!care.includeBefore2017;
+  const note = careEl('careOldNote');
+  if (note) {
+    const excluded = Number(data.excludedBefore2017Count) || 0;
+    note.textContent = care.includeBefore2017
+      ? '지금은 2017년 이전 출고 고객도 함께 보고 있어요.'
+      : excluded > 0
+        ? '2017년 이전 출고 고객 ' + excluded.toLocaleString('ko-KR') + '명은 기본 제외'
+        : '';
+  }
+  const todayBtn = careEl('careTodayBtn');
+  if (todayBtn) todayBtn.classList.toggle('hidden', !careTodayTargets().length);
+}
 
 function careRender() {
   const plansEl = careEl('carePlans');
@@ -182,6 +336,7 @@ function careRender() {
   const outEl = careEl('careSearchOut');
   const data = care.data;
   if (!plansEl) return;
+  careUpdateTopAlert(data);
   if (pathEl) pathEl.textContent = (data && data.dbPath) || '';
   if (outEl && (!data || data.ok === false)) outEl.innerHTML = '';
   if (searchEl) searchEl.hidden = !data || data.ok === false;
@@ -205,6 +360,14 @@ function careRender() {
       '</div>';
     return;
   }
+
+  // 오늘 명단의 고객을 id 로 찾을 수 있게 모아 둔다(문구 고치기·팝업 공용).
+  care.byId = {};
+  for (const p of data.plans || []) {
+    for (const r of p.recipients || []) care.byId[String(r.id)] = r;
+  }
+
+  careRenderTools(data);
 
   const plans = Array.isArray(data.plans) ? data.plans : [];
   if (!plans.length) {
@@ -245,7 +408,8 @@ function careRow(r, pi, ri) {
   const tag = r.ready
     ? '<span class="care-tag ok">발송 가능</span>'
     : '<span class="care-tag why">' + careEsc(r.reason || '확인 필요') + '</span>';
-  const sms = careSmsHref(r.phone, r.body);
+  const msg = careMessageFor(r);
+  const sms = careSmsHref(r.phone, msg);
   return (
     '<div class="care-row" data-ready="' + (r.ready ? '1' : '0') + '">' +
     '<div class="care-row-main">' +
@@ -253,9 +417,10 @@ function careRow(r, pi, ri) {
     '<span class="care-name">' + careEsc(r.name || '이름 없음') + '</span>' +
     '<span class="care-who">' + careEsc(carePhone(r.phone)) + '</span>' +
     (careVeh(r) ? '<span class="care-veh">' + careEsc(careVeh(r)) + '</span>' : '') +
+    (r.before2017 ? '<span class="care-tag">2017년 이전 출고</span>' : '') +
     tag +
     '</div>' +
-    '<p class="care-body-text">' + careEsc(r.body || '') + '</p>' +
+    '<div class="care-body-text care-body-edit" contenteditable="true" spellcheck="false" role="textbox" aria-label="안부 문구 — 눌러서 직접 고치기" data-care-edit="' + careEsc(r.id) + '">' + careEsc(msg) + '</div>' +
     '</div>' +
     '<div class="care-acts">' +
     '<button class="care-mini" type="button" data-care="copy-body" data-plan="' + pi + '" data-i="' + ri + '">📋 문구 복사</button>' +
@@ -265,6 +430,259 @@ function careRow(r, pi, ri) {
     '</div>' +
     '</div>'
   );
+}
+
+/* ── 오늘의 안부 확인 팝업 ───────────────────────────────────────── */
+
+/** 오늘 날짜의 계획에 속한 대상자(계획이 여러 개면 고객은 한 번만). */
+function careTodayTargets() {
+  const data = care.data;
+  if (!data || data.ok === false) return [];
+  const today = String(data.today || '');
+  const seen = new Set();
+  const out = [];
+  for (const p of data.plans || []) {
+    if (!p || String(p.day) !== today) continue;
+    for (const r of p.recipients || []) {
+      const key = String(r.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(r);
+    }
+  }
+  return out;
+}
+
+function careIsChecked(r) {
+  const key = String(r.id);
+  if (Object.prototype.hasOwnProperty.call(care.checked, key)) return !!care.checked[key];
+  return !!r.ready;
+}
+
+function carePopupMessage(r) {
+  const ta = careEl('carePopup') && careEl('carePopup').querySelector('[data-care-msg="' + String(r.id).replace(/"/g, '\\"') + '"]');
+  if (ta && ta.value != null && String(ta.value).trim() !== '') return ta.value;
+  return careMessageFor(r);
+}
+
+function careEnsurePopup() {
+  if (careEl('carePopup')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'conn-modal care-popup';
+  wrap.id = 'carePopup';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-labelledby', 'carePopupTitle');
+  wrap.innerHTML =
+    '<div class="conn-card care-popup-card">' +
+    '<div class="conn-card-head"><b id="carePopupTitle">오늘의 안부 확인</b><button type="button" class="conn-x" data-care="popup-close" aria-label="닫기">×</button></div>' +
+    '<p class="care-popup-sub" id="carePopupSub"></p>' +
+    '<div class="care-popup-tones" id="carePopupTones" role="group" aria-label="안부 문구 프리셋"></div>' +
+    '<div class="care-popup-list" id="carePopupList"></div>' +
+    '<div class="care-popup-foot">' +
+    '<span class="care-popup-count" id="carePopupCount"></span>' +
+    '<span class="care-spacer"></span>' +
+    '<button type="button" class="btn-primary" data-care="popup-copy">📋 한 번에 복사</button>' +
+    '<a class="btn-secondary" id="carePopupSms" href="#" data-care="popup-sms" title="안드로이드 폰 문자 앱으로 엽니다(PC에서는 휴대폰과 연결·Google 메시지로 열립니다)">📱 문자 앱 열기</a>' +
+    '<button type="button" class="btn-secondary" data-care="popup-close">닫기</button>' +
+    '</div></div>';
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => {
+    if (e.target === wrap) careClosePopup();
+  });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') careClosePopup();
+  });
+}
+
+function careRenderPopup() {
+  const pop = careEl('carePopup');
+  if (!pop) return;
+  const data = care.data;
+  const targets = careTodayTargets();
+  const today = String((data && data.today) || '');
+  const title = careEl('carePopupTitle');
+  if (title) title.textContent = '오늘의 안부 확인 · ' + careDayLabel(today).replace(/^오늘 · /, '');
+  const sub = careEl('carePopupSub');
+  if (sub) {
+    const bits = ['오늘 안부 대상 ' + targets.length + '명입니다.'];
+    if (data && Number(data.excludedBefore2017Count) > 0 && !care.includeBefore2017) {
+      bits.push('2017년 이전 출고 고객 ' + Number(data.excludedBefore2017Count).toLocaleString('ko-KR') + '명은 기본 제외했어요.');
+    }
+    bits.push('체크한 대상의 문구를 확인·수정한 뒤 [한 번에 복사]하거나 [문자 앱 열기]로 폰 문자에 넘기세요.');
+    sub.textContent = bits.join(' ');
+  }
+  const tonesEl = careEl('carePopupTones');
+  if (tonesEl) tonesEl.innerHTML = careToneChipsHtml();
+  const list = careEl('carePopupList');
+  if (list) {
+    if (!targets.length) {
+      list.innerHTML = '<div class="care-empty">오늘 예정된 안부 대상자가 없어요.</div>';
+    } else {
+      list.innerHTML = targets
+        .map((r) => {
+          const msg = careMessageFor(r);
+          const sms = careSmsHref(r.phone, msg);
+          const tag = r.ready
+            ? '<span class="care-tag ok">발송 가능</span>'
+            : '<span class="care-tag why">' + careEsc(r.reason || '확인 필요') + '</span>';
+          return (
+            '<div class="care-pop-row" data-id="' + careEsc(r.id) + '">' +
+            '<label class="care-pop-check" title="이 대상 포함"><input type="checkbox" data-care-check="' + careEsc(r.id) + '"' + (careIsChecked(r) ? ' checked' : '') + ' aria-label="' + careEsc(r.name || '고객') + ' 포함"></label>' +
+            '<div class="care-pop-main">' +
+            '<div class="care-pop-top"><b>' + careEsc(r.name || '이름 없음') + '</b>' +
+            '<span class="care-who">' + careEsc(carePhone(r.phone)) + '</span>' +
+            (careVeh(r) ? '<span class="care-veh">' + careEsc(careVeh(r)) + '</span>' : '') + tag + '</div>' +
+            '<textarea class="care-pop-msg" data-care-msg="' + careEsc(r.id) + '" rows="2" spellcheck="false" aria-label="' + careEsc(r.name || '고객') + ' 안부 문구">' + careEsc(msg) + '</textarea>' +
+            '</div>' +
+            (sms ? '<a class="care-mini care-pop-sms" href="' + careEsc(sms) + '" data-care-sms="' + careEsc(r.id) + '" title="이 고객에게 문자 앱으로 열기">📱</a>' : '') +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+  }
+  careSyncPopupFoot();
+}
+
+/** 체크 수와 [문자 앱 열기] 링크(아직 열지 않은 체크 대상의 첫 사람)를 맞춘다. */
+function careSyncPopupFoot() {
+  const targets = careTodayTargets();
+  const checked = targets.filter((r) => careIsChecked(r));
+  const count = careEl('carePopupCount');
+  if (count) count.textContent = '선택 ' + checked.length + '명 / 오늘 ' + targets.length + '명';
+  const link = careEl('carePopupSms');
+  if (link) {
+    const next = checked.find((r) => !care.clicked[String(r.id)]) || null;
+    if (next) {
+      link.href = careSmsHref(next.phone, carePopupMessage(next));
+      link.classList.remove('disabled');
+      link.setAttribute('aria-disabled', 'false');
+    } else {
+      link.href = '#';
+      link.classList.toggle('disabled', !checked.length);
+    }
+  }
+  // 각 줄의 📱 링크 문구도 고친 문구를 따라가게 한다.
+  const pop = careEl('carePopup');
+  if (pop) {
+    for (const r of targets) {
+      const a = pop.querySelector('[data-care-sms="' + String(r.id).replace(/"/g, '\\"') + '"]');
+      if (a) a.href = careSmsHref(r.phone, carePopupMessage(r));
+    }
+  }
+  const edit = careEl('careEditBtn');
+  if (edit) edit.hidden = !checked.length;
+}
+
+function careMarkDone() {
+  const day = String((care.data && care.data.today) || '');
+  if (!day) return;
+  try {
+    localStorage.setItem('care_popup_done', day);
+    sessionStorage.setItem('care_popup_auto', day);
+  } catch {}
+}
+
+function careOpenPopup(source) {
+  if (!care.data) {
+    careLoad(false).then(() => {
+      if (care.data && care.data.ok) careOpenPopup(source);
+    });
+    return;
+  }
+  if (care.data.ok === false) {
+    careToast(care.data.error || '고객관리센터 DB를 읽지 못했어요');
+    return;
+  }
+  const targets = careTodayTargets();
+  if (!targets.length) {
+    careToast('오늘 예정된 안부 대상자가 없어요');
+    return;
+  }
+  careEnsurePopup();
+  care.popupOpen = true;
+  careRenderPopup();
+  const pop = careEl('carePopup');
+  if (pop) pop.classList.add('open');
+  const focusEl = pop && pop.querySelector('.care-pop-msg, input[data-care-check], button');
+  if (focusEl && typeof focusEl.focus === 'function') focusEl.focus();
+}
+window.careOpenPopup = careOpenPopup;
+
+function careClosePopup() {
+  const pop = careEl('carePopup');
+  if (pop) pop.classList.remove('open');
+  care.popupOpen = false;
+}
+
+/** 오늘 대상자가 있으면 브라우저(세션)당 한 번 자동으로 확인 팝업을 띄운다. */
+function careAutoOpenIfNeeded() {
+  if (care.popupOpen) return;
+  if (!care.data || care.data.ok === false) return;
+  const targets = careTodayTargets();
+  if (!targets.length) return;
+  const day = String(care.data.today || '');
+  let done = '';
+  let seen = '';
+  try {
+    done = localStorage.getItem('care_popup_done') || '';
+    seen = sessionStorage.getItem('care_popup_auto') || '';
+  } catch {}
+  if (done === day || seen === day) return;
+  try {
+    sessionStorage.setItem('care_popup_auto', day);
+  } catch {}
+  careOpenPopup('auto');
+}
+
+/** 지휘소(첫 화면)의 브리핑 자료로도 팝업을 띄울 수 있게 여는 문. */
+window.careCheckTodayPopup = function () {
+  if (care.data) {
+    careAutoOpenIfNeeded();
+    return;
+  }
+  if (!care.loading) careLoad(false).then(() => careAutoOpenIfNeeded());
+};
+
+function carePopupCopy() {
+  const targets = careTodayTargets().filter((r) => careIsChecked(r));
+  if (!targets.length) {
+    careToast('대상자를 먼저 체크해 주세요');
+    return;
+  }
+  const manager = String((care.data && care.data.manager) || '김성빈');
+  const today = String((care.data && care.data.today) || '');
+  const rows = ['[현대자동차 ' + manager + '] 오늘의 안부 — ' + today];
+  targets.forEach((r, i) => {
+    rows.push('');
+    rows.push((i + 1) + '. ' + (r.name || '이름 없음') + ' (' + carePhone(r.phone) + ')');
+    rows.push(String(carePopupMessage(r) || '').trim());
+  });
+  careCopyText(rows.join('\n'), '오늘의 안부 ' + targets.length + '명 문구를 복사했어요');
+  careMarkDone();
+}
+
+function carePopupSmsClick(e) {
+  const targets = careTodayTargets().filter((r) => careIsChecked(r));
+  if (!targets.length) {
+    e.preventDefault();
+    careToast('대상자를 먼저 체크해 주세요');
+    return;
+  }
+  const next = targets.find((r) => !care.clicked[String(r.id)]);
+  if (!next) {
+    e.preventDefault();
+    careToast('체크한 대상을 모두 문자 앱으로 열었어요');
+    return;
+  }
+  care.clicked[String(next.id)] = true;
+  careMarkDone();
+  careToast((next.name || '고객') + ' 님 문자 앱으로 열어요');
+  // 클릭 이벤트 안에서 링크 주소를 지금 고른 고객으로 맞춘 뒤 기본 동작(sms:)으로 넘긴다.
+  const link = careEl('carePopupSms');
+  if (link) link.href = careSmsHref(next.phone, carePopupMessage(next));
+  setTimeout(careSyncPopupFoot, 0);
 }
 
 /* ── 기간 ─────────────────────────────────────────────────────────── */
@@ -362,24 +780,91 @@ function careRenderSearch() {
 
 document.addEventListener('click', (e) => {
   const el = e.target && e.target.closest ? e.target.closest('[data-care]') : null;
-  if (!el) return;
-  const act = el.dataset.care;
-  if (act === 'refresh') {
+  if (el) {
+    const act = el.dataset.care;
+    if (act === 'refresh') {
+      e.preventDefault();
+      careRefresh(true);
+      return;
+    }
+    if (act === 'copy-phone') {
+      e.preventDefault();
+      careCopyText(String(el.dataset.phone || ''), '번호를 복사했어요');
+      return;
+    }
+    if (act === 'copy-body') {
+      e.preventDefault();
+      const plan = care.data && care.data.plans && care.data.plans[Number(el.dataset.plan)];
+      const row = plan && plan.recipients && plan.recipients[Number(el.dataset.i)];
+      if (!row) return;
+      careCopyText(String(careMessageFor(row) || ''), (row.name || '고객') + ' 님 문구를 복사했어요');
+      return;
+    }
+    if (act === 'popup-open') {
+      e.preventDefault();
+      careOpenPopup('button');
+      return;
+    }
+    if (act === 'popup-close') {
+      e.preventDefault();
+      careClosePopup();
+      return;
+    }
+    if (act === 'popup-copy') {
+      e.preventDefault();
+      carePopupCopy();
+      return;
+    }
+    if (act === 'popup-sms') {
+      carePopupSmsClick(e);
+      return;
+    }
+  }
+  const toneBtn = e.target && e.target.closest ? e.target.closest('[data-care-tone]') : null;
+  if (toneBtn) {
     e.preventDefault();
-    careRefresh(true);
+    careSetTone(toneBtn.dataset.careTone);
     return;
   }
-  if (act === 'copy-phone') {
-    e.preventDefault();
-    careCopyText(String(el.dataset.phone || ''), '번호를 복사했어요');
+  const smsAny = e.target && e.target.closest ? e.target.closest('[data-care-sms]') : null;
+  if (smsAny) {
+    // 각 줄의 📱 로 바로 열 때도 '열었음'으로 표시해 둔다.
+    const id = String(smsAny.dataset.careSms || '');
+    if (id) care.clicked[id] = true;
+    careMarkDone();
+  }
+});
+
+// 팝업 체크박스
+document.addEventListener('change', (e) => {
+  const box = e.target && e.target.closest ? e.target.closest('[data-care-check]') : null;
+  if (!box) return;
+  care.checked[String(box.dataset.careCheck || '')] = !!box.checked;
+  careSyncPopupFoot();
+});
+
+// 문구 직접 고치기 — 팝업(textarea)과 탭(contenteditable) 모두 같은 곳(care.edits)에 저장한다.
+document.addEventListener('input', (e) => {
+  const target = e.target;
+  if (!target || !target.closest) return;
+  const ta = target.closest('[data-care-msg]');
+  if (ta) {
+    const id = String(ta.dataset.careMsg || '');
+    const r = care.byId[id];
+    const base = r ? careRenderTone(careTone().template, r).trim() : '';
+    if (String(ta.value || '').trim() === base) delete care.edits[id];
+    else care.edits[id] = ta.value;
+    careSyncPopupFoot();
     return;
   }
-  if (act === 'copy-body') {
-    e.preventDefault();
-    const plan = care.data && care.data.plans && care.data.plans[Number(el.dataset.plan)];
-    const row = plan && plan.recipients && plan.recipients[Number(el.dataset.i)];
-    if (!row) return;
-    careCopyText(String(row.body || ''), (row.name || '고객') + ' 님 문구를 복사했어요');
+  const box = target.closest('[data-care-edit]');
+  if (box) {
+    const id = String(box.dataset.careEdit || '');
+    const r = care.byId[id];
+    const base = r ? careRenderTone(careTone().template, r).trim() : '';
+    const text = String(box.textContent || '');
+    if (text.trim() === base) delete care.edits[id];
+    else care.edits[id] = text;
   }
 });
 
@@ -408,6 +893,7 @@ function careEnter() {
   else {
     careRender();
     careRenderBadge();
+    careAutoOpenIfNeeded();
   }
 }
 
@@ -424,6 +910,11 @@ if (typeof window.setView === 'function') {
     const raw = localStorage.getItem('care_days');
     const saved = raw == null || raw === '' ? NaN : Number(raw);
     if (Number.isFinite(saved) && saved >= 0 && saved <= 30) care.days = saved;
+  } catch {}
+  try {
+    const tone = localStorage.getItem('care_tone');
+    if (tone && CARE_FALLBACK_TONES.some((t) => t.id === tone)) care.tone = tone;
+    care.includeBefore2017 = localStorage.getItem('care_include_old') === '1';
   } catch {}
   const range = document.getElementById('careRange');
   if (range) {

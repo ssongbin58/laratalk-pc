@@ -44,10 +44,16 @@ if (!/<div class="toast" id="toast"><\/div>/.test(tail)) throw new Error('토스
 let estjs = between(src, 'const DEFAULT_CARS = [', '</script>');
 
 // ── 기존 스크립트에서 탭 이름만 새 구성에 맞춘다 ─────────────────────────────
-estjs = estjs.replace(
-  'let currentView = sessionStorage.getItem("est_view") || "single";',
-  'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","archive","tools","single","compare","reply","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();',
-);
+// 첫 화면은 지휘소(home). 예전 판의 'chat'·'single' 기본값이 남아 있어도 허용 목록으로 맞춘다.
+const ccViewInit = 'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","archive","tools","single","compare","reply","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();';
+if (/let currentView = sessionStorage\.getItem\("est_view"\) \|\| "single";/.test(estjs)) {
+  estjs = estjs.replace('let currentView = sessionStorage.getItem("est_view") || "single";', ccViewInit);
+} else if (/let currentView = \(\(\) => \{[\s\S]*?\}\)\(\);/.test(estjs)) {
+  estjs = estjs.replace(/let currentView = \(\(\) => \{[\s\S]*?\}\)\(\);/, ccViewInit);
+} else {
+  throw new Error('currentView 초기화 코드를 찾지 못했습니다');
+}
+if (!estjs.includes('return "home"; })();')) throw new Error('지휘소 첫 화면(currentView=home)이 연결되지 않았습니다');
 estjs = estjs.replace(
   'document.getElementById("tabLara").classList.toggle("active", currentView === "lara");',
   'document.getElementById("tabChat").classList.toggle("active", currentView === "chat");',

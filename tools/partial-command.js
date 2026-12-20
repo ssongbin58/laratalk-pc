@@ -1,5 +1,19 @@
 /* 지휘소는 기존 dashboard/archive/care/codex API와 저장 흐름을 재사용한다. */
-const cc = { settings: null, care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0 };
+const CC_DEFAULT_SETTINGS = {
+  profile: { name: '김성빈', role: '판매마스터', branch: '광주 어등대리점' },
+  threadHandle: 'hyundai.raraland',
+  provider: 'codex',
+  tools: [
+    { id: 'customers', name: '고객관리센터', target: '' },
+    { id: 'forecast', name: '예측물량 조회', target: '' },
+    { id: 'commission', name: '수당 계산기', target: '' },
+    { id: 'evwork', name: '전기차 업무센터', target: '' },
+  ],
+};
+const cc = { settings: JSON.parse(JSON.stringify(CC_DEFAULT_SETTINGS)), care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0, popupChecked: false };
+/** 지금 고른 작업 도우미 — 화면 표시와 실제 실행이 같은 값 하나만 본다. */
+function ccProvider() { return cc.settings && cc.settings.provider === 'gemini' ? 'gemini' : 'codex'; }
+function ccProviderLabel(provider) { return (provider || ccProvider()) === 'gemini' ? '제미나이' : '코덱스'; }
 const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
 const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
 const CC_STAGES = { new:'새 문의', consulting:'상담 중', quote:'견적 안내', won:'계약 완료' };
@@ -62,8 +76,19 @@ function ccRender() {
   ccRenderCare(); ccRenderLeads(); ccRenderPc();
   if (cc.settings) ccRenderSettings();
 }
+
+/** 지휘소 상단의 '오늘의 안부' 안내 단추 — 오늘 대상자가 있을 때만 보인다. */
+function ccRenderCareAlert(data) {
+  const btn = ccEl('ccCareAlert');
+  if (!btn) return;
+  const count = data && data.ok ? Number(data.todayCustomerCount) || 0 : 0;
+  btn.classList.toggle('hidden', !count);
+  const num = ccEl('ccCareAlertCount');
+  if (num) num.textContent = String(count);
+}
 function ccRenderCare() {
   const data=cc.care;
+  if (typeof window.careUpdateTopAlert === 'function') window.careUpdateTopAlert(data);
   if (!data) { ccEl('ccBrief').innerHTML='<p>오늘의 고객 자료를 확인하고 있어요.</p>'; return; }
   if (!data.ok) { ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>—</strong><span>오늘 안부 대상</span></div></div><p>'+ccEscape(data.error || '고객 자료를 불러오지 못했습니다.')+'</p>'; return; }
   const plans=(data.plans || []).filter(p=>p.day===data.today);
@@ -73,12 +98,19 @@ function ccRenderCare() {
 async function ccLoadCare() {
   if(cc.careLoading) return;
   cc.careLoading=true;
-  try { const r=await laraApi('/api/care/today?days=0'); cc.care=r.ok && r.data ? r.data : {ok:false,error:r.data?.error || '고객 자료를 불러오지 못했습니다.'}; cc.careAt=Date.now(); ccRenderCare(); }
-  finally { cc.careLoading=false; }
+  try {
+    const r = await laraApi('/api/care/today?days=0');
+    cc.care = r.ok && r.data ? r.data : { ok: false, error: r.data?.error || '고객 자료를 불러오지 못했습니다.' };
+    cc.careAt = Date.now();
+    ccRenderCare();
+    // 오늘 안부 대상자가 있으면 확인 팝업을 띄운다(하루 한 번 / 탭에 처음 들어올 때).
+    if (typeof window.careCheckTodayPopup === 'function') window.careCheckTodayPopup();
+  } finally { cc.careLoading = false; }
 }
 function ccRenderPc() {
   const badge=ccEl('cxWorkStatus');
-  ccEl('ccPcStatus').textContent=cx.job ? (badge?.textContent || '작업 상태 확인 중').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim() : cx.status ? cx.status.installed ? '코덱스가 설치되어 있습니다. 작업을 시작할 수 있어요.' : '코덱스 설치를 확인해 주세요. PC 작업에서 연결 방법을 볼 수 있습니다.' : '작업 도우미 연결을 확인하고 있어요.';
+  const label=ccProviderLabel();
+  ccEl('ccPcStatus').textContent=cx.job ? (badge?.textContent || '작업 상태 확인 중').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim() : cx.status ? cx.status.installed ? label+'가 설치되어 있습니다. 작업을 시작할 수 있어요.' : label+' 설치를 확인해 주세요. PC 작업에서 연결 방법을 볼 수 있습니다.' : '작업 도우미 연결을 확인하고 있어요.';
   ccEl('ccPcTag').textContent=cx.status?.installed===false ? '연결 필요' : ({running:'작업 중',done:'완료',error:'확인 필요',idle:'대기'})[badge?.dataset.state] || '대기';
 }
 function ccRenderSettings() {
@@ -89,15 +121,17 @@ function ccRenderSettings() {
   ccEl('ccThreadHandle').textContent='@'+s.threadHandle;
   ccEl('ccMarketingHandle').textContent='@'+s.threadHandle;
   ccEl('ccThreadLink').href='https://www.threads.net/@'+encodeURIComponent(s.threadHandle);
-  ccEl('ccProvider').value=s.provider;
-  ccEl('ccProviderNote').textContent=s.provider==='codex' ? '설치된 코덱스의 로그인·작업 상태를 사용합니다.' : '선택한 도우미의 확장 슬롯입니다. 실행 연결을 준비 중이며 코덱스로 대신 실행하지 않습니다.';
+  const provider=ccProvider();
+  ccEl('ccProvider').value=provider;
+  const note=provider==='gemini' ? '설치된 Gemini CLI를 Google 계정 로그인으로 씁니다. 무료 한도 안에서 돌아가요.' : '설치된 코덱스(Codex CLI)의 로그인·작업 상태를 사용합니다.';
+  ccEl('ccProviderNote').textContent=note;
   ccEl('ccQuickTools').innerHTML=s.tools.map(t=>'<button class="cc-button" type="button" data-cc-tool="'+t.id+'">'+ccIcon('tools')+ccEscape(t.name)+'</button>').join('');
   ccEl('ccToolList').innerHTML=s.tools.map(t=>'<article class="cc-card"><h2>'+ccIcon('tools')+ccEscape(t.name)+'</h2><p class="cc-muted">'+ccEscape(t.target || '실행 위치를 지정해 주세요.')+'</p><div class="cc-inline"><button class="cc-primary" type="button" data-cc-tool="'+t.id+'">'+(t.target?'실행':'연결 설정')+'</button><button class="cc-button" type="button" data-cc-edit-tool="'+t.id+'">설정 수정</button></div></article>').join('');
   const providerSelect=ccEl('ccPcProvider');
-  if(providerSelect) providerSelect.value=s.provider;
-  const extension=s.provider!=='codex';
-  ccEl('cxRunBtn').disabled=extension || !!(cx.job && cx.job.state==='running') || !(cx.status?.installed && cx.status.runnable !== false);
-  ccEl('ccPcProviderNote').textContent=ccEl('ccProviderNote').textContent;
+  if(providerSelect) providerSelect.value=provider;
+  // 실행 단추는 선택한 도우미의 설치·실행 가능 여부로만 막는다(partial-codex.js 의 cxRenderStatus 와 같은 규칙).
+  ccEl('cxRunBtn').disabled=!!(cx.job && cx.job.state==='running') || !(cx.status && cx.status.provider===provider && cx.status.installed && cx.status.runnable !== false);
+  ccEl('ccPcProviderNote').textContent=note;
 }
 async function ccSaveSettings(patch) {
   const r=await laraApi('/api/local/command-settings',{method:'PUT',body:patch});
@@ -106,12 +140,32 @@ async function ccSaveSettings(patch) {
 }
 async function ccLoadSettings() {
   const r=await laraApi('/api/local/command-settings');
-  if(r.ok && r.data?.settings){cc.settings=r.data.settings;ccRender();}
-  else showToast('지휘소 설정을 불러오지 못했습니다. 새로고침해 주세요.');
+  if(r.ok && r.data?.settings){
+    const before=ccProvider();
+    cc.settings=r.data.settings;
+    ccRender();
+    if (before !== ccProvider() && typeof cxProviderChanged === 'function') cxProviderChanged(ccProvider());
+  } else {
+    // 설정을 못 읽어도 기본값(코덱스)으로 화면은 그대로 쓸 수 있게 둔다.
+    ccRender();
+    showToast('지휘소 설정을 불러오지 못해 기본값으로 표시합니다. 새로고침해 주세요.');
+  }
 }
 async function ccSelectProvider(value) {
-  try { await ccSaveSettings({provider:value}); }
-  catch(e) { showToast(e.message); ccRenderSettings(); }
+  const provider=value==='gemini' ? 'gemini' : 'codex';
+  const prev=ccProvider();
+  if (provider===prev) { ccRenderSettings(); return; }
+  // 화면 표시를 먼저 맞추고(cx.status 등은 cxProviderChanged 가 바꿔 준다) 서버에 저장한다.
+  cc.settings={...cc.settings, provider};
+  ccRenderSettings();
+  if (typeof cxProviderChanged === 'function') cxProviderChanged(provider);
+  try { await ccSaveSettings({provider}); ccRenderPc(); }
+  catch(e) {
+    cc.settings={...cc.settings, provider:prev};
+    ccRenderSettings();
+    if (typeof cxProviderChanged === 'function') cxProviderChanged(prev);
+    showToast(e.message||'도우미 설정을 저장하지 못했어요');
+  }
 }
 function ccOpenModal(title, fields, submit) {
   cc.modalReturn=document.activeElement;
@@ -176,11 +230,9 @@ function ccInstall() {
   window.chatRevealComposer=function(text){ccToggleChat(true);const ta=ccEl('chatInput');if(typeof text==='string' && text) chatWritePrompt(text,ta);ta.focus();laraScroll(true);return ta;};
   const close=document.createElement('button'); close.type='button'; close.className='icon-btn cc-close-dock'; close.setAttribute('aria-label','비서 채팅 접기'); close.onclick=()=>ccToggleChat(false); close.innerHTML=ccIcon('close'); document.querySelector('.chat-head-actions').append(close);
   ccEl('chatComposer').insertAdjacentHTML('beforeend','<div class="cc-chat-quick" aria-label="빠른 액션"><button type="button" onclick="setView(\'care\')" data-icon="users">고객·안부</button><button type="button" onclick="setView(\'single\')" data-icon="file">견적 안내</button><button type="button" onclick="setView(\'archive\')" data-icon="archive">작업 보관함</button><button type="button" onclick="setView(\'tools\')" data-icon="tools">내 도구</button></div>');
-  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar"><label class="cc-field">작업 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스</option><option value="claude">클로드 CLI · 확장 슬롯</option><option value="gemini">제미나이 CLI · 확장 슬롯</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
+  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar"><label class="cc-field">작업 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
   const oldApply=window.layoutApply; window.layoutApply=function(){oldApply(); ccApplyLayout();};
   const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); cxRefresh(false); } ccApplyLayout(); };
-  // 모든 실행 경로(버튼·Enter·라라에서 전달)에 동일한 제공자 선택을 적용한다.
-  const oldRun=window.cxRun; window.cxRun=function(){ if(cc.settings?.provider!=='codex') return showToast('선택한 도우미의 실행 연결은 준비 중입니다. 코덱스를 선택하면 기존 PC 작업을 사용할 수 있습니다.'); return oldRun.apply(this,arguments); };
   const oldDashBody=window.dashRenderBody; window.dashRenderBody=function(){ oldDashBody(); const memo=ccEl('dashBody').querySelector('.dash-sec:nth-child(4)'); if(memo) ccEl('ccMemoMount').replaceChildren(memo); ccRender(); };
   const oldDashHead=window.dashRenderHead; window.dashRenderHead=function(){oldDashHead();ccRender();};
   ccEl('ccMemoMount').addEventListener('click',e=>{const btn=e.target.closest('[data-act]'); if(btn) dashAct(btn.dataset.act,btn.dataset.id);});
@@ -193,7 +245,8 @@ function ccInstall() {
   ccEl('ccModal').addEventListener('click',e=>{if(e.target===ccEl('ccModal')) ccCloseModal();});
   ccEl('ccModal').addEventListener('keydown',e=>{ if(e.key!=='Tab') return; const fields=[...ccEl('ccModal').querySelectorAll('button,input,textarea,select')].filter(el=>!el.disabled); const first=fields[0],last=fields.at(-1); if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();} });
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && ccEl('ccModal').classList.contains('open')) ccCloseModal();});
-  lara.es?.addEventListener('command-settings',e=>{try{cc.settings=JSON.parse(e.data);ccRenderSettings();}catch{}});
+  lara.es?.addEventListener('command-settings',e=>{try{const before=ccProvider();cc.settings=JSON.parse(e.data);ccRenderSettings();if(before!==ccProvider() && typeof cxProviderChanged==='function') cxProviderChanged(ccProvider());}catch{}});
+  ccEl('ccCareAlert')?.addEventListener('click',()=>{ if(typeof window.careOpenPopup==='function') window.careOpenPopup('top'); });
   ccHydrateIcons();
   currentView=CC_LABELS[currentView]?currentView:'home';
   ccApplyLayout(); dashRender(); ccRender();

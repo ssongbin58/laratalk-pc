@@ -26,9 +26,25 @@ const cx = {
   runningSince: 0,
   resultSeen: false,
   nodes: 0,
+  statusBy: {}, // 도우미별 마지막 상태(codex·gemini)
 };
 
 const CX_MAX_TURNS = 12; // 화면에 남기는 지난 턴 수(넘으면 오래된 것부터 버린다)
+
+/* ── 작업 도우미(codex | gemini) — 지휘소 설정의 provider 하나만 본다 ── */
+const CX_PROVIDERS = { codex: '코덱스', gemini: '제미나이' };
+function cxProviderId() {
+  try {
+    if (typeof ccProvider === 'function') return ccProvider();
+  } catch {}
+  try {
+    if (typeof cc !== 'undefined' && cc && cc.settings) return cc.settings.provider === 'gemini' ? 'gemini' : 'codex';
+  } catch {}
+  return 'codex';
+}
+function cxLabel(provider) {
+  return CX_PROVIDERS[provider || cxProviderId()] || CX_PROVIDERS.codex;
+}
 
 const CX_LINE_CLASS = { cmd: 'cx-cmd', out: 'cx-out', msg: 'cx-msg', note: 'cx-note', err: 'cx-err', file: 'cx-file' };
 const CX_KIND_LABEL = { running: '실행 중', done: '완료', failed: '실패', stopped: '중지됨' };
@@ -80,20 +96,49 @@ async function cxRefresh(force) {
   cx.checking = true;
   const badge = cxEl('cxBadge');
   if (badge && !cx.status) badge.dataset.state = 'checking';
-  const r = await cxApi('/api/codex/status' + (force ? '?refresh=1' : ''));
+  const pid = cxProviderId();
+  const r = await cxApi('/api/codex/status?provider=' + encodeURIComponent(pid) + (force ? '&refresh=1' : ''));
   cx.checking = false;
+  if (pid !== cxProviderId()) return; // 기다리는 사이에 도우미를 바꿨으면 늦은 응답은 버린다
   if (!r.ok || !r.data) {
-    cxSetStatusBadge('error', '코덱스 상태를 확인하지 못했어요');
+    cxSetStatusBadge('error', cxLabel(pid) + ' 상태를 확인하지 못했어요');
     return;
   }
   cx.status = r.data;
+  cx.statusBy[pid] = r.data;
   cx.loaded = true;
   cxRenderStatus(r.data);
   if (r.data.job) {
-    cxApplyJob(r.data.job);
-    // 화면을 새로 열었을 때 지난 작업 결과를 보여 주는 것이면 입력칸을 가리지 않게 둔다.
-    cx.resultSeen = true;
+    // 다른 도우미의 지난 작업은 이 도우미의 결과인 척 보여 주지 않는다(진행 중인 작업은 함께 본다).
+    const jobProvider = r.data.job.provider || 'codex';
+    if (jobProvider === pid || r.data.job.state === 'running') {
+      cxApplyJob(r.data.job);
+      // 화면을 새로 열었을 때 지난 작업 결과를 보여 주는 것이면 입력칸을 가리지 않게 둔다.
+      cx.resultSeen = true;
+    }
   }
+}
+
+/** 작업 도우미를 바꿨을 때 — 그 도우미의 상태로 화면을 다시 그린다. */
+function cxProviderChanged(provider) {
+  const pid = provider === 'gemini' ? 'gemini' : 'codex';
+  cx.status = (cx.statusBy && cx.statusBy[pid]) || null;
+  cx.loaded = false;
+  // 끝난 작업이 다른 도우미의 것이면 결과·로그를 비워 새 도우미의 화면으로 맞춘다.
+  if (cx.job && (cx.job.provider || 'codex') !== pid && cx.job.state !== 'running') {
+    cx.job = null;
+    cx.live = null;
+    cx.ignoreJobId = '';
+    cxClearLogQuiet();
+    cxShow('cxLogWrap', false);
+    cxShow('cxResult', false);
+    cxRenderSaid();
+    cxSyncEmpty();
+  }
+  if (cx.status) cxRenderStatus({ ...cx.status, job: cx.job });
+  else cxSetStatusBadge('checking', cxLabel(pid) + ' 확인 중…');
+  cxRenderWorkStatus();
+  cxRefresh(false);
 }
 
 function cxSetStatusBadge(state, text) {
@@ -107,10 +152,10 @@ function cxRenderWorkStatus() {
   if (!badge) return;
   const job = cx.job;
   let state = 'idle';
-  let text = '코덱스 작업 대기 중';
+  let text = `${cxLabel()} 작업 대기 중`;
   if ((job && job.state === 'running') || (!job && cx.live && !cx.live.failed)) {
     state = 'running';
-    text = `🟡 코덱스 작업 중 (${cxDuration(Date.now() - cx.runningSince)})`;
+    text = `🟡 ${cxLabel(job && job.provider)} 작업 중 (${cxDuration(Date.now() - cx.runningSince)})`;
   } else if (job && job.state === 'done') {
     state = 'done';
     text = `✅ 작업 완료 (${cxDuration(job.elapsed_ms || 0)})`;
@@ -125,19 +170,20 @@ function cxRenderWorkStatus() {
 
 function cxRenderStatus(st) {
   const runBtn = cxEl('cxRunBtn');
+  const label = cxLabel(st && st.provider);
   const canRun = !!(st.installed && st.runnable !== false);
   if (runBtn) runBtn.disabled = !canRun || !!(cx.job && cx.job.state === 'running');
   if (cx.job && cx.job.state === 'running') {
-    cxSetStatusBadge('running', '코덱스가 일하는 중');
+    cxSetStatusBadge('running', `${cxLabel(cx.job.provider)}가 일하는 중`);
   } else if (!st.installed) {
-    cxSetStatusBadge('missing', '코덱스 설치 필요');
+    cxSetStatusBadge('missing', label + ' 설치 필요');
   } else if (st.auth && st.auth.state === 'missing') {
-    cxSetStatusBadge('warn', '코덱스 로그인 필요');
+    cxSetStatusBadge('warn', label + ' 로그인 필요');
   } else if (st.runnable === false) {
-    cxSetStatusBadge('error', '코덱스를 실행하지 못했어요');
+    cxSetStatusBadge('error', label + '를 실행하지 못했어요');
   } else {
-    const ver = String(st.version || '').replace(/^codex(?:-cli)?\s*/i, '');
-    cxSetStatusBadge('ready', ver ? `코덱스 ${ver}` : '코덱스 준비됨');
+    const ver = String(st.version || '').replace(/^(?:codex(?:-cli)?|gemini(?:-cli)?)\s*/i, '');
+    cxSetStatusBadge('ready', ver ? `${label} ${ver}` : label + ' 준비됨');
   }
   const pathEl = cxEl('cxPath');
   if (pathEl) {
@@ -220,8 +266,10 @@ function cxSafeSet(key, value) {
 /* ── 실행 · 중지 ─────────────────────────────────────────────────────── */
 
 async function cxRun() {
+  const provider = cxProviderId();
+  const label = cxLabel(provider);
   if (cx.job && cx.job.state === 'running') {
-    cxToast('이미 코덱스가 일하는 중이에요');
+    cxToast(`이미 ${label}가 일하는 중이에요`);
     return;
   }
   const folder = String((cxEl('cxFolder') || {}).value || '').trim();
@@ -232,7 +280,7 @@ async function cxRun() {
     return;
   }
   if (!prompt) {
-    cxToast('코덱스에게 시킬 일을 적어 주세요');
+    cxToast(`${label}에게 시킬 일을 적어 주세요`);
     if (cxEl('cxPrompt')) cxEl('cxPrompt').focus();
     return;
   }
@@ -242,10 +290,10 @@ async function cxRun() {
   // ── 대화형 ── 방금 지시를 말풍선으로 올리고, 이전 턴은 위로 넘기고, 입력칸은 곧바로 비운다.
   //   (넘기지 못하면 아래에서 지시를 입력칸에 되돌린다 — 쓰던 글이 날아가지 않게)
   cxTurnBegin(prompt, folder, cx.scope);
-  cxSetStatusBadge('running', '코덱스에게 넘기는 중…');
-  const r = await cxApi('/api/codex/run', { method: 'POST', body: { folder, prompt, mode: cx.scope } });
+  cxSetStatusBadge('running', `${label}에게 넘기는 중…`);
+  const r = await cxApi('/api/codex/run', { method: 'POST', body: { folder, prompt, mode: cx.scope, provider } });
   if (!r.ok || !r.data || !r.data.ok) {
-    const msg = (r.data && r.data.error) || '코덱스를 실행하지 못했어요';
+    const msg = (r.data && r.data.error) || `${label}를 실행하지 못했어요`;
     cxToast(msg);
     cxSetStatusBadge('error', msg.length > 30 ? msg.slice(0, 30) + '…' : msg);
     if (r.data && Array.isArray(r.data.guide) && r.data.guide.length) cxRenderStatus({ ...(cx.status || {}), installed: false, guide: r.data.guide });
@@ -266,7 +314,7 @@ async function cxStop() {
   if (stopBtn) stopBtn.disabled = true;
   const r = await cxApi('/api/codex/stop', { method: 'POST', body: {} });
   if (r.ok && r.data && r.data.job) cxApplyJob(r.data.job);
-  cxToast(r.ok && r.data && r.data.stopped ? '코덱스를 멈췄어요' : '멈출 작업이 없어요');
+  cxToast(r.ok && r.data && r.data.stopped ? `${cxLabel(cx.job && cx.job.provider)}를 멈췄어요` : '멈출 작업이 없어요');
 }
 
 /* ── 대화형 턴: 지시 말풍선 · 지난 턴 만들기 ──────────────────────── */
@@ -553,7 +601,7 @@ function cxApplyJob(job, opts) {
   if (running) {
     cx.runningSince = Date.parse(job.started_at || '') || Date.now();
     cxStartTicker();
-    cxSetStatusBadge('running', '코덱스가 일하는 중');
+    cxSetStatusBadge('running', `${cxLabel(job.provider)}가 일하는 중`);
   } else {
     cxStopTicker();
     cxSetText('cxTimer', cxDuration(job.elapsed_ms || 0));
@@ -562,7 +610,7 @@ function cxApplyJob(job, opts) {
     else cxSetStatusBadge('error', '작업 실패');
   }
   cxRenderWorkStatus();
-  if (job.state === 'done' && wasRunning) cxToast('코덱스 작업이 완료되었어요!');
+  if (job.state === 'done' && wasRunning) cxToast(`${cxLabel(job.provider)} 작업이 완료되었어요!`);
   cxRenderResult(job);
   // 지금 화면에 없던 로그는 서버에 한 번 더 물어 채운다(창을 새로 열었을 때).
   if (!(opts && opts.fromPoll)) cxCatchUpLog();
@@ -729,7 +777,7 @@ function cxResultText(job) {
   job = job || cx.job;
   if (!job || !(job.prompt || job.final || job.error)) return '';
   const label = CX_KIND_LABEL[job.state] || job.state || '';
-  const rows = [`🛠️ PC 작업(코덱스) — ${job.folder || ''}`];
+  const rows = [`🛠️ PC 작업(${cxLabel(job.provider)}) — ${job.folder || ''}`];
   const meta = [cxDuration(job.elapsed_ms || 0)];
   if (job.exit_code != null) meta.push('종료 코드 ' + job.exit_code);
   rows.push(`· 상태: ${label} (${meta.join(', ')})`);
@@ -742,7 +790,7 @@ function cxResultText(job) {
 
 function cxSendText(text, sendNow) {
   if (!text) {
-    cxToast('먼저 코덱스 작업을 실행해 주세요');
+    cxToast('먼저 PC 작업을 실행해 주세요');
     return;
   }
   if (typeof chatUsePrompt !== 'function') {
@@ -878,7 +926,8 @@ function cxScope(mode) {
 
 async function cxCopyGuide() {
   const st = cx.status;
-  const lines = (st && Array.isArray(st.guide) && st.guide.length ? st.guide : ['npm i -g @openai/codex', 'codex login']).join('\n');
+  const fallback = cxProviderId() === 'gemini' ? ['npm i -g @google/gemini-cli', 'gemini'] : ['npm i -g @openai/codex', 'codex login'];
+  const lines = (st && Array.isArray(st.guide) && st.guide.length ? st.guide : fallback).join('\n');
   const ok = await cxCopy(lines);
   cxToast(ok ? '안내를 복사했어요' : '복사하지 못했어요');
 }

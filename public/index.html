@@ -11,6 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/command-icon.svg" sizes="any">
 <!-- Pretendard 웹폰트: 있으면 또렷하게, 없으면(오프라인) 맑은 고딕으로 떨어진다.
      media="print" + onload 로 두어 인터넷이 느리거나 끊겨도 화면이 먼저 뜬다. -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -2084,6 +2085,44 @@
   .care-hit-acts { display: flex; gap: 5px; }
   .care-search-empty { font-size: 11.5px; color: var(--muted); padding: 4px 2px; }
 
+  /* 문구 톤 프리셋 · 2017년 이전 고객 토글 · 오늘의 안부 확인 팝업 */
+  .care-tools { margin: 0 0 10px; padding: 11px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .care-tools[hidden] { display: none !important; }
+  .care-tones-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .care-tools-label { font-size: 11.5px; font-weight: 700; color: var(--muted); flex: 0 0 auto; }
+  .care-tone-chips { display: flex; gap: 5px; flex-wrap: wrap; flex: 1 1 auto; }
+  .care-tone-chip { border: 1px solid var(--border); background: var(--surface-sub); color: var(--text); border-radius: 999px; padding: 5px 10px; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .care-tone-chip:hover { border-color: #D7BD8B; background: #FFF9EC; }
+  .care-tone-chip.active { background: #F59E0B; border-color: #F59E0B; color: #3B2B05; }
+  .care-today-btn { flex: 0 0 auto; }
+  .care-today-btn[hidden] { display: none !important; }
+  .care-filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 9px; padding-top: 9px; border-top: 1px solid #F1EBDB; }
+  .care-old-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text); cursor: pointer; }
+  .care-old-note { font-size: 11px; color: var(--muted); }
+  .care-body-edit { border-radius: 7px; padding: 2px 4px; margin: 2px -4px; outline: none; cursor: text; white-space: pre-wrap; }
+  .care-body-edit:hover { background: #FFF9EC; }
+  .care-body-edit:focus { background: #FFFFFF; box-shadow: 0 0 0 2px #E9CE7F inset; }
+
+  .care-popup { z-index: 80; }
+  .care-popup .care-popup-card { max-width: 660px; padding: 18px 20px; }
+  .care-popup-sub { margin: 0 0 10px; font-size: 12px; line-height: 1.65; color: var(--muted); }
+  .care-popup-tones { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+  .care-popup-list { max-height: 46vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); padding: 4px 10px; }
+  .care-pop-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; align-items: start; padding: 10px 0; border-top: 1px solid #EDE6D4; }
+  .care-pop-row:first-child { border-top: 0; }
+  .care-pop-check { padding-top: 2px; }
+  .care-pop-check input { width: 17px; height: 17px; accent-color: #F59E0B; cursor: pointer; }
+  .care-pop-main { min-width: 0; }
+  .care-pop-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; margin-bottom: 5px; }
+  .care-pop-top b { font-size: 13px; }
+  .care-pop-msg { width: 100%; box-sizing: border-box; resize: vertical; min-height: 46px; border: 1px solid var(--border); border-radius: 9px; background: #FFFFFF; color: var(--text); padding: 7px 9px; font-family: inherit; font-size: 12.5px; line-height: 1.55; }
+  .care-pop-msg:focus { outline: 2px solid #E9CE7F; outline-offset: -1px; }
+  .care-pop-sms { text-decoration: none; }
+  .care-popup-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .care-popup-count { font-size: 11.5px; font-weight: 700; color: #7A5B10; }
+  .care-popup-foot .btn-primary, .care-popup-foot .btn-secondary { padding: 8px 12px; font-size: 12px; text-decoration: none; }
+  .care-popup-foot a.disabled { opacity: .45; pointer-events: none; }
+
 /* 지휘소: 내비게이션 / 업무 화면 / 항상 유지되는 비서 채팅 */
 :root { --bg:#FAF7F0; --bg-2:#FAF7F0; --side:#F5F1E8; --surface:#fff; --surface-sub:#FAF7F0; --text:#1F2937; --navy:#1F2937; --muted:#77776F; --blue:#8D5704; --blue-soft:#FFF3D9; --gold:#F59E0B; --gold-2:#F59E0B; --gold-soft:#FFF3D9; --gold-ink:#714600; --border:#E8E5DD; --border-2:#DDD8CD; --shadow:0 3px 14px #40331D04; --side-w:218px; }
 body { font-family:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif; color:#1F2937; }
@@ -2108,6 +2147,12 @@ button { cursor:pointer; } .cc-icon { width:19px; height:19px; flex-shrink:0; di
 @media(max-width:999px) { .sidebar { position:fixed!important; inset:0 auto 0 0; z-index:65; width:218px; transform:translateX(-100%); box-shadow:var(--shadow-2); }.side-open .sidebar { transform:translateX(0); }.sb-collapse { display:block; }.cc-breadcrumb .cc-icon-button { display:inline-flex; }.cc-breadcrumb>span { display:none; }.scrim.on { display:block; position:fixed; inset:0; background:#1F293740; z-index:60; }.main { width:100%; }.cc-page { padding:22px 18px; }.cc-topbar { padding:0 18px; }.cc-grid { grid-template-columns:1fr; } }
 @media(max-width:720px) { .workspace { grid-template-columns:1fr!important; grid-template-areas:'doc'!important; }#chatView { position:fixed; top:67px; right:0; bottom:0; width:min(390px,100%); z-index:45; box-shadow:-12px 0 35px #1F29371A; }.cc-page h1 { font-size:23px; }.cc-top-actions { gap:6px; }.cc-intro-mark { width:50px; height:50px; }.cc-page-heading { align-items:flex-start; flex-wrap:wrap; }.cc-filters { flex-wrap:wrap; }.cc-lead-row { flex-wrap:wrap; }.cc-prompt-grid { grid-template-columns:1fr; }.doc-head { flex-wrap:wrap; }.doc-scroll { padding:12px; } }
 @media(prefers-reduced-motion:reduce) { *,*:before,*:after { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }
+
+/* 지휘소 상단 '오늘의 안부' 안내 단추 */
+.cc-top-actions .cc-care-alert { background:#FFF3D9; border-color:#E8C97A; color:#6B4500; font-weight:600; }
+.cc-top-actions .cc-care-alert:hover { background:#FFE9B8; border-color:#D9AE4B; }
+.cc-top-actions .cc-care-alert.hidden { display:none!important; }
+.cc-top-actions .cc-care-alert b { font-weight:700; }
 
 </style>
 </head>
@@ -2870,7 +2915,7 @@ let cars = (() => {
   }
 })();
 let activeId = localStorage.getItem("est_active_id") || (cars[0] && cars[0].id);
-let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","chat","codex"].includes(v)) return v; } catch {} return "chat"; })();
+let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","archive","tools","single","compare","reply","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();
 
 // 새로 추가된 기본 차종은 이미 저장된 목록에도 한 번씩 넣는다.
 // 한 번 넣은 차종은 기록해 두어, 일부러 지운 차종이 새로고침마다 되살아나지 않게 한다.
@@ -5809,6 +5854,11 @@ chatInit();
    · 서버(/api/care/today)가 읽어 준 계획·고객·문구를 그대로 보여 준다.
    · 이 화면은 아무것도 보내지 않는다. 문구·번호를 복사하거나
      폰 문자(sms:)로 넘겨 성빈 님 폰에서 보내기 쉽게 정리만 한다.
+   · 기본 대상은 2017년 1월 1일 이후 출고 고객(그 전 고객은 토글로 본다).
+   · 문구는 '출고 N년차' 대신 계절·자연스러운 안부 톤이 기본이고,
+     [설날 / 봄맞이 / 장마철 / 추석 / 한파·연말] 프리셋을 한 번에 적용한다.
+   · 오늘 대상자가 있으면 '오늘의 안부 확인' 팝업에서 체크·문구 수정 후
+     [한 번에 복사] 또는 [문자 앱 열기(sms:)]로 폰 문자와 연계한다.
    ===================================================================== */
 
 const care = {
@@ -5822,9 +5872,26 @@ const care = {
   searchTimer: null,
   searchSeq: 0,
   open: {},
+  tone: 'daily',
+  includeBefore2017: false,
+  edits: {}, // 고객 id → 직접 고친 문구
+  checked: {}, // 오늘 팝업 체크 상태 (고객 id → true/false)
+  clicked: {}, // 팝업에서 문자 앱으로 연 고객 id
+  popupOpen: false,
+  byId: {}, // 고객 id → 오늘 명단의 고객
 };
 
 const CARE_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** 서버가 tones 를 못 준 경우를 대비한 기본 프리셋(서버 lib/customer-care.mjs 와 같은 문구). */
+const CARE_FALLBACK_TONES = [
+  { id: 'daily', label: '일상·계절 안부', template: '안녕하세요 {고객명} 고객님, 날씨가 많이 춥네요. 잘 지내고 계시지요? 저랑 함께하신 시간이 벌써 많이 흐르셨네요. 현대자동차 {담당자}입니다.' },
+  { id: 'seollal', label: '설날', template: '새해 복 많이 받으세요, {고객명} 고객님. 따뜻한 설 명절 보내시고 온 가족이 건강하시길 바랍니다. 새해에도 현대자동차 {담당자}가 함께하겠습니다.' },
+  { id: 'spring', label: '봄맞이', template: '꽃피는 봄이 찾아왔습니다, {고객명} 고객님. 환절기 감기 조심하시고 좋은 일만 가득하시길 바랍니다. 현대자동차 {담당자}입니다.' },
+  { id: 'monsoon', label: '장마철', template: '장마철 비소식이 이어지네요, {고객명} 고객님. 빗길 운전 조심하시고 늘 안전운전하세요. 현대자동차 {담당자}입니다.' },
+  { id: 'chuseok', label: '추석', template: '풍성한 한가위 보내세요, {고객명} 고객님. 가족과 함께하는 명절이 더 따뜻하시길 바랍니다. 현대자동차 {담당자}입니다.' },
+  { id: 'winter', label: '한파·연말', template: '찬바람이 부쩍 차가워졌네요, {고객명} 고객님. 한파엔 따뜻하게 입으시고 건강하게 연말 보내세요. 현대자동차 {담당자}입니다.' },
+];
 
 function careEsc(v) {
   return window.LaraMD ? window.LaraMD.esc(v) : String(v == null ? '' : v);
@@ -5887,6 +5954,65 @@ function careVeh(customer) {
   return parts.join(' · ');
 }
 
+/* ── 문구 톤(프리셋) ─────────────────────────────────────────────── */
+
+function careTones() {
+  const list = care.data && Array.isArray(care.data.tones) && care.data.tones.length ? care.data.tones : CARE_FALLBACK_TONES;
+  return list;
+}
+
+function careTone() {
+  const list = careTones();
+  return list.find((t) => t.id === care.tone) || list[0];
+}
+
+function careToneChipsHtml() {
+  const active = careTone().id;
+  return careTones()
+    .map(
+      (t) =>
+        '<button type="button" class="care-tone-chip' + (t.id === active ? ' active' : '') + '" data-care-tone="' + careEsc(t.id) + '"' +
+        (t.id === active ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+        (t.note ? ' title="' + careEsc(t.note) + '"' : '') + '>' + careEsc(t.label) + '</button>',
+    )
+    .join('');
+}
+
+/** 톤 문구에 문자용 이름·담당자를 채운다. 이름이 없으면 '고객님'만 남긴다. */
+function careRenderTone(template, r) {
+  let text = String(template == null ? '' : template);
+  const alias = String((r && r.alias) || '').trim();
+  const manager = String((care.data && care.data.manager) || '김성빈').trim();
+  if (alias) {
+    text = text.replace(/\{고객명\}\s*고객님/g, alias + ' 고객님').replace(/\{고객명\}/g, alias);
+  } else {
+    text = text.replace(/\{고객명\}\s*고객님/g, '고객님').replace(/\{고객명\}\s*/g, '');
+  }
+  text = text.replace(/\{담당자\}/g, manager || '담당자');
+  return text.replace(/\s{2,}/g, ' ').trim();
+}
+
+/** 이 고객에게 보낼 문구 — 직접 고친 문구가 있으면 그것, 없으면 지금 고른 톤. */
+function careMessageFor(r) {
+  if (!r) return '';
+  const edited = care.edits[String(r.id)];
+  if (edited != null) return edited;
+  return careRenderTone(careTone().template, r);
+}
+
+function careSetTone(id) {
+  const exists = careTones().some((t) => t.id === id);
+  if (!exists) return;
+  care.tone = id;
+  try {
+    localStorage.setItem('care_tone', id);
+  } catch {}
+  // 프리셋을 고르면 모두에게 한 번에 적용한다 — 직접 고친 문구는 초기화한다.
+  care.edits = {};
+  careRender();
+  if (care.popupOpen) careRenderPopup();
+}
+
 /* ── 복사 ─────────────────────────────────────────────────────────── */
 
 async function careCopyText(text, message) {
@@ -5919,12 +6045,16 @@ async function careCopyText(text, message) {
 
 /* ── 데이터 ───────────────────────────────────────────────────────── */
 
+function careApiQuery() {
+  return '/api/care/today?days=' + encodeURIComponent(String(care.days)) + (care.includeBefore2017 ? '&includeBefore2017=1' : '');
+}
+
 async function careLoad(manual = false) {
   if (care.loading) return;
   care.loading = true;
   careRenderBadge();
   try {
-    const r = await laraApi('/api/care/today?days=' + encodeURIComponent(String(care.days)));
+    const r = await laraApi(careApiQuery());
     if (r.ok && r.data && r.data.ok) {
       care.data = r.data;
       care.at = Date.now();
@@ -5952,6 +6082,7 @@ async function careLoad(manual = false) {
   careRender();
   careRenderBadge();
   if (manual && care.data && care.data.ok) careToast('안부 명단을 새로 불러왔어요');
+  if (care.data && care.data.ok) careAutoOpenIfNeeded();
 }
 
 function careRenderBadge() {
@@ -5979,7 +6110,75 @@ function careRenderBadge() {
   text.textContent = ready > 0 ? `보낼 수 있는 안부 ${ready}명` : '보낼 안부 없음';
 }
 
+/** 지휘소 상단의 '오늘의 안부' 안내 단추를 갱신한다. */
+function careUpdateTopAlert(data) {
+  const btn = careEl('ccCareAlert');
+  if (!btn) return;
+  const d = data && data.ok ? data : care.data && care.data.ok ? care.data : null;
+  const count = d ? Number(d.todayCustomerCount) || 0 : 0;
+  btn.classList.toggle('hidden', !count);
+  const num = careEl('ccCareAlertCount');
+  if (num) num.textContent = String(count);
+}
+window.careUpdateTopAlert = careUpdateTopAlert;
+
 /* ── 그리기 ───────────────────────────────────────────────────────── */
+
+/** 문구 톤 선택기·2017년 이전 고객 토글 줄 — 한 번만 만든다. */
+function careEnsureTools() {
+  if (careEl('careTools')) return;
+  const plans = careEl('carePlans');
+  if (!plans || !plans.parentNode) return;
+  const tools = document.createElement('div');
+  tools.className = 'care-tools';
+  tools.id = 'careTools';
+  tools.innerHTML =
+    '<div class="care-tones-row">' +
+    '<span class="care-tools-label">문구 톤</span>' +
+    '<div class="care-tone-chips" id="careToneChips" role="group" aria-label="안부 문구 프리셋"></div>' +
+    '<button type="button" class="care-mini care-today-btn" id="careTodayBtn" data-care="popup-open">📋 오늘의 안부 확인</button>' +
+    '</div>' +
+    '<div class="care-filter-row">' +
+    '<label class="care-old-toggle"><input type="checkbox" id="careIncludeOld"> 2017년 1월 1일 이전 출고 고객도 보기</label>' +
+    '<span class="care-old-note" id="careOldNote"></span>' +
+    '</div>';
+  plans.parentNode.insertBefore(tools, plans);
+  const oldToggle = careEl('careIncludeOld');
+  if (oldToggle) {
+    oldToggle.addEventListener('change', () => {
+      care.includeBefore2017 = !!oldToggle.checked;
+      try {
+        localStorage.setItem('care_include_old', care.includeBefore2017 ? '1' : '0');
+      } catch {}
+      care.at = 0;
+      careLoad(false);
+    });
+  }
+}
+
+function careRenderTools(data) {
+  careEnsureTools();
+  const tools = careEl('careTools');
+  if (!tools) return;
+  const ok = !!(data && data.ok);
+  tools.hidden = !ok;
+  if (!ok) return;
+  const chips = careEl('careToneChips');
+  if (chips) chips.innerHTML = careToneChipsHtml();
+  const oldToggle = careEl('careIncludeOld');
+  if (oldToggle) oldToggle.checked = !!care.includeBefore2017;
+  const note = careEl('careOldNote');
+  if (note) {
+    const excluded = Number(data.excludedBefore2017Count) || 0;
+    note.textContent = care.includeBefore2017
+      ? '지금은 2017년 이전 출고 고객도 함께 보고 있어요.'
+      : excluded > 0
+        ? '2017년 이전 출고 고객 ' + excluded.toLocaleString('ko-KR') + '명은 기본 제외'
+        : '';
+  }
+  const todayBtn = careEl('careTodayBtn');
+  if (todayBtn) todayBtn.classList.toggle('hidden', !careTodayTargets().length);
+}
 
 function careRender() {
   const plansEl = careEl('carePlans');
@@ -5988,6 +6187,7 @@ function careRender() {
   const outEl = careEl('careSearchOut');
   const data = care.data;
   if (!plansEl) return;
+  careUpdateTopAlert(data);
   if (pathEl) pathEl.textContent = (data && data.dbPath) || '';
   if (outEl && (!data || data.ok === false)) outEl.innerHTML = '';
   if (searchEl) searchEl.hidden = !data || data.ok === false;
@@ -6011,6 +6211,14 @@ function careRender() {
       '</div>';
     return;
   }
+
+  // 오늘 명단의 고객을 id 로 찾을 수 있게 모아 둔다(문구 고치기·팝업 공용).
+  care.byId = {};
+  for (const p of data.plans || []) {
+    for (const r of p.recipients || []) care.byId[String(r.id)] = r;
+  }
+
+  careRenderTools(data);
 
   const plans = Array.isArray(data.plans) ? data.plans : [];
   if (!plans.length) {
@@ -6051,7 +6259,8 @@ function careRow(r, pi, ri) {
   const tag = r.ready
     ? '<span class="care-tag ok">발송 가능</span>'
     : '<span class="care-tag why">' + careEsc(r.reason || '확인 필요') + '</span>';
-  const sms = careSmsHref(r.phone, r.body);
+  const msg = careMessageFor(r);
+  const sms = careSmsHref(r.phone, msg);
   return (
     '<div class="care-row" data-ready="' + (r.ready ? '1' : '0') + '">' +
     '<div class="care-row-main">' +
@@ -6059,9 +6268,10 @@ function careRow(r, pi, ri) {
     '<span class="care-name">' + careEsc(r.name || '이름 없음') + '</span>' +
     '<span class="care-who">' + careEsc(carePhone(r.phone)) + '</span>' +
     (careVeh(r) ? '<span class="care-veh">' + careEsc(careVeh(r)) + '</span>' : '') +
+    (r.before2017 ? '<span class="care-tag">2017년 이전 출고</span>' : '') +
     tag +
     '</div>' +
-    '<p class="care-body-text">' + careEsc(r.body || '') + '</p>' +
+    '<div class="care-body-text care-body-edit" contenteditable="true" spellcheck="false" role="textbox" aria-label="안부 문구 — 눌러서 직접 고치기" data-care-edit="' + careEsc(r.id) + '">' + careEsc(msg) + '</div>' +
     '</div>' +
     '<div class="care-acts">' +
     '<button class="care-mini" type="button" data-care="copy-body" data-plan="' + pi + '" data-i="' + ri + '">📋 문구 복사</button>' +
@@ -6071,6 +6281,259 @@ function careRow(r, pi, ri) {
     '</div>' +
     '</div>'
   );
+}
+
+/* ── 오늘의 안부 확인 팝업 ───────────────────────────────────────── */
+
+/** 오늘 날짜의 계획에 속한 대상자(계획이 여러 개면 고객은 한 번만). */
+function careTodayTargets() {
+  const data = care.data;
+  if (!data || data.ok === false) return [];
+  const today = String(data.today || '');
+  const seen = new Set();
+  const out = [];
+  for (const p of data.plans || []) {
+    if (!p || String(p.day) !== today) continue;
+    for (const r of p.recipients || []) {
+      const key = String(r.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(r);
+    }
+  }
+  return out;
+}
+
+function careIsChecked(r) {
+  const key = String(r.id);
+  if (Object.prototype.hasOwnProperty.call(care.checked, key)) return !!care.checked[key];
+  return !!r.ready;
+}
+
+function carePopupMessage(r) {
+  const ta = careEl('carePopup') && careEl('carePopup').querySelector('[data-care-msg="' + String(r.id).replace(/"/g, '\\"') + '"]');
+  if (ta && ta.value != null && String(ta.value).trim() !== '') return ta.value;
+  return careMessageFor(r);
+}
+
+function careEnsurePopup() {
+  if (careEl('carePopup')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'conn-modal care-popup';
+  wrap.id = 'carePopup';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-labelledby', 'carePopupTitle');
+  wrap.innerHTML =
+    '<div class="conn-card care-popup-card">' +
+    '<div class="conn-card-head"><b id="carePopupTitle">오늘의 안부 확인</b><button type="button" class="conn-x" data-care="popup-close" aria-label="닫기">×</button></div>' +
+    '<p class="care-popup-sub" id="carePopupSub"></p>' +
+    '<div class="care-popup-tones" id="carePopupTones" role="group" aria-label="안부 문구 프리셋"></div>' +
+    '<div class="care-popup-list" id="carePopupList"></div>' +
+    '<div class="care-popup-foot">' +
+    '<span class="care-popup-count" id="carePopupCount"></span>' +
+    '<span class="care-spacer"></span>' +
+    '<button type="button" class="btn-primary" data-care="popup-copy">📋 한 번에 복사</button>' +
+    '<a class="btn-secondary" id="carePopupSms" href="#" data-care="popup-sms" title="안드로이드 폰 문자 앱으로 엽니다(PC에서는 휴대폰과 연결·Google 메시지로 열립니다)">📱 문자 앱 열기</a>' +
+    '<button type="button" class="btn-secondary" data-care="popup-close">닫기</button>' +
+    '</div></div>';
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => {
+    if (e.target === wrap) careClosePopup();
+  });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') careClosePopup();
+  });
+}
+
+function careRenderPopup() {
+  const pop = careEl('carePopup');
+  if (!pop) return;
+  const data = care.data;
+  const targets = careTodayTargets();
+  const today = String((data && data.today) || '');
+  const title = careEl('carePopupTitle');
+  if (title) title.textContent = '오늘의 안부 확인 · ' + careDayLabel(today).replace(/^오늘 · /, '');
+  const sub = careEl('carePopupSub');
+  if (sub) {
+    const bits = ['오늘 안부 대상 ' + targets.length + '명입니다.'];
+    if (data && Number(data.excludedBefore2017Count) > 0 && !care.includeBefore2017) {
+      bits.push('2017년 이전 출고 고객 ' + Number(data.excludedBefore2017Count).toLocaleString('ko-KR') + '명은 기본 제외했어요.');
+    }
+    bits.push('체크한 대상의 문구를 확인·수정한 뒤 [한 번에 복사]하거나 [문자 앱 열기]로 폰 문자에 넘기세요.');
+    sub.textContent = bits.join(' ');
+  }
+  const tonesEl = careEl('carePopupTones');
+  if (tonesEl) tonesEl.innerHTML = careToneChipsHtml();
+  const list = careEl('carePopupList');
+  if (list) {
+    if (!targets.length) {
+      list.innerHTML = '<div class="care-empty">오늘 예정된 안부 대상자가 없어요.</div>';
+    } else {
+      list.innerHTML = targets
+        .map((r) => {
+          const msg = careMessageFor(r);
+          const sms = careSmsHref(r.phone, msg);
+          const tag = r.ready
+            ? '<span class="care-tag ok">발송 가능</span>'
+            : '<span class="care-tag why">' + careEsc(r.reason || '확인 필요') + '</span>';
+          return (
+            '<div class="care-pop-row" data-id="' + careEsc(r.id) + '">' +
+            '<label class="care-pop-check" title="이 대상 포함"><input type="checkbox" data-care-check="' + careEsc(r.id) + '"' + (careIsChecked(r) ? ' checked' : '') + ' aria-label="' + careEsc(r.name || '고객') + ' 포함"></label>' +
+            '<div class="care-pop-main">' +
+            '<div class="care-pop-top"><b>' + careEsc(r.name || '이름 없음') + '</b>' +
+            '<span class="care-who">' + careEsc(carePhone(r.phone)) + '</span>' +
+            (careVeh(r) ? '<span class="care-veh">' + careEsc(careVeh(r)) + '</span>' : '') + tag + '</div>' +
+            '<textarea class="care-pop-msg" data-care-msg="' + careEsc(r.id) + '" rows="2" spellcheck="false" aria-label="' + careEsc(r.name || '고객') + ' 안부 문구">' + careEsc(msg) + '</textarea>' +
+            '</div>' +
+            (sms ? '<a class="care-mini care-pop-sms" href="' + careEsc(sms) + '" data-care-sms="' + careEsc(r.id) + '" title="이 고객에게 문자 앱으로 열기">📱</a>' : '') +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+  }
+  careSyncPopupFoot();
+}
+
+/** 체크 수와 [문자 앱 열기] 링크(아직 열지 않은 체크 대상의 첫 사람)를 맞춘다. */
+function careSyncPopupFoot() {
+  const targets = careTodayTargets();
+  const checked = targets.filter((r) => careIsChecked(r));
+  const count = careEl('carePopupCount');
+  if (count) count.textContent = '선택 ' + checked.length + '명 / 오늘 ' + targets.length + '명';
+  const link = careEl('carePopupSms');
+  if (link) {
+    const next = checked.find((r) => !care.clicked[String(r.id)]) || null;
+    if (next) {
+      link.href = careSmsHref(next.phone, carePopupMessage(next));
+      link.classList.remove('disabled');
+      link.setAttribute('aria-disabled', 'false');
+    } else {
+      link.href = '#';
+      link.classList.toggle('disabled', !checked.length);
+    }
+  }
+  // 각 줄의 📱 링크 문구도 고친 문구를 따라가게 한다.
+  const pop = careEl('carePopup');
+  if (pop) {
+    for (const r of targets) {
+      const a = pop.querySelector('[data-care-sms="' + String(r.id).replace(/"/g, '\\"') + '"]');
+      if (a) a.href = careSmsHref(r.phone, carePopupMessage(r));
+    }
+  }
+  const edit = careEl('careEditBtn');
+  if (edit) edit.hidden = !checked.length;
+}
+
+function careMarkDone() {
+  const day = String((care.data && care.data.today) || '');
+  if (!day) return;
+  try {
+    localStorage.setItem('care_popup_done', day);
+    sessionStorage.setItem('care_popup_auto', day);
+  } catch {}
+}
+
+function careOpenPopup(source) {
+  if (!care.data) {
+    careLoad(false).then(() => {
+      if (care.data && care.data.ok) careOpenPopup(source);
+    });
+    return;
+  }
+  if (care.data.ok === false) {
+    careToast(care.data.error || '고객관리센터 DB를 읽지 못했어요');
+    return;
+  }
+  const targets = careTodayTargets();
+  if (!targets.length) {
+    careToast('오늘 예정된 안부 대상자가 없어요');
+    return;
+  }
+  careEnsurePopup();
+  care.popupOpen = true;
+  careRenderPopup();
+  const pop = careEl('carePopup');
+  if (pop) pop.classList.add('open');
+  const focusEl = pop && pop.querySelector('.care-pop-msg, input[data-care-check], button');
+  if (focusEl && typeof focusEl.focus === 'function') focusEl.focus();
+}
+window.careOpenPopup = careOpenPopup;
+
+function careClosePopup() {
+  const pop = careEl('carePopup');
+  if (pop) pop.classList.remove('open');
+  care.popupOpen = false;
+}
+
+/** 오늘 대상자가 있으면 브라우저(세션)당 한 번 자동으로 확인 팝업을 띄운다. */
+function careAutoOpenIfNeeded() {
+  if (care.popupOpen) return;
+  if (!care.data || care.data.ok === false) return;
+  const targets = careTodayTargets();
+  if (!targets.length) return;
+  const day = String(care.data.today || '');
+  let done = '';
+  let seen = '';
+  try {
+    done = localStorage.getItem('care_popup_done') || '';
+    seen = sessionStorage.getItem('care_popup_auto') || '';
+  } catch {}
+  if (done === day || seen === day) return;
+  try {
+    sessionStorage.setItem('care_popup_auto', day);
+  } catch {}
+  careOpenPopup('auto');
+}
+
+/** 지휘소(첫 화면)의 브리핑 자료로도 팝업을 띄울 수 있게 여는 문. */
+window.careCheckTodayPopup = function () {
+  if (care.data) {
+    careAutoOpenIfNeeded();
+    return;
+  }
+  if (!care.loading) careLoad(false).then(() => careAutoOpenIfNeeded());
+};
+
+function carePopupCopy() {
+  const targets = careTodayTargets().filter((r) => careIsChecked(r));
+  if (!targets.length) {
+    careToast('대상자를 먼저 체크해 주세요');
+    return;
+  }
+  const manager = String((care.data && care.data.manager) || '김성빈');
+  const today = String((care.data && care.data.today) || '');
+  const rows = ['[현대자동차 ' + manager + '] 오늘의 안부 — ' + today];
+  targets.forEach((r, i) => {
+    rows.push('');
+    rows.push((i + 1) + '. ' + (r.name || '이름 없음') + ' (' + carePhone(r.phone) + ')');
+    rows.push(String(carePopupMessage(r) || '').trim());
+  });
+  careCopyText(rows.join('\n'), '오늘의 안부 ' + targets.length + '명 문구를 복사했어요');
+  careMarkDone();
+}
+
+function carePopupSmsClick(e) {
+  const targets = careTodayTargets().filter((r) => careIsChecked(r));
+  if (!targets.length) {
+    e.preventDefault();
+    careToast('대상자를 먼저 체크해 주세요');
+    return;
+  }
+  const next = targets.find((r) => !care.clicked[String(r.id)]);
+  if (!next) {
+    e.preventDefault();
+    careToast('체크한 대상을 모두 문자 앱으로 열었어요');
+    return;
+  }
+  care.clicked[String(next.id)] = true;
+  careMarkDone();
+  careToast((next.name || '고객') + ' 님 문자 앱으로 열어요');
+  // 클릭 이벤트 안에서 링크 주소를 지금 고른 고객으로 맞춘 뒤 기본 동작(sms:)으로 넘긴다.
+  const link = careEl('carePopupSms');
+  if (link) link.href = careSmsHref(next.phone, carePopupMessage(next));
+  setTimeout(careSyncPopupFoot, 0);
 }
 
 /* ── 기간 ─────────────────────────────────────────────────────────── */
@@ -6168,24 +6631,91 @@ function careRenderSearch() {
 
 document.addEventListener('click', (e) => {
   const el = e.target && e.target.closest ? e.target.closest('[data-care]') : null;
-  if (!el) return;
-  const act = el.dataset.care;
-  if (act === 'refresh') {
+  if (el) {
+    const act = el.dataset.care;
+    if (act === 'refresh') {
+      e.preventDefault();
+      careRefresh(true);
+      return;
+    }
+    if (act === 'copy-phone') {
+      e.preventDefault();
+      careCopyText(String(el.dataset.phone || ''), '번호를 복사했어요');
+      return;
+    }
+    if (act === 'copy-body') {
+      e.preventDefault();
+      const plan = care.data && care.data.plans && care.data.plans[Number(el.dataset.plan)];
+      const row = plan && plan.recipients && plan.recipients[Number(el.dataset.i)];
+      if (!row) return;
+      careCopyText(String(careMessageFor(row) || ''), (row.name || '고객') + ' 님 문구를 복사했어요');
+      return;
+    }
+    if (act === 'popup-open') {
+      e.preventDefault();
+      careOpenPopup('button');
+      return;
+    }
+    if (act === 'popup-close') {
+      e.preventDefault();
+      careClosePopup();
+      return;
+    }
+    if (act === 'popup-copy') {
+      e.preventDefault();
+      carePopupCopy();
+      return;
+    }
+    if (act === 'popup-sms') {
+      carePopupSmsClick(e);
+      return;
+    }
+  }
+  const toneBtn = e.target && e.target.closest ? e.target.closest('[data-care-tone]') : null;
+  if (toneBtn) {
     e.preventDefault();
-    careRefresh(true);
+    careSetTone(toneBtn.dataset.careTone);
     return;
   }
-  if (act === 'copy-phone') {
-    e.preventDefault();
-    careCopyText(String(el.dataset.phone || ''), '번호를 복사했어요');
+  const smsAny = e.target && e.target.closest ? e.target.closest('[data-care-sms]') : null;
+  if (smsAny) {
+    // 각 줄의 📱 로 바로 열 때도 '열었음'으로 표시해 둔다.
+    const id = String(smsAny.dataset.careSms || '');
+    if (id) care.clicked[id] = true;
+    careMarkDone();
+  }
+});
+
+// 팝업 체크박스
+document.addEventListener('change', (e) => {
+  const box = e.target && e.target.closest ? e.target.closest('[data-care-check]') : null;
+  if (!box) return;
+  care.checked[String(box.dataset.careCheck || '')] = !!box.checked;
+  careSyncPopupFoot();
+});
+
+// 문구 직접 고치기 — 팝업(textarea)과 탭(contenteditable) 모두 같은 곳(care.edits)에 저장한다.
+document.addEventListener('input', (e) => {
+  const target = e.target;
+  if (!target || !target.closest) return;
+  const ta = target.closest('[data-care-msg]');
+  if (ta) {
+    const id = String(ta.dataset.careMsg || '');
+    const r = care.byId[id];
+    const base = r ? careRenderTone(careTone().template, r).trim() : '';
+    if (String(ta.value || '').trim() === base) delete care.edits[id];
+    else care.edits[id] = ta.value;
+    careSyncPopupFoot();
     return;
   }
-  if (act === 'copy-body') {
-    e.preventDefault();
-    const plan = care.data && care.data.plans && care.data.plans[Number(el.dataset.plan)];
-    const row = plan && plan.recipients && plan.recipients[Number(el.dataset.i)];
-    if (!row) return;
-    careCopyText(String(row.body || ''), (row.name || '고객') + ' 님 문구를 복사했어요');
+  const box = target.closest('[data-care-edit]');
+  if (box) {
+    const id = String(box.dataset.careEdit || '');
+    const r = care.byId[id];
+    const base = r ? careRenderTone(careTone().template, r).trim() : '';
+    const text = String(box.textContent || '');
+    if (text.trim() === base) delete care.edits[id];
+    else care.edits[id] = text;
   }
 });
 
@@ -6214,6 +6744,7 @@ function careEnter() {
   else {
     careRender();
     careRenderBadge();
+    careAutoOpenIfNeeded();
   }
 }
 
@@ -6230,6 +6761,11 @@ if (typeof window.setView === 'function') {
     const raw = localStorage.getItem('care_days');
     const saved = raw == null || raw === '' ? NaN : Number(raw);
     if (Number.isFinite(saved) && saved >= 0 && saved <= 30) care.days = saved;
+  } catch {}
+  try {
+    const tone = localStorage.getItem('care_tone');
+    if (tone && CARE_FALLBACK_TONES.some((t) => t.id === tone)) care.tone = tone;
+    care.includeBefore2017 = localStorage.getItem('care_include_old') === '1';
   } catch {}
   const range = document.getElementById('careRange');
   if (range) {
@@ -6269,9 +6805,25 @@ const cx = {
   runningSince: 0,
   resultSeen: false,
   nodes: 0,
+  statusBy: {}, // 도우미별 마지막 상태(codex·gemini)
 };
 
 const CX_MAX_TURNS = 12; // 화면에 남기는 지난 턴 수(넘으면 오래된 것부터 버린다)
+
+/* ── 작업 도우미(codex | gemini) — 지휘소 설정의 provider 하나만 본다 ── */
+const CX_PROVIDERS = { codex: '코덱스', gemini: '제미나이' };
+function cxProviderId() {
+  try {
+    if (typeof ccProvider === 'function') return ccProvider();
+  } catch {}
+  try {
+    if (typeof cc !== 'undefined' && cc && cc.settings) return cc.settings.provider === 'gemini' ? 'gemini' : 'codex';
+  } catch {}
+  return 'codex';
+}
+function cxLabel(provider) {
+  return CX_PROVIDERS[provider || cxProviderId()] || CX_PROVIDERS.codex;
+}
 
 const CX_LINE_CLASS = { cmd: 'cx-cmd', out: 'cx-out', msg: 'cx-msg', note: 'cx-note', err: 'cx-err', file: 'cx-file' };
 const CX_KIND_LABEL = { running: '실행 중', done: '완료', failed: '실패', stopped: '중지됨' };
@@ -6323,20 +6875,49 @@ async function cxRefresh(force) {
   cx.checking = true;
   const badge = cxEl('cxBadge');
   if (badge && !cx.status) badge.dataset.state = 'checking';
-  const r = await cxApi('/api/codex/status' + (force ? '?refresh=1' : ''));
+  const pid = cxProviderId();
+  const r = await cxApi('/api/codex/status?provider=' + encodeURIComponent(pid) + (force ? '&refresh=1' : ''));
   cx.checking = false;
+  if (pid !== cxProviderId()) return; // 기다리는 사이에 도우미를 바꿨으면 늦은 응답은 버린다
   if (!r.ok || !r.data) {
-    cxSetStatusBadge('error', '코덱스 상태를 확인하지 못했어요');
+    cxSetStatusBadge('error', cxLabel(pid) + ' 상태를 확인하지 못했어요');
     return;
   }
   cx.status = r.data;
+  cx.statusBy[pid] = r.data;
   cx.loaded = true;
   cxRenderStatus(r.data);
   if (r.data.job) {
-    cxApplyJob(r.data.job);
-    // 화면을 새로 열었을 때 지난 작업 결과를 보여 주는 것이면 입력칸을 가리지 않게 둔다.
-    cx.resultSeen = true;
+    // 다른 도우미의 지난 작업은 이 도우미의 결과인 척 보여 주지 않는다(진행 중인 작업은 함께 본다).
+    const jobProvider = r.data.job.provider || 'codex';
+    if (jobProvider === pid || r.data.job.state === 'running') {
+      cxApplyJob(r.data.job);
+      // 화면을 새로 열었을 때 지난 작업 결과를 보여 주는 것이면 입력칸을 가리지 않게 둔다.
+      cx.resultSeen = true;
+    }
   }
+}
+
+/** 작업 도우미를 바꿨을 때 — 그 도우미의 상태로 화면을 다시 그린다. */
+function cxProviderChanged(provider) {
+  const pid = provider === 'gemini' ? 'gemini' : 'codex';
+  cx.status = (cx.statusBy && cx.statusBy[pid]) || null;
+  cx.loaded = false;
+  // 끝난 작업이 다른 도우미의 것이면 결과·로그를 비워 새 도우미의 화면으로 맞춘다.
+  if (cx.job && (cx.job.provider || 'codex') !== pid && cx.job.state !== 'running') {
+    cx.job = null;
+    cx.live = null;
+    cx.ignoreJobId = '';
+    cxClearLogQuiet();
+    cxShow('cxLogWrap', false);
+    cxShow('cxResult', false);
+    cxRenderSaid();
+    cxSyncEmpty();
+  }
+  if (cx.status) cxRenderStatus({ ...cx.status, job: cx.job });
+  else cxSetStatusBadge('checking', cxLabel(pid) + ' 확인 중…');
+  cxRenderWorkStatus();
+  cxRefresh(false);
 }
 
 function cxSetStatusBadge(state, text) {
@@ -6350,10 +6931,10 @@ function cxRenderWorkStatus() {
   if (!badge) return;
   const job = cx.job;
   let state = 'idle';
-  let text = '코덱스 작업 대기 중';
+  let text = `${cxLabel()} 작업 대기 중`;
   if ((job && job.state === 'running') || (!job && cx.live && !cx.live.failed)) {
     state = 'running';
-    text = `🟡 코덱스 작업 중 (${cxDuration(Date.now() - cx.runningSince)})`;
+    text = `🟡 ${cxLabel(job && job.provider)} 작업 중 (${cxDuration(Date.now() - cx.runningSince)})`;
   } else if (job && job.state === 'done') {
     state = 'done';
     text = `✅ 작업 완료 (${cxDuration(job.elapsed_ms || 0)})`;
@@ -6368,19 +6949,20 @@ function cxRenderWorkStatus() {
 
 function cxRenderStatus(st) {
   const runBtn = cxEl('cxRunBtn');
+  const label = cxLabel(st && st.provider);
   const canRun = !!(st.installed && st.runnable !== false);
   if (runBtn) runBtn.disabled = !canRun || !!(cx.job && cx.job.state === 'running');
   if (cx.job && cx.job.state === 'running') {
-    cxSetStatusBadge('running', '코덱스가 일하는 중');
+    cxSetStatusBadge('running', `${cxLabel(cx.job.provider)}가 일하는 중`);
   } else if (!st.installed) {
-    cxSetStatusBadge('missing', '코덱스 설치 필요');
+    cxSetStatusBadge('missing', label + ' 설치 필요');
   } else if (st.auth && st.auth.state === 'missing') {
-    cxSetStatusBadge('warn', '코덱스 로그인 필요');
+    cxSetStatusBadge('warn', label + ' 로그인 필요');
   } else if (st.runnable === false) {
-    cxSetStatusBadge('error', '코덱스를 실행하지 못했어요');
+    cxSetStatusBadge('error', label + '를 실행하지 못했어요');
   } else {
-    const ver = String(st.version || '').replace(/^codex(?:-cli)?\s*/i, '');
-    cxSetStatusBadge('ready', ver ? `코덱스 ${ver}` : '코덱스 준비됨');
+    const ver = String(st.version || '').replace(/^(?:codex(?:-cli)?|gemini(?:-cli)?)\s*/i, '');
+    cxSetStatusBadge('ready', ver ? `${label} ${ver}` : label + ' 준비됨');
   }
   const pathEl = cxEl('cxPath');
   if (pathEl) {
@@ -6463,8 +7045,10 @@ function cxSafeSet(key, value) {
 /* ── 실행 · 중지 ─────────────────────────────────────────────────────── */
 
 async function cxRun() {
+  const provider = cxProviderId();
+  const label = cxLabel(provider);
   if (cx.job && cx.job.state === 'running') {
-    cxToast('이미 코덱스가 일하는 중이에요');
+    cxToast(`이미 ${label}가 일하는 중이에요`);
     return;
   }
   const folder = String((cxEl('cxFolder') || {}).value || '').trim();
@@ -6475,7 +7059,7 @@ async function cxRun() {
     return;
   }
   if (!prompt) {
-    cxToast('코덱스에게 시킬 일을 적어 주세요');
+    cxToast(`${label}에게 시킬 일을 적어 주세요`);
     if (cxEl('cxPrompt')) cxEl('cxPrompt').focus();
     return;
   }
@@ -6485,10 +7069,10 @@ async function cxRun() {
   // ── 대화형 ── 방금 지시를 말풍선으로 올리고, 이전 턴은 위로 넘기고, 입력칸은 곧바로 비운다.
   //   (넘기지 못하면 아래에서 지시를 입력칸에 되돌린다 — 쓰던 글이 날아가지 않게)
   cxTurnBegin(prompt, folder, cx.scope);
-  cxSetStatusBadge('running', '코덱스에게 넘기는 중…');
-  const r = await cxApi('/api/codex/run', { method: 'POST', body: { folder, prompt, mode: cx.scope } });
+  cxSetStatusBadge('running', `${label}에게 넘기는 중…`);
+  const r = await cxApi('/api/codex/run', { method: 'POST', body: { folder, prompt, mode: cx.scope, provider } });
   if (!r.ok || !r.data || !r.data.ok) {
-    const msg = (r.data && r.data.error) || '코덱스를 실행하지 못했어요';
+    const msg = (r.data && r.data.error) || `${label}를 실행하지 못했어요`;
     cxToast(msg);
     cxSetStatusBadge('error', msg.length > 30 ? msg.slice(0, 30) + '…' : msg);
     if (r.data && Array.isArray(r.data.guide) && r.data.guide.length) cxRenderStatus({ ...(cx.status || {}), installed: false, guide: r.data.guide });
@@ -6509,7 +7093,7 @@ async function cxStop() {
   if (stopBtn) stopBtn.disabled = true;
   const r = await cxApi('/api/codex/stop', { method: 'POST', body: {} });
   if (r.ok && r.data && r.data.job) cxApplyJob(r.data.job);
-  cxToast(r.ok && r.data && r.data.stopped ? '코덱스를 멈췄어요' : '멈출 작업이 없어요');
+  cxToast(r.ok && r.data && r.data.stopped ? `${cxLabel(cx.job && cx.job.provider)}를 멈췄어요` : '멈출 작업이 없어요');
 }
 
 /* ── 대화형 턴: 지시 말풍선 · 지난 턴 만들기 ──────────────────────── */
@@ -6796,7 +7380,7 @@ function cxApplyJob(job, opts) {
   if (running) {
     cx.runningSince = Date.parse(job.started_at || '') || Date.now();
     cxStartTicker();
-    cxSetStatusBadge('running', '코덱스가 일하는 중');
+    cxSetStatusBadge('running', `${cxLabel(job.provider)}가 일하는 중`);
   } else {
     cxStopTicker();
     cxSetText('cxTimer', cxDuration(job.elapsed_ms || 0));
@@ -6805,7 +7389,7 @@ function cxApplyJob(job, opts) {
     else cxSetStatusBadge('error', '작업 실패');
   }
   cxRenderWorkStatus();
-  if (job.state === 'done' && wasRunning) cxToast('코덱스 작업이 완료되었어요!');
+  if (job.state === 'done' && wasRunning) cxToast(`${cxLabel(job.provider)} 작업이 완료되었어요!`);
   cxRenderResult(job);
   // 지금 화면에 없던 로그는 서버에 한 번 더 물어 채운다(창을 새로 열었을 때).
   if (!(opts && opts.fromPoll)) cxCatchUpLog();
@@ -6972,7 +7556,7 @@ function cxResultText(job) {
   job = job || cx.job;
   if (!job || !(job.prompt || job.final || job.error)) return '';
   const label = CX_KIND_LABEL[job.state] || job.state || '';
-  const rows = [`🛠️ PC 작업(코덱스) — ${job.folder || ''}`];
+  const rows = [`🛠️ PC 작업(${cxLabel(job.provider)}) — ${job.folder || ''}`];
   const meta = [cxDuration(job.elapsed_ms || 0)];
   if (job.exit_code != null) meta.push('종료 코드 ' + job.exit_code);
   rows.push(`· 상태: ${label} (${meta.join(', ')})`);
@@ -6985,7 +7569,7 @@ function cxResultText(job) {
 
 function cxSendText(text, sendNow) {
   if (!text) {
-    cxToast('먼저 코덱스 작업을 실행해 주세요');
+    cxToast('먼저 PC 작업을 실행해 주세요');
     return;
   }
   if (typeof chatUsePrompt !== 'function') {
@@ -7121,7 +7705,8 @@ function cxScope(mode) {
 
 async function cxCopyGuide() {
   const st = cx.status;
-  const lines = (st && Array.isArray(st.guide) && st.guide.length ? st.guide : ['npm i -g @openai/codex', 'codex login']).join('\n');
+  const fallback = cxProviderId() === 'gemini' ? ['npm i -g @google/gemini-cli', 'gemini'] : ['npm i -g @openai/codex', 'codex login'];
+  const lines = (st && Array.isArray(st.guide) && st.guide.length ? st.guide : fallback).join('\n');
   const ok = await cxCopy(lines);
   cxToast(ok ? '안내를 복사했어요' : '복사하지 못했어요');
 }
@@ -8077,9 +8662,23 @@ archInit();
 
 </script>
 <script>
-const CC_TEMPLATE = "<div class=\"cc-topbar\">\n  <div class=\"cc-breadcrumb\"><button type=\"button\" class=\"cc-icon-button\" onclick=\"sideToggle(true)\" aria-label=\"메뉴 열기\" data-icon=\"menu\"></button><span>나의 업무 공간</span><span>/</span><b id=\"ccPageTitle\">지휘소</b></div>\n  <div class=\"cc-top-actions\"><span id=\"ccToday\"></span><button type=\"button\" class=\"cc-button\" onclick=\"ccRefresh()\" data-icon=\"refresh\">새로고침</button><button type=\"button\" class=\"cc-button\" id=\"ccDockToggle\" onclick=\"ccToggleChat()\" aria-controls=\"chatView\" aria-expanded=\"true\" data-icon=\"chat\">비서 접기</button></div>\n</div>\n<section id=\"commandView\" class=\"cc-page\" aria-label=\"지휘소\">\n  <div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">오늘도, 한 걸음 더 가까이</span><h1 id=\"ccGreeting\">성빈 님의 지휘소</h1><p>고객부터 오늘의 마무리까지, 한눈에 챙겨 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"sun\"></span></div>\n  <div class=\"cc-grid\">\n    <article class=\"cc-card cc-brief\"><div class=\"cc-card-head\"><h2 data-icon=\"sun\">오늘의 브리핑</h2><span class=\"cc-tag\">고객 자료 읽기 전용</span></div><div id=\"ccBrief\" aria-live=\"polite\"><p>오늘의 고객 자료를 확인하고 있어요.</p></div><button type=\"button\" class=\"cc-text-button\" onclick=\"setView('care')\">안부 대상자 확인하기 <span aria-hidden=\"true\">→</span></button></article>\n    <article class=\"cc-card cc-threads\"><div class=\"cc-card-head\"><h2 data-icon=\"threads\">스레드 현황</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('marketing')\">관리 →</button></div><b class=\"cc-handle\" id=\"ccThreadHandle\">@hyundai.raraland</b><p>라라랜드의 이야기를 이어 가세요.</p><div class=\"cc-thread-stats\"><div><strong id=\"ccThreadLeads\">—</strong><span>등록한 가망고객</span></div><div><strong>미연결</strong><span>계정 통계 연동</span></div></div><a class=\"cc-button\" id=\"ccThreadLink\" href=\"https://www.threads.net/@hyundai.raraland\" target=\"_blank\" rel=\"noopener\">내 스레드 열기 ↗</a></article>\n    <article class=\"cc-card cc-duty\"><div class=\"cc-card-head\"><h2 data-icon=\"check\">당직 · 마감 체크</h2><span class=\"cc-tag\" id=\"ccTaskCount\">불러오는 중</span></div><div id=\"ccDutyMount\"></div></article>\n    <article class=\"cc-card cc-recent\"><div class=\"cc-card-head\"><h2 data-icon=\"archive\">내가 했던 작업들</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('archive')\">전체 보기 →</button></div><div id=\"ccRecent\"></div><div class=\"cc-tool-head\"><h3>내 도구 모음</h3><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('tools')\">도구 관리 →</button></div><div id=\"ccQuickTools\" class=\"cc-tool-grid\"></div></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"users\">가망고객 파이프라인</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('leads')\">관리 →</button></div><div class=\"cc-pipeline\" id=\"ccPipeline\"></div><p class=\"cc-muted\">단계는 직접 선택한 값으로 집계합니다.</p></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"terminal\">PC 작업</h2><span class=\"cc-tag\" id=\"ccPcTag\">확인 중</span></div><div id=\"ccPcStatus\" aria-live=\"polite\">작업 상태를 확인하고 있어요.</div><label class=\"cc-field\">작업 도우미<select id=\"ccProvider\" onchange=\"ccSelectProvider(this.value)\"><option value=\"codex\">코덱스</option><option value=\"claude\">클로드 CLI · 확장 슬롯</option><option value=\"gemini\">제미나이 CLI · 확장 슬롯</option></select></label><p class=\"cc-muted\" id=\"ccProviderNote\"></p><button type=\"button\" class=\"cc-button\" onclick=\"setView('codex')\">PC 작업 열기 →</button></article>\n  </div>\n</section>\n<section id=\"leadsView\" class=\"cc-page hidden\" aria-label=\"가망고객\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">다음 만남을 준비하는 곳</span><h1>가망고객</h1><p>유입 경로와 관계없이 등록하고, 상담 단계를 직접 선택하세요.</p></div><button class=\"cc-primary\" type=\"button\" onclick=\"ccEditLead()\" data-icon=\"plus\">고객 등록</button></div><div class=\"cc-card\"><div class=\"cc-filters\"><input id=\"ccLeadQuery\" type=\"search\" placeholder=\"이름 · 아이디 · 메모 검색\" aria-label=\"가망고객 검색\" oninput=\"ccRenderLeads()\"><select id=\"ccLeadFilter\" aria-label=\"상담 단계 필터\" onchange=\"ccRenderLeads()\"><option value=\"\">모든 단계</option><option value=\"new\">새 문의</option><option value=\"consulting\">상담 중</option><option value=\"quote\">견적 안내</option><option value=\"won\">계약 완료</option></select></div><div id=\"ccLeadList\"></div></div></section>\n<section id=\"marketingView\" class=\"cc-page hidden\" aria-label=\"스레드·마케팅\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">라라랜드의 다음 이야기</span><h1>스레드·마케팅</h1><p>계정 정보와 게시 준비 메모를 관리하세요.</p></div></div><div class=\"cc-card\"><h2>내 스레드 계정</h2><p id=\"ccMarketingHandle\"></p><p class=\"cc-muted\">팔로워·조회수 통계는 아직 연결되지 않았습니다.</p><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"ccOpenSettings()\">계정 정보 수정</button><button class=\"cc-primary\" type=\"button\" onclick=\"ccAsk('스레드 게시글 초안을 함께 준비해 줘.')\">라라와 게시글 준비</button></div><h3>게시 준비 메모</h3><div id=\"ccMemoMount\"></div></div></section>\n<section id=\"archiveView\" class=\"cc-page hidden\" aria-label=\"작업 보관함\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">쌓이는 일이, 나의 자산으로</span><h1>작업 보관함</h1><p>견적서·이미지·문서와 라라의 답변을 다시 열어 보세요.</p></div></div><div class=\"cc-card\" id=\"ccArchiveMount\"></div></section>\n<section id=\"toolsView\" class=\"cc-page hidden\" aria-label=\"내 도구 모음\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">손에 익은 도구를 한곳에</span><h1>내 도구 모음</h1><p>자주 쓰는 프로그램의 실행 파일 또는 웹 주소를 직접 지정하세요.</p></div></div><div class=\"cc-grid\" id=\"ccToolList\"></div><div class=\"cc-card\"><h2>안내·견적 도구</h2><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">단일 안내</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('compare')\">차종 비교</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('reply')\">답문의</button><button class=\"cc-button\" type=\"button\" onclick=\"toggleCardPanel(true)\">내 명함</button></div></div></section>\n<section id=\"chatHomeView\" class=\"cc-page hidden\" aria-label=\"라라 채팅\"><div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">곁에서 함께하는 업무 비서</span><h1>라라와 이야기하세요</h1><p>오른쪽 채팅에서 오늘의 일을 함께 준비해 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"chat\"></span></div><div class=\"cc-card\"><h2>어떤 일을 도와드릴까요?</h2><div class=\"cc-prompt-grid\"><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('오늘 챙길 업무를 함께 정리해 줘.')\">오늘의 업무 정리</button><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('고객 안부 문구 초안을 함께 준비해 줘.')\">안부 문구 준비</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">견적 안내 만들기</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('archive')\">보관한 작업 찾기</button></div></div></section>\n<div class=\"conn-modal\" id=\"ccModal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ccModalTitle\"><div class=\"conn-card\"><div class=\"conn-card-head\"><b id=\"ccModalTitle\"></b><button type=\"button\" class=\"conn-x\" onclick=\"ccCloseModal()\" aria-label=\"닫기\">×</button></div><form id=\"ccForm\"><div id=\"ccFormFields\"></div><p id=\"ccFormError\" role=\"alert\"></p><div class=\"cc-inline\"><button type=\"submit\" class=\"cc-primary\">저장</button><button type=\"button\" class=\"cc-button\" onclick=\"ccCloseModal()\">취소</button></div></form></div></div>\n";
+const CC_TEMPLATE = "<div class=\"cc-topbar\">\n  <div class=\"cc-breadcrumb\"><button type=\"button\" class=\"cc-icon-button\" onclick=\"sideToggle(true)\" aria-label=\"메뉴 열기\" data-icon=\"menu\"></button><span>나의 업무 공간</span><span>/</span><b id=\"ccPageTitle\">지휘소</b></div>\n  <div class=\"cc-top-actions\"><span id=\"ccToday\"></span><button type=\"button\" class=\"cc-button cc-care-alert hidden\" id=\"ccCareAlert\" onclick=\"careOpenPopup('top')\" data-icon=\"users\" aria-label=\"오늘의 안부 확인 열기\">오늘의 안부 <b id=\"ccCareAlertCount\">0</b>명 확인</button><button type=\"button\" class=\"cc-button\" onclick=\"ccRefresh()\" data-icon=\"refresh\">새로고침</button><button type=\"button\" class=\"cc-button\" id=\"ccDockToggle\" onclick=\"ccToggleChat()\" aria-controls=\"chatView\" aria-expanded=\"true\" data-icon=\"chat\">비서 접기</button></div>\n</div>\n<section id=\"commandView\" class=\"cc-page\" aria-label=\"지휘소\">\n  <div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">오늘도, 한 걸음 더 가까이</span><h1 id=\"ccGreeting\">성빈 님의 지휘소</h1><p>고객부터 오늘의 마무리까지, 한눈에 챙겨 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"sun\"></span></div>\n  <div class=\"cc-grid\">\n    <article class=\"cc-card cc-brief\"><div class=\"cc-card-head\"><h2 data-icon=\"sun\">오늘의 브리핑</h2><span class=\"cc-tag\">고객 자료 읽기 전용</span></div><div id=\"ccBrief\" aria-live=\"polite\"><p>오늘의 고객 자료를 확인하고 있어요.</p></div><button type=\"button\" class=\"cc-text-button\" onclick=\"setView('care')\">안부 대상자 확인하기 <span aria-hidden=\"true\">→</span></button></article>\n    <article class=\"cc-card cc-threads\"><div class=\"cc-card-head\"><h2 data-icon=\"threads\">스레드 현황</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('marketing')\">관리 →</button></div><b class=\"cc-handle\" id=\"ccThreadHandle\">@hyundai.raraland</b><p>라라랜드의 이야기를 이어 가세요.</p><div class=\"cc-thread-stats\"><div><strong id=\"ccThreadLeads\">—</strong><span>등록한 가망고객</span></div><div><strong>미연결</strong><span>계정 통계 연동</span></div></div><a class=\"cc-button\" id=\"ccThreadLink\" href=\"https://www.threads.net/@hyundai.raraland\" target=\"_blank\" rel=\"noopener\">내 스레드 열기 ↗</a></article>\n    <article class=\"cc-card cc-duty\"><div class=\"cc-card-head\"><h2 data-icon=\"check\">당직 · 마감 체크</h2><span class=\"cc-tag\" id=\"ccTaskCount\">불러오는 중</span></div><div id=\"ccDutyMount\"></div></article>\n    <article class=\"cc-card cc-recent\"><div class=\"cc-card-head\"><h2 data-icon=\"archive\">내가 했던 작업들</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('archive')\">전체 보기 →</button></div><div id=\"ccRecent\"></div><div class=\"cc-tool-head\"><h3>내 도구 모음</h3><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('tools')\">도구 관리 →</button></div><div id=\"ccQuickTools\" class=\"cc-tool-grid\"></div></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"users\">가망고객 파이프라인</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('leads')\">관리 →</button></div><div class=\"cc-pipeline\" id=\"ccPipeline\"></div><p class=\"cc-muted\">단계는 직접 선택한 값으로 집계합니다.</p></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"terminal\">PC 작업</h2><span class=\"cc-tag\" id=\"ccPcTag\">확인 중</span></div><div id=\"ccPcStatus\" aria-live=\"polite\">작업 상태를 확인하고 있어요.</div><label class=\"cc-field\">작업 도우미<select id=\"ccProvider\" onchange=\"ccSelectProvider(this.value)\"><option value=\"codex\">코덱스 (Codex)</option><option value=\"gemini\">제미나이 (Gemini)</option></select></label><p class=\"cc-muted\" id=\"ccProviderNote\"></p><button type=\"button\" class=\"cc-button\" onclick=\"setView('codex')\">PC 작업 열기 →</button></article>\n  </div>\n</section>\n<section id=\"leadsView\" class=\"cc-page hidden\" aria-label=\"가망고객\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">다음 만남을 준비하는 곳</span><h1>가망고객</h1><p>유입 경로와 관계없이 등록하고, 상담 단계를 직접 선택하세요.</p></div><button class=\"cc-primary\" type=\"button\" onclick=\"ccEditLead()\" data-icon=\"plus\">고객 등록</button></div><div class=\"cc-card\"><div class=\"cc-filters\"><input id=\"ccLeadQuery\" type=\"search\" placeholder=\"이름 · 아이디 · 메모 검색\" aria-label=\"가망고객 검색\" oninput=\"ccRenderLeads()\"><select id=\"ccLeadFilter\" aria-label=\"상담 단계 필터\" onchange=\"ccRenderLeads()\"><option value=\"\">모든 단계</option><option value=\"new\">새 문의</option><option value=\"consulting\">상담 중</option><option value=\"quote\">견적 안내</option><option value=\"won\">계약 완료</option></select></div><div id=\"ccLeadList\"></div></div></section>\n<section id=\"marketingView\" class=\"cc-page hidden\" aria-label=\"스레드·마케팅\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">라라랜드의 다음 이야기</span><h1>스레드·마케팅</h1><p>계정 정보와 게시 준비 메모를 관리하세요.</p></div></div><div class=\"cc-card\"><h2>내 스레드 계정</h2><p id=\"ccMarketingHandle\"></p><p class=\"cc-muted\">팔로워·조회수 통계는 아직 연결되지 않았습니다.</p><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"ccOpenSettings()\">계정 정보 수정</button><button class=\"cc-primary\" type=\"button\" onclick=\"ccAsk('스레드 게시글 초안을 함께 준비해 줘.')\">라라와 게시글 준비</button></div><h3>게시 준비 메모</h3><div id=\"ccMemoMount\"></div></div></section>\n<section id=\"archiveView\" class=\"cc-page hidden\" aria-label=\"작업 보관함\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">쌓이는 일이, 나의 자산으로</span><h1>작업 보관함</h1><p>견적서·이미지·문서와 라라의 답변을 다시 열어 보세요.</p></div></div><div class=\"cc-card\" id=\"ccArchiveMount\"></div></section>\n<section id=\"toolsView\" class=\"cc-page hidden\" aria-label=\"내 도구 모음\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">손에 익은 도구를 한곳에</span><h1>내 도구 모음</h1><p>자주 쓰는 프로그램의 실행 파일 또는 웹 주소를 직접 지정하세요.</p></div></div><div class=\"cc-grid\" id=\"ccToolList\"></div><div class=\"cc-card\"><h2>안내·견적 도구</h2><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">단일 안내</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('compare')\">차종 비교</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('reply')\">답문의</button><button class=\"cc-button\" type=\"button\" onclick=\"toggleCardPanel(true)\">내 명함</button></div></div></section>\n<section id=\"chatHomeView\" class=\"cc-page hidden\" aria-label=\"라라 채팅\"><div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">곁에서 함께하는 업무 비서</span><h1>라라와 이야기하세요</h1><p>오른쪽 채팅에서 오늘의 일을 함께 준비해 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"chat\"></span></div><div class=\"cc-card\"><h2>어떤 일을 도와드릴까요?</h2><div class=\"cc-prompt-grid\"><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('오늘 챙길 업무를 함께 정리해 줘.')\">오늘의 업무 정리</button><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('고객 안부 문구 초안을 함께 준비해 줘.')\">안부 문구 준비</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">견적 안내 만들기</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('archive')\">보관한 작업 찾기</button></div></div></section>\n<div class=\"conn-modal\" id=\"ccModal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ccModalTitle\"><div class=\"conn-card\"><div class=\"conn-card-head\"><b id=\"ccModalTitle\"></b><button type=\"button\" class=\"conn-x\" onclick=\"ccCloseModal()\" aria-label=\"닫기\">×</button></div><form id=\"ccForm\"><div id=\"ccFormFields\"></div><p id=\"ccFormError\" role=\"alert\"></p><div class=\"cc-inline\"><button type=\"submit\" class=\"cc-primary\">저장</button><button type=\"button\" class=\"cc-button\" onclick=\"ccCloseModal()\">취소</button></div></form></div></div>\n";
 /* 지휘소는 기존 dashboard/archive/care/codex API와 저장 흐름을 재사용한다. */
-const cc = { settings: null, care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0 };
+const CC_DEFAULT_SETTINGS = {
+  profile: { name: '김성빈', role: '판매마스터', branch: '광주 어등대리점' },
+  threadHandle: 'hyundai.raraland',
+  provider: 'codex',
+  tools: [
+    { id: 'customers', name: '고객관리센터', target: '' },
+    { id: 'forecast', name: '예측물량 조회', target: '' },
+    { id: 'commission', name: '수당 계산기', target: '' },
+    { id: 'evwork', name: '전기차 업무센터', target: '' },
+  ],
+};
+const cc = { settings: JSON.parse(JSON.stringify(CC_DEFAULT_SETTINGS)), care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0, popupChecked: false };
+/** 지금 고른 작업 도우미 — 화면 표시와 실제 실행이 같은 값 하나만 본다. */
+function ccProvider() { return cc.settings && cc.settings.provider === 'gemini' ? 'gemini' : 'codex'; }
+function ccProviderLabel(provider) { return (provider || ccProvider()) === 'gemini' ? '제미나이' : '코덱스'; }
 const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
 const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
 const CC_STAGES = { new:'새 문의', consulting:'상담 중', quote:'견적 안내', won:'계약 완료' };
@@ -8142,8 +8741,19 @@ function ccRender() {
   ccRenderCare(); ccRenderLeads(); ccRenderPc();
   if (cc.settings) ccRenderSettings();
 }
+
+/** 지휘소 상단의 '오늘의 안부' 안내 단추 — 오늘 대상자가 있을 때만 보인다. */
+function ccRenderCareAlert(data) {
+  const btn = ccEl('ccCareAlert');
+  if (!btn) return;
+  const count = data && data.ok ? Number(data.todayCustomerCount) || 0 : 0;
+  btn.classList.toggle('hidden', !count);
+  const num = ccEl('ccCareAlertCount');
+  if (num) num.textContent = String(count);
+}
 function ccRenderCare() {
   const data=cc.care;
+  if (typeof window.careUpdateTopAlert === 'function') window.careUpdateTopAlert(data);
   if (!data) { ccEl('ccBrief').innerHTML='<p>오늘의 고객 자료를 확인하고 있어요.</p>'; return; }
   if (!data.ok) { ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>—</strong><span>오늘 안부 대상</span></div></div><p>'+ccEscape(data.error || '고객 자료를 불러오지 못했습니다.')+'</p>'; return; }
   const plans=(data.plans || []).filter(p=>p.day===data.today);
@@ -8153,12 +8763,19 @@ function ccRenderCare() {
 async function ccLoadCare() {
   if(cc.careLoading) return;
   cc.careLoading=true;
-  try { const r=await laraApi('/api/care/today?days=0'); cc.care=r.ok && r.data ? r.data : {ok:false,error:r.data?.error || '고객 자료를 불러오지 못했습니다.'}; cc.careAt=Date.now(); ccRenderCare(); }
-  finally { cc.careLoading=false; }
+  try {
+    const r = await laraApi('/api/care/today?days=0');
+    cc.care = r.ok && r.data ? r.data : { ok: false, error: r.data?.error || '고객 자료를 불러오지 못했습니다.' };
+    cc.careAt = Date.now();
+    ccRenderCare();
+    // 오늘 안부 대상자가 있으면 확인 팝업을 띄운다(하루 한 번 / 탭에 처음 들어올 때).
+    if (typeof window.careCheckTodayPopup === 'function') window.careCheckTodayPopup();
+  } finally { cc.careLoading = false; }
 }
 function ccRenderPc() {
   const badge=ccEl('cxWorkStatus');
-  ccEl('ccPcStatus').textContent=cx.job ? (badge?.textContent || '작업 상태 확인 중').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim() : cx.status ? cx.status.installed ? '코덱스가 설치되어 있습니다. 작업을 시작할 수 있어요.' : '코덱스 설치를 확인해 주세요. PC 작업에서 연결 방법을 볼 수 있습니다.' : '작업 도우미 연결을 확인하고 있어요.';
+  const label=ccProviderLabel();
+  ccEl('ccPcStatus').textContent=cx.job ? (badge?.textContent || '작업 상태 확인 중').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim() : cx.status ? cx.status.installed ? label+'가 설치되어 있습니다. 작업을 시작할 수 있어요.' : label+' 설치를 확인해 주세요. PC 작업에서 연결 방법을 볼 수 있습니다.' : '작업 도우미 연결을 확인하고 있어요.';
   ccEl('ccPcTag').textContent=cx.status?.installed===false ? '연결 필요' : ({running:'작업 중',done:'완료',error:'확인 필요',idle:'대기'})[badge?.dataset.state] || '대기';
 }
 function ccRenderSettings() {
@@ -8169,15 +8786,17 @@ function ccRenderSettings() {
   ccEl('ccThreadHandle').textContent='@'+s.threadHandle;
   ccEl('ccMarketingHandle').textContent='@'+s.threadHandle;
   ccEl('ccThreadLink').href='https://www.threads.net/@'+encodeURIComponent(s.threadHandle);
-  ccEl('ccProvider').value=s.provider;
-  ccEl('ccProviderNote').textContent=s.provider==='codex' ? '설치된 코덱스의 로그인·작업 상태를 사용합니다.' : '선택한 도우미의 확장 슬롯입니다. 실행 연결을 준비 중이며 코덱스로 대신 실행하지 않습니다.';
+  const provider=ccProvider();
+  ccEl('ccProvider').value=provider;
+  const note=provider==='gemini' ? '설치된 Gemini CLI를 Google 계정 로그인으로 씁니다. 무료 한도 안에서 돌아가요.' : '설치된 코덱스(Codex CLI)의 로그인·작업 상태를 사용합니다.';
+  ccEl('ccProviderNote').textContent=note;
   ccEl('ccQuickTools').innerHTML=s.tools.map(t=>'<button class="cc-button" type="button" data-cc-tool="'+t.id+'">'+ccIcon('tools')+ccEscape(t.name)+'</button>').join('');
   ccEl('ccToolList').innerHTML=s.tools.map(t=>'<article class="cc-card"><h2>'+ccIcon('tools')+ccEscape(t.name)+'</h2><p class="cc-muted">'+ccEscape(t.target || '실행 위치를 지정해 주세요.')+'</p><div class="cc-inline"><button class="cc-primary" type="button" data-cc-tool="'+t.id+'">'+(t.target?'실행':'연결 설정')+'</button><button class="cc-button" type="button" data-cc-edit-tool="'+t.id+'">설정 수정</button></div></article>').join('');
   const providerSelect=ccEl('ccPcProvider');
-  if(providerSelect) providerSelect.value=s.provider;
-  const extension=s.provider!=='codex';
-  ccEl('cxRunBtn').disabled=extension || !!(cx.job && cx.job.state==='running') || !(cx.status?.installed && cx.status.runnable !== false);
-  ccEl('ccPcProviderNote').textContent=ccEl('ccProviderNote').textContent;
+  if(providerSelect) providerSelect.value=provider;
+  // 실행 단추는 선택한 도우미의 설치·실행 가능 여부로만 막는다(partial-codex.js 의 cxRenderStatus 와 같은 규칙).
+  ccEl('cxRunBtn').disabled=!!(cx.job && cx.job.state==='running') || !(cx.status && cx.status.provider===provider && cx.status.installed && cx.status.runnable !== false);
+  ccEl('ccPcProviderNote').textContent=note;
 }
 async function ccSaveSettings(patch) {
   const r=await laraApi('/api/local/command-settings',{method:'PUT',body:patch});
@@ -8186,12 +8805,32 @@ async function ccSaveSettings(patch) {
 }
 async function ccLoadSettings() {
   const r=await laraApi('/api/local/command-settings');
-  if(r.ok && r.data?.settings){cc.settings=r.data.settings;ccRender();}
-  else showToast('지휘소 설정을 불러오지 못했습니다. 새로고침해 주세요.');
+  if(r.ok && r.data?.settings){
+    const before=ccProvider();
+    cc.settings=r.data.settings;
+    ccRender();
+    if (before !== ccProvider() && typeof cxProviderChanged === 'function') cxProviderChanged(ccProvider());
+  } else {
+    // 설정을 못 읽어도 기본값(코덱스)으로 화면은 그대로 쓸 수 있게 둔다.
+    ccRender();
+    showToast('지휘소 설정을 불러오지 못해 기본값으로 표시합니다. 새로고침해 주세요.');
+  }
 }
 async function ccSelectProvider(value) {
-  try { await ccSaveSettings({provider:value}); }
-  catch(e) { showToast(e.message); ccRenderSettings(); }
+  const provider=value==='gemini' ? 'gemini' : 'codex';
+  const prev=ccProvider();
+  if (provider===prev) { ccRenderSettings(); return; }
+  // 화면 표시를 먼저 맞추고(cx.status 등은 cxProviderChanged 가 바꿔 준다) 서버에 저장한다.
+  cc.settings={...cc.settings, provider};
+  ccRenderSettings();
+  if (typeof cxProviderChanged === 'function') cxProviderChanged(provider);
+  try { await ccSaveSettings({provider}); ccRenderPc(); }
+  catch(e) {
+    cc.settings={...cc.settings, provider:prev};
+    ccRenderSettings();
+    if (typeof cxProviderChanged === 'function') cxProviderChanged(prev);
+    showToast(e.message||'도우미 설정을 저장하지 못했어요');
+  }
 }
 function ccOpenModal(title, fields, submit) {
   cc.modalReturn=document.activeElement;
@@ -8256,11 +8895,9 @@ function ccInstall() {
   window.chatRevealComposer=function(text){ccToggleChat(true);const ta=ccEl('chatInput');if(typeof text==='string' && text) chatWritePrompt(text,ta);ta.focus();laraScroll(true);return ta;};
   const close=document.createElement('button'); close.type='button'; close.className='icon-btn cc-close-dock'; close.setAttribute('aria-label','비서 채팅 접기'); close.onclick=()=>ccToggleChat(false); close.innerHTML=ccIcon('close'); document.querySelector('.chat-head-actions').append(close);
   ccEl('chatComposer').insertAdjacentHTML('beforeend','<div class="cc-chat-quick" aria-label="빠른 액션"><button type="button" onclick="setView(\'care\')" data-icon="users">고객·안부</button><button type="button" onclick="setView(\'single\')" data-icon="file">견적 안내</button><button type="button" onclick="setView(\'archive\')" data-icon="archive">작업 보관함</button><button type="button" onclick="setView(\'tools\')" data-icon="tools">내 도구</button></div>');
-  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar"><label class="cc-field">작업 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스</option><option value="claude">클로드 CLI · 확장 슬롯</option><option value="gemini">제미나이 CLI · 확장 슬롯</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
+  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar"><label class="cc-field">작업 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
   const oldApply=window.layoutApply; window.layoutApply=function(){oldApply(); ccApplyLayout();};
   const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); cxRefresh(false); } ccApplyLayout(); };
-  // 모든 실행 경로(버튼·Enter·라라에서 전달)에 동일한 제공자 선택을 적용한다.
-  const oldRun=window.cxRun; window.cxRun=function(){ if(cc.settings?.provider!=='codex') return showToast('선택한 도우미의 실행 연결은 준비 중입니다. 코덱스를 선택하면 기존 PC 작업을 사용할 수 있습니다.'); return oldRun.apply(this,arguments); };
   const oldDashBody=window.dashRenderBody; window.dashRenderBody=function(){ oldDashBody(); const memo=ccEl('dashBody').querySelector('.dash-sec:nth-child(4)'); if(memo) ccEl('ccMemoMount').replaceChildren(memo); ccRender(); };
   const oldDashHead=window.dashRenderHead; window.dashRenderHead=function(){oldDashHead();ccRender();};
   ccEl('ccMemoMount').addEventListener('click',e=>{const btn=e.target.closest('[data-act]'); if(btn) dashAct(btn.dataset.act,btn.dataset.id);});
@@ -8273,7 +8910,8 @@ function ccInstall() {
   ccEl('ccModal').addEventListener('click',e=>{if(e.target===ccEl('ccModal')) ccCloseModal();});
   ccEl('ccModal').addEventListener('keydown',e=>{ if(e.key!=='Tab') return; const fields=[...ccEl('ccModal').querySelectorAll('button,input,textarea,select')].filter(el=>!el.disabled); const first=fields[0],last=fields.at(-1); if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();} });
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && ccEl('ccModal').classList.contains('open')) ccCloseModal();});
-  lara.es?.addEventListener('command-settings',e=>{try{cc.settings=JSON.parse(e.data);ccRenderSettings();}catch{}});
+  lara.es?.addEventListener('command-settings',e=>{try{const before=ccProvider();cc.settings=JSON.parse(e.data);ccRenderSettings();if(before!==ccProvider() && typeof cxProviderChanged==='function') cxProviderChanged(ccProvider());}catch{}});
+  ccEl('ccCareAlert')?.addEventListener('click',()=>{ if(typeof window.careOpenPopup==='function') window.careOpenPopup('top'); });
   ccHydrateIcons();
   currentView=CC_LABELS[currentView]?currentView:'home';
   ccApplyLayout(); dashRender(); ccRender();
