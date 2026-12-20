@@ -1,0 +1,216 @@
+/* 지휘소는 기존 dashboard/archive/care/codex API와 저장 흐름을 재사용한다. */
+const cc = { settings: null, care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0 };
+const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
+const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
+const CC_STAGES = { new:'새 문의', consulting:'상담 중', quote:'견적 안내', won:'계약 완료' };
+const CC_ICONS = {
+  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
+  chat:'<path d="M20 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 18 0Z"/><path d="M7 10h8M7 14h5"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/>',
+  threads:'<path d="M19 6c-2-4-11-4-14 0-3 5-2 14 4 15 7 2 13-5 9-10-3-4-11-3-11 1 0 5 8 6 8-3 0-4-5-5-7-3"/>',
+  archive:'<path d="M3 7h18v14H3zM2 3h20v4H2zM9 12h6"/>',
+  tools:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12h18M10 12v3h4v-3"/>',
+  terminal:'<rect x="2" y="3" width="20" height="16" rx="2"/><path d="m6 8 3 3-3 3M12 14h5M8 22h8"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/>',
+  check:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+  file:'<path d="M5 2h9l5 5v15H5zM14 2v6h5M8 13h8M8 17h6"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 18 5-5 4 3 4-6 5 7"/>',
+  refresh:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  plus:'<path d="M12 4v16M4 12h16"/>',
+  close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  link:'<path d="M13 4h7v7M20 4 10 14M10 5H4v15h15v-6"/>',
+};
+function ccIcon(name) { return '<svg class="cc-icon" viewBox="0 0 24 24" aria-hidden="true">'+(CC_ICONS[name] || CC_ICONS.file)+'</svg>'; }
+function ccEl(id) { return document.getElementById(id); }
+function ccEscape(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function ccHydrateIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { const name=el.dataset.icon; el.removeAttribute('data-icon'); el.insertAdjacentHTML('afterbegin',ccIcon(name)); }); }
+function ccApplyLayout() {
+  if (!ccEl('commandView')) return;
+  const view = CC_LABELS[currentView] ? currentView : 'home';
+  const isDoc = ['care','codex','single','compare','reply'].includes(view);
+  ccEl('paneDoc').classList.remove('hidden');
+  ccEl('chatView').classList.remove('hidden');
+  document.querySelector('#paneDoc > .doc-head').classList.toggle('hidden',!isDoc);
+  for (const [key,id] of Object.entries(CC_VIEWS)) ccEl(id).classList.toggle('hidden',key !== view);
+  for (const [key,id] of Object.entries(LARA_DOC_VIEWS)) ccEl(id).classList.toggle('hidden',key !== view);
+  ccEl('docScroll').classList.toggle('hidden',!['single','compare','reply'].includes(view));
+  ccEl('carCard').classList.toggle('hidden',!['single','compare'].includes(view));
+  ccEl('ccPageTitle').textContent = CC_LABELS[view];
+  ccEl('docViewTitle').textContent = CC_LABELS[view];
+  document.querySelectorAll('[data-cc-view]').forEach(btn => { const active=btn.dataset.ccView === view || (btn.dataset.ccView==='tools' && ['single','compare','reply'].includes(view)); btn.classList.toggle('active',active); if(active) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current'); });
+  document.body.classList.toggle('chat-closed',cc.chatClosed);
+  ccEl('ccDockToggle').textContent = cc.chatClosed ? '라라 비서 열기' : '비서 접기';
+  ccEl('ccDockToggle').setAttribute('aria-expanded',String(!cc.chatClosed));
+  ccEl('ccDockToggle').insertAdjacentHTML('afterbegin',ccIcon('chat'));
+  document.body.classList.remove('side-collapsed');
+}
+function ccToggleChat(force) { cc.chatClosed=typeof force==='boolean' ? !force : !cc.chatClosed; ccApplyLayout(); if(!cc.chatClosed) laraScroll(true); }
+function ccAsk(text) { ccToggleChat(true); const input=ccEl('chatInput'); input.value = input.value.trim() ? input.value+'\n'+text : text; chatAutoGrow(input); input.focus(); }
+function ccRender() {
+  if (!ccEl('commandView')) return;
+  const doc=dash.doc;
+  const leads=doc?.leads || [];
+  const tasks=doc?.tasks || [];
+  const today=dashToday();
+  ccEl('ccToday').textContent=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
+  ccEl('ccTaskCount').textContent=doc ? tasks.filter(t=>t.done).length+' / '+tasks.length+' 완료' : '불러오는 중';
+  ccEl('ccThreadLeads').textContent=doc ? leads.filter(l=>['threads','스레드'].includes(l.source)).length : '—';
+  ccEl('ccPipeline').innerHTML=Object.entries(CC_STAGES).map(([k,label])=>'<div class="cc-stage"><b>'+(doc ? leads.filter(l=>(l.stage || 'new')===k).length : '—')+'</b><span>'+label+'</span></div>').join('');
+  const items=arch.doc?.items || [];
+  ccEl('ccRecent').innerHTML=items.length ? items.slice(0,3).map(it=>'<button class="cc-recent-row" type="button" data-cc-archive="'+ccEscape(it.id)+'"><span class="cc-file-icon">'+ccIcon(/이미지|사진|\.(png|jpg)/i.test(it.title+' '+it.body)?'image':'file')+'</span><span class="cc-file-info"><b>'+ccEscape(it.title || '보관한 작업')+'</b><small>'+ccEscape(archWhen(it.updated_at || it.created_at))+'</small></span><span aria-hidden="true">↗</span></button>').join('') : '<div class="cc-empty">'+(arch.doc ? '아직 보관한 작업이 없어요.<br>라라의 답변에서 보관을 눌러 첫 작업을 남겨 보세요.' : '작업 보관함을 불러오고 있어요.')+'</div>';
+  ccRenderCare(); ccRenderLeads(); ccRenderPc();
+  if (cc.settings) ccRenderSettings();
+}
+function ccRenderCare() {
+  const data=cc.care;
+  if (!data) { ccEl('ccBrief').innerHTML='<p>오늘의 고객 자료를 확인하고 있어요.</p>'; return; }
+  if (!data.ok) { ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>—</strong><span>오늘 안부 대상</span></div></div><p>'+ccEscape(data.error || '고객 자료를 불러오지 못했습니다.')+'</p>'; return; }
+  const plans=(data.plans || []).filter(p=>p.day===data.today);
+  // 계획별 목록은 잘릴 수 있다. 고객 수는 서버가 전체 명단에서 중복 제거해 집계한다.
+  ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>'+(data.todayCustomerCount ?? '—')+'<small>명</small></strong><span>오늘 안부 대상</span></div><div class="cc-metric"><strong>'+plans.length+'<small>건</small></strong><span>오늘 안부 계획</span></div></div><p>발송 가능 '+(data.todayReadyCustomerCount ?? '확인 필요')+'명 · 대상자와 문구를 확인해 주세요.</p>';
+}
+async function ccLoadCare() {
+  if(cc.careLoading) return;
+  cc.careLoading=true;
+  try { const r=await laraApi('/api/care/today?days=0'); cc.care=r.ok && r.data ? r.data : {ok:false,error:r.data?.error || '고객 자료를 불러오지 못했습니다.'}; cc.careAt=Date.now(); ccRenderCare(); }
+  finally { cc.careLoading=false; }
+}
+function ccRenderPc() {
+  const badge=ccEl('cxWorkStatus');
+  ccEl('ccPcStatus').textContent=cx.job ? (badge?.textContent || '작업 상태 확인 중').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim() : cx.status ? cx.status.installed ? '코덱스가 설치되어 있습니다. 작업을 시작할 수 있어요.' : '코덱스 설치를 확인해 주세요. PC 작업에서 연결 방법을 볼 수 있습니다.' : '작업 도우미 연결을 확인하고 있어요.';
+  ccEl('ccPcTag').textContent=cx.status?.installed===false ? '연결 필요' : ({running:'작업 중',done:'완료',error:'확인 필요',idle:'대기'})[badge?.dataset.state] || '대기';
+}
+function ccRenderSettings() {
+  const s=cc.settings;
+  ccEl('ccGreeting').textContent=s.profile.name+' 님의 지휘소';
+  ccEl('ccProfileName').textContent=s.profile.name+' '+s.profile.role;
+  ccEl('ccProfileBranch').textContent=s.profile.branch;
+  ccEl('ccThreadHandle').textContent='@'+s.threadHandle;
+  ccEl('ccMarketingHandle').textContent='@'+s.threadHandle;
+  ccEl('ccThreadLink').href='https://www.threads.net/@'+encodeURIComponent(s.threadHandle);
+  ccEl('ccProvider').value=s.provider;
+  ccEl('ccProviderNote').textContent=s.provider==='codex' ? '설치된 코덱스의 로그인·작업 상태를 사용합니다.' : '선택한 도우미의 확장 슬롯입니다. 실행 연결을 준비 중이며 코덱스로 대신 실행하지 않습니다.';
+  ccEl('ccQuickTools').innerHTML=s.tools.map(t=>'<button class="cc-button" type="button" data-cc-tool="'+t.id+'">'+ccIcon('tools')+ccEscape(t.name)+'</button>').join('');
+  ccEl('ccToolList').innerHTML=s.tools.map(t=>'<article class="cc-card"><h2>'+ccIcon('tools')+ccEscape(t.name)+'</h2><p class="cc-muted">'+ccEscape(t.target || '실행 위치를 지정해 주세요.')+'</p><div class="cc-inline"><button class="cc-primary" type="button" data-cc-tool="'+t.id+'">'+(t.target?'실행':'연결 설정')+'</button><button class="cc-button" type="button" data-cc-edit-tool="'+t.id+'">설정 수정</button></div></article>').join('');
+  const providerSelect=ccEl('ccPcProvider');
+  if(providerSelect) providerSelect.value=s.provider;
+  const extension=s.provider!=='codex';
+  ccEl('cxRunBtn').disabled=extension || !!(cx.job && cx.job.state==='running') || !(cx.status?.installed && cx.status.runnable !== false);
+  ccEl('ccPcProviderNote').textContent=ccEl('ccProviderNote').textContent;
+}
+async function ccSaveSettings(patch) {
+  const r=await laraApi('/api/local/command-settings',{method:'PUT',body:patch});
+  if(!r.ok || !r.data?.settings) throw new Error(r.data?.error || '설정을 저장하지 못했습니다.');
+  cc.settings=r.data.settings; ccRenderSettings(); return true;
+}
+async function ccLoadSettings() {
+  const r=await laraApi('/api/local/command-settings');
+  if(r.ok && r.data?.settings){cc.settings=r.data.settings;ccRender();}
+  else showToast('지휘소 설정을 불러오지 못했습니다. 새로고침해 주세요.');
+}
+async function ccSelectProvider(value) {
+  try { await ccSaveSettings({provider:value}); }
+  catch(e) { showToast(e.message); ccRenderSettings(); }
+}
+function ccOpenModal(title, fields, submit) {
+  cc.modalReturn=document.activeElement;
+  ccEl('ccModalTitle').textContent=title; ccEl('ccFormFields').innerHTML=fields; ccEl('ccFormError').textContent='';
+  ccEl('ccForm').onsubmit=async e=> { e.preventDefault(); const button=e.submitter; if(button) button.disabled=true; try { await submit(new FormData(e.target)); ccCloseModal(); } catch(err) { ccEl('ccFormError').textContent=err.message; } finally { if(button) button.disabled=false; } };
+  ccEl('ccModal').classList.add('open'); ccEl('ccFormFields').querySelector('input,select,textarea')?.focus();
+}
+function ccCloseModal() { ccEl('ccModal').classList.remove('open'); cc.modalReturn?.focus(); }
+function ccField(label,name,value='',extra='') { return '<label class="cc-field">'+label+'<input name="'+name+'" value="'+ccEscape(value)+'" '+extra+'></label>'; }
+function ccOpenSettings() {
+  if(!cc.settings) return showToast('설정을 불러온 후 다시 시도해 주세요.');
+  const s=cc.settings;
+  ccOpenModal('프로필 · 스레드 계정',ccField('이름','name',s.profile.name,'required maxlength="40"')+ccField('직함','role',s.profile.role,'required maxlength="40"')+ccField('소속','branch',s.profile.branch,'required maxlength="60"')+ccField('스레드 아이디 (@ 제외)','handle',s.threadHandle,'required pattern="[a-zA-Z0-9._]+" maxlength="60"'),async form=>ccSaveSettings({profile:{name:form.get('name'),role:form.get('role'),branch:form.get('branch')},threadHandle:form.get('handle')}));
+}
+function ccEditTool(id) {
+  const t=cc.settings?.tools.find(t=>t.id===id); if(!t) return;
+  ccOpenModal('도구 연결 설정',ccField('도구 이름','name',t.name,'required maxlength="60"')+ccField('웹 주소 또는 실행 파일 전체 경로','target',t.target,'maxlength="1000" placeholder="https://… 또는 C:\\…\\프로그램.exe"')+'<p>전기차 업무센터는 EVWorkCenter 실행 파일을 지정하세요. 비워 두면 연결이 해제됩니다.</p>',async form=>ccSaveSettings({tools:[{id,name:form.get('name'),target:form.get('target')}]}));
+}
+async function ccOpenTool(id) {
+  const t=cc.settings?.tools.find(t=>t.id===id); if(!t) return showToast('도구 설정을 불러오지 못했습니다. 새로고침해 주세요.');
+  if(!t.target) return ccEditTool(id);
+  // 웹 주소는 클릭 이벤트 안에서 열어 팝업 차단을 피한다. 서버에서 검증된 주소만 저장된다.
+  if(/^https?:\/\//i.test(t.target)) { window.open(t.target,'_blank','noopener'); return; }
+  const r=await laraApi('/api/local/tools/open',{method:'POST',body:{id}});
+  showToast(r.ok ? '프로그램을 실행했습니다.' : r.data?.error || '프로그램을 실행하지 못했습니다.');
+}
+function ccRenderLeads() {
+  const query=(ccEl('ccLeadQuery')?.value || '').toLowerCase(); const stage=ccEl('ccLeadFilter')?.value;
+  const items=(dash.doc?.leads || []).filter(l=>(!stage || (l.stage || 'new')===stage) && (l.handle+' '+l.note+' '+l.source).toLowerCase().includes(query));
+  ccEl('ccLeadList').innerHTML=items.length ? items.map(l=>'<div class="cc-lead-row"><div><b>'+ccEscape(l.handle || '이름 없음')+'</b><p>'+ccEscape(l.note)+'</p><small class="cc-muted">'+ccEscape(l.source==='threads'?'스레드':l.source || '유입 경로 미지정')+' · '+ccEscape(l.date || '날짜 미지정')+'</small></div><span class="cc-tag">'+CC_STAGES[l.stage || 'new']+'</span><button class="cc-button" type="button" data-cc-edit-lead="'+ccEscape(l.id)+'">수정</button><button class="cc-button" type="button" data-cc-delete-lead="'+ccEscape(l.id)+'">삭제</button></div>').join('') : '<div class="cc-empty">'+(dash.doc ? '표시할 가망고객이 없습니다. 고객을 직접 등록해 보세요.' : '가망고객을 불러오는 중입니다.')+'</div>';
+}
+function ccEditLead(id) {
+  if(!dash.doc) return showToast('고객 목록을 불러온 후 다시 시도해 주세요.');
+  const lead=dash.doc.leads.find(l=>l.id===id) || {};
+  ccOpenModal(id?'가망고객 수정':'가망고객 등록',ccField('이름 또는 아이디','handle',lead.handle,'required maxlength="60"')+ccField('유입 경로','source',lead.source,'maxlength="40" placeholder="예: 소개, 방문, threads"')+'<label class="cc-field">상담 단계<select name="stage">'+Object.entries(CC_STAGES).map(([key,label])=>'<option value="'+key+'"'+((lead.stage || 'new')===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+ccField('등록일','date',lead.date || dashToday(),'type="date"')+'<label class="cc-field">메모<textarea name="note" maxlength="300">'+ccEscape(lead.note || '')+'</textarea></label>',async form=> {
+    if(id && !dash.doc.leads.some(l=>l.id===id)) throw new Error('다른 창에서 삭제된 고객입니다. 목록을 새로 확인해 주세요.');
+    const next={id:id || dashNewId('ld'),handle:form.get('handle'),source:form.get('source'),stage:form.get('stage'),date:form.get('date'),note:form.get('note')};
+    const leads=id ? dash.doc.leads.map(l=>l.id===id?next:l) : [...dash.doc.leads,next];
+    const ok=await dashCommit({...dash.doc,leads}); if(!ok) throw new Error('고객을 저장하지 못했습니다. 입력 내용을 유지했습니다.');
+  });
+}
+function ccDeleteLead(id) {
+  const lead=dash.doc?.leads.find(l=>l.id===id);
+  if(lead && window.confirm((lead.handle || '선택한 고객')+'을 가망고객 목록에서 삭제할까요?')) dashAct('del-lead',id);
+}
+function ccRefresh() { dashLoad(false); archLoad(false); ccLoadCare(); ccLoadSettings(); cxRefresh(false); }
+function ccInstall() {
+  document.body.classList.add('command-center');
+  const fragment=document.createElement('div'); fragment.innerHTML=CC_TEMPLATE;
+  ccEl('main').prepend(fragment.querySelector('.cc-topbar'));
+  const pane=ccEl('paneDoc');
+  fragment.querySelectorAll('.cc-page').forEach(el=>pane.prepend(el));
+  document.body.append(fragment.querySelector('#ccModal'));
+  ccEl('ccDutyMount').append(ccEl('dashBar'));
+  ccEl('ccArchiveMount').append(ccEl('archBar'));
+  ccEl('sbScroll').innerHTML='<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav" aria-label="주 메뉴">'+Object.entries(CC_LABELS).filter(([key])=>!['single','compare','reply'].includes(key)).map(([key,label])=>'<button type="button" data-cc-view="'+key+'" onclick="setView(\''+key+'\')" data-icon="'+({home:'home',chat:'chat',care:'users',leads:'users',marketing:'threads',archive:'archive',tools:'tools',codex:'terminal'})[key]+'">'+label+'</button>').join('')+'</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.</div>';
+  document.querySelector('.sb-brand').innerHTML='<b>라라톡</b><span>판매마스터의 업무 공간</span>';
+  ccEl('sbAva').innerHTML=ccIcon('home');
+  document.querySelector('.sb-owner').innerHTML='<span class="cc-profile-avatar">'+ccIcon('users')+'</span><button class="cc-profile-button" type="button" onclick="ccOpenSettings()" aria-label="프로필 수정"><b id="ccProfileName">김성빈 판매마스터</b><small id="ccProfileBranch">광주 어등대리점</small></button>';
+  ccEl('chatName').textContent='라라 비서';
+  const oldHead=window.laraUpdateHead; window.laraUpdateHead=function(){oldHead();ccEl('chatName').textContent='라라 비서';ccEl('chatAva').innerHTML=ccIcon('chat');ccEl('sbAva').innerHTML=ccIcon('home');};
+  window.chatRevealComposer=function(text){ccToggleChat(true);const ta=ccEl('chatInput');if(typeof text==='string' && text) chatWritePrompt(text,ta);ta.focus();laraScroll(true);return ta;};
+  const close=document.createElement('button'); close.type='button'; close.className='icon-btn cc-close-dock'; close.setAttribute('aria-label','비서 채팅 접기'); close.onclick=()=>ccToggleChat(false); close.innerHTML=ccIcon('close'); document.querySelector('.chat-head-actions').append(close);
+  ccEl('chatComposer').insertAdjacentHTML('beforeend','<div class="cc-chat-quick" aria-label="빠른 액션"><button type="button" onclick="setView(\'care\')" data-icon="users">고객·안부</button><button type="button" onclick="setView(\'single\')" data-icon="file">견적 안내</button><button type="button" onclick="setView(\'archive\')" data-icon="archive">작업 보관함</button><button type="button" onclick="setView(\'tools\')" data-icon="tools">내 도구</button></div>');
+  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar"><label class="cc-field">작업 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스</option><option value="claude">클로드 CLI · 확장 슬롯</option><option value="gemini">제미나이 CLI · 확장 슬롯</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
+  const oldApply=window.layoutApply; window.layoutApply=function(){oldApply(); ccApplyLayout();};
+  const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); cxRefresh(false); } ccApplyLayout(); };
+  // 모든 실행 경로(버튼·Enter·라라에서 전달)에 동일한 제공자 선택을 적용한다.
+  const oldRun=window.cxRun; window.cxRun=function(){ if(cc.settings?.provider!=='codex') return showToast('선택한 도우미의 실행 연결은 준비 중입니다. 코덱스를 선택하면 기존 PC 작업을 사용할 수 있습니다.'); return oldRun.apply(this,arguments); };
+  const oldDashBody=window.dashRenderBody; window.dashRenderBody=function(){ oldDashBody(); const memo=ccEl('dashBody').querySelector('.dash-sec:nth-child(4)'); if(memo) ccEl('ccMemoMount').replaceChildren(memo); ccRender(); };
+  const oldDashHead=window.dashRenderHead; window.dashRenderHead=function(){oldDashHead();ccRender();};
+  ccEl('ccMemoMount').addEventListener('click',e=>{const btn=e.target.closest('[data-act]'); if(btn) dashAct(btn.dataset.act,btn.dataset.id);});
+  ccEl('ccMemoMount').addEventListener('input',e=>{if(e.target.id==='dashNote') dashNoteChanged(e.target.value);});
+  const oldArchRender=window.archRender; window.archRender=function(){oldArchRender(); ccRender();};
+  const oldPcRender=window.cxRenderWorkStatus; window.cxRenderWorkStatus=function(){oldPcRender(); ccRenderPc(); if(cc.settings) ccRenderSettings();};
+  const oldPcStatus=window.cxRenderStatus; window.cxRenderStatus=function(){oldPcStatus.apply(this,arguments);ccRenderPc();if(cc.settings) ccRenderSettings();};
+  document.addEventListener('click',e=>{ const node=e.target.closest('[data-cc-archive],[data-cc-tool],[data-cc-edit-tool],[data-cc-edit-lead],[data-cc-delete-lead]'); if(!node) return; if(node.dataset.ccArchive) archOpen(node.dataset.ccArchive); if(node.dataset.ccTool) ccOpenTool(node.dataset.ccTool); if(node.dataset.ccEditTool) ccEditTool(node.dataset.ccEditTool); if(node.dataset.ccEditLead) ccEditLead(node.dataset.ccEditLead); if(node.dataset.ccDeleteLead) ccDeleteLead(node.dataset.ccDeleteLead); });
+  ccEl('archViewBody').addEventListener('click',e=>{const image=e.target.closest('img.md-img');if(image){lbImage(image.currentSrc || image.src,image.alt);return;}const link=e.target.closest('a[href^="/api/local/attachment?"]');if(link){e.preventDefault();const url=new URL(link.href);lbFile(link.textContent,url.searchParams.get('path') || '',link.getAttribute('href'));}});
+  ccEl('ccModal').addEventListener('click',e=>{if(e.target===ccEl('ccModal')) ccCloseModal();});
+  ccEl('ccModal').addEventListener('keydown',e=>{ if(e.key!=='Tab') return; const fields=[...ccEl('ccModal').querySelectorAll('button,input,textarea,select')].filter(el=>!el.disabled); const first=fields[0],last=fields.at(-1); if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();} });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && ccEl('ccModal').classList.contains('open')) ccCloseModal();});
+  lara.es?.addEventListener('command-settings',e=>{try{cc.settings=JSON.parse(e.data);ccRenderSettings();}catch{}});
+  ccHydrateIcons();
+  currentView=CC_LABELS[currentView]?currentView:'home';
+  ccApplyLayout(); dashRender(); ccRender();
+  ccLoadSettings();
+  ccLoadCare(); cxEvents(); cxRefresh(false);
+  if(currentView==='care') careEnter();
+  if(currentView==='codex') cxEnter();
+  cc.day=dashToday();
+  setInterval(()=>{ if(document.hidden) return; if(cc.day!==dashToday()){cc.day=dashToday();ccRefresh();} else if(currentView==='home' && Date.now()-cc.careAt>60000) ccLoadCare(); },30000);
+  // 장식용 이모지만 플랫 SVG로 교체한다. 고객 대화·문서·입력 내용은 보존한다.
+  const emoji=/[\p{Extended_Pictographic}][\uFE0F\u200D\p{Extended_Pictographic}]*/gu;
+  function cleanIcons(root) {
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const nodes=[]; let node;
+    while((node=walker.nextNode())) { const el=node.parentElement; if(!el || el.closest('script,style,svg,textarea,pre,.arch-view-body,.md-body,.care-msg,.pcard-body,.msg-box,.preview-header,.preview-sub') || (!el.closest('button,label,h1,h2,h3,h4,.sec-title,.cx-empty,.cx-guide,.conn-card-head,.arch-title,.chat-head-main,.cx-work-status') && !el.classList.contains('lb-ico'))) continue; emoji.lastIndex=0; if(emoji.test(node.textContent)) nodes.push(node); }
+    for(const n of nodes) { const text=n.textContent; const frag=document.createDocumentFragment(); let at=0; emoji.lastIndex=0; for(const match of text.matchAll(emoji)){frag.append(document.createTextNode(text.slice(at,match.index)));const span=document.createElement('span');span.innerHTML=ccIcon('file');frag.append(span.firstChild);at=match.index+match[0].length;}frag.append(document.createTextNode(text.slice(at)));n.replaceWith(frag); }
+  }
+  cleanIcons(document.body);
+  let queued=false; const observer=new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;observer.disconnect();cleanIcons(document.body);observer.observe(document.body,{subtree:true,childList:true,characterData:true});});}); observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+}
+ccInstall();

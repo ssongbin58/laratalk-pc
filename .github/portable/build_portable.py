@@ -60,6 +60,9 @@ REQUIRED_FILES = [
     "lib/pickle.mjs",
     "lib/sse.mjs",
     "lib/dashboard.mjs",
+    "lib/command-center.mjs",
+    "lib/customer-care.mjs",
+    "라라톡PC_엣지.bat",
     "lib/codex.mjs",
     "lib/shortcut.ps1",
 ]

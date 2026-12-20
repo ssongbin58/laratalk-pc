@@ -63,6 +63,29 @@ function laraMarkdown(text, m) {
   return window.LaraMD.render(text, { resolveUrl: resolveUrl });
 }
 
+/** 보관함에서도 메시지의 첨부·별칭 연결을 잃지 않도록 본문에 안전한 링크를 남긴다. */
+function laraArchiveText(text, message) {
+  const m = message || {};
+  const paths = window.LaraPaths;
+  if (!paths) return text;
+  let body = String(text || '');
+  const refs = new Set([...(m.attachments || []), ...(m.files || []), m.path].filter(p => typeof p === 'string'));
+  for (const hit of [...paths.inlineImages(m), ...paths.inlineDocs(m)]) {
+    const url = paths.url(hit.path);
+    body = body.split('(' + hit.alias + ')').join('(' + url + ')');
+    refs.add(hit.path);
+  }
+  for (const raw of refs) {
+    const p = paths.safePath(raw);
+    if (!p) continue;
+    const url = paths.url(p);
+    if (body.includes(url)) continue;
+    const name = p.split('/').pop().replace(/[\[\]]/g, '');
+    body += '\n\n' + (paths.isImage(p) ? '!' : '') + '[' + name + '](' + url + ')';
+  }
+  return body;
+}
+
 async function laraApi(path, opts) {
   const init = { method: (opts && opts.method) || 'GET', cache: 'no-store', headers: { 'x-raratalk': '1', 'x-laratalk': '1' } };
   if (opts && opts.body !== undefined) {
@@ -1784,7 +1807,7 @@ function chatInitComposer() {
       const text = laraPlainText(isCardBtn ? 'card' : 'bubble', msg, isCardBtn ? null : part);
       if (keep) {
         // 📁 작업 보관함 — 첫 줄이 제목이 된다(부분 보관이면 그 말풍선 글자만).
-        if (window.LaraArchive && typeof window.LaraArchive.save === 'function') window.LaraArchive.save(text, isCardBtn ? 'card' : 'bubble');
+        if (window.LaraArchive && typeof window.LaraArchive.save === 'function') window.LaraArchive.save(laraArchiveText(text, msg), isCardBtn ? 'card' : 'bubble');
         else showToast('작업 보관함을 불러오지 못했어요');
         return;
       }

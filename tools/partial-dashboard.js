@@ -294,14 +294,21 @@ function dashAcceptSaved(r, revision, noteOnly = false) {
 }
 
 async function dashCommit(next, label) {
+  const previous = dash.doc;
   const revision = dash.noteRevision;
   dash.doc = next;
   dashRender();
   const r = await dashWrite({ dashboard: dashPayload(next) });
   if (dashAcceptSaved(r, revision)) {
     if (label) showToast(label);
+    return true;
   } else {
+    if (dash.doc === next) {
+      dash.doc = { ...(previous || { events: [], tasks: [], leads: [], note: '' }), ...(dash.noteDirty ? { note: dash.doc.note } : {}) };
+      dashRender();
+    }
     showToast('요약판을 저장하지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
+    return false;
   }
 }
 
@@ -665,7 +672,8 @@ function archFillViewer(it) {
   if (titleEl) titleEl.textContent = (it && it.title) || '작업';
   if (metaEl) metaEl.textContent = [archWhen(it && it.created_at), archSourceLabel(it && it.source)].filter(Boolean).join(' · ');
   if (bodyEl) {
-    bodyEl.textContent = (it && it.body) || '';
+    if (typeof laraMarkdown === 'function') bodyEl.innerHTML = laraMarkdown((it && it.body) || '', {});
+    else bodyEl.textContent = (it && it.body) || '';
     bodyEl.scrollTop = 0;
   }
 }
