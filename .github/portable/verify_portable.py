@@ -48,6 +48,9 @@ REQUIRED = [
     "lib/store.mjs",
     "lib/browser.mjs",
     "lib/codex.mjs",
+    "lib/command-center.mjs",
+    "lib/customer-care.mjs",
+    "라라톡PC_엣지.bat",
     "data",
 ]
 FORBIDDEN_NAMES = {"session.json", "github_token.txt", "laratalk.log", "raratalk.log", "server.out", "runtime.json", ".gitignore", ".DS_Store"}

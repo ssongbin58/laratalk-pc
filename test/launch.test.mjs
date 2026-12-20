@@ -241,6 +241,16 @@ test('브라우저 없는 검증 모드에서는 검색·프로필 생성·실�
   }), false);
 });
 
+test('Edge 전용 창: 명시한 선택을 우선하고 별도 프로필을 재사용한다', t => {
+  const pc=fakePc(); const edge=pc.install(pc.env.ProgramFiles,EDGE_REST); pc.install(pc.env.ProgramFiles,CHROME_REST);
+  t.after(()=>fs.rmSync(pc.root,{recursive:true,force:true}));
+  assert.equal(findBrowser({...pc.env,RARATALK_BROWSER:'edge'}),edge);
+  const argsList=[];
+  for(let i=0;i<2;i++) openWindow(48700,{home:pc.root,env:{},browser:()=>edge,spawnProcess(_,args){argsList.push(args);return Object.assign(new EventEmitter(),{unref(){}});}});
+  assert.ok(argsList.every(args=>args.includes('--user-data-dir='+path.join(pc.root,'edge-app-profile'))));
+  assert.ok(fs.statSync(path.join(pc.root,'edge-app-profile')).isDirectory());
+});
+
 test('전용 창: 브라우저 없음·프로필 생성 실패·비동기 실행 실패 시 기본 브라우저로 대체', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'raratalk-profile-fail-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
@@ -250,7 +260,7 @@ test('전용 창: 브라우저 없음·프로필 생성 실패·비동기 실행
   fs.writeFileSync(path.join(home, 'chrome-app-profile'), 'not a directory');
   assert.equal(openWindow(48700, { home, env: {}, browser: () => 'chrome.exe', openFallback, spawnProcess() { assert.fail('프로필 생성 실패'); } }), true);
   const child = Object.assign(new EventEmitter(), { unref() {} });
-  assert.equal(openWindow(48700, { env: {}, browser: () => 'msedge.exe', openFallback, spawnProcess: () => child }), true);
+  assert.equal(openWindow(48700, { home, env: {}, browser: () => 'msedge.exe', openFallback, spawnProcess: () => child }), true);
   child.emit('error', new Error('spawn failed'));
   assert.equal(fallbacks, 3);
 });

@@ -1217,6 +1217,40 @@ test('고객관리센터: 오늘의 안부 명단·개인 문구·고객 검색�
   }
 });
 
+test('지휘소 설정: 저장·공유·SSE·다시 읽기, 잘못된 실행 위치 거부', async () => {
+  const mock=await startMockPickle();
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'raratalk-command-'));
+  const app=await startApp({home,port:48998,baseUrl:mock.baseUrl});
+  const headers={'x-laratalk':'1','content-type':'application/json'};
+  const put=body=>getJson(app.base,'/api/local/command-settings',{method:'PUT',headers,body:JSON.stringify(body)});
+  try {
+    const initial=await getJson(app.base,'/api/local/command-settings');
+    assert.equal(initial.data.settings.profile.name,'김성빈');
+    const listening=readLocalEvents(app.base,e=>e.event==='command-settings' && e.data.provider==='gemini');
+    await sleep(100);
+    const saved=await put({provider:'gemini',profile:{role:'검증 마스터'},tools:[{id:'evwork',target:'https://example.com/ev'}]});
+    assert.equal(saved.status,200);
+    assert.ok((await listening).match);
+    const updated=await put({threadHandle:'@test.rara'});
+    assert.equal(updated.data.settings.provider,'gemini');
+    assert.equal(updated.data.settings.tools[3].target,'https://example.com/ev');
+    assert.equal(updated.data.settings.threadHandle,'test.rara');
+    const reread=await getJson(app.base,'/api/local/command-settings');
+    assert.deepEqual(reread.data.settings,JSON.parse(fs.readFileSync(path.join(home,'command-settings.json'),'utf8')));
+    const invalid=await put({tools:[{id:'customers',target:'javascript:alert(1)'}]});
+    assert.equal(invalid.status,400);
+    assert.equal((await getJson(app.base,'/api/local/command-settings')).data.settings.tools[0].target,'');
+    const unconfigured=await getJson(app.base,'/api/local/tools/open',{method:'POST',headers,body:JSON.stringify({id:'customers'})});
+    assert.equal(unconfigured.status,400);
+    const web=await getJson(app.base,'/api/local/tools/open',{method:'POST',headers,body:JSON.stringify({id:'evwork'})});
+    assert.equal(web.data.url,'https://example.com/ev');
+    const denied=await getJson(app.base,'/api/local/command-settings',{method:'PUT',headers:{'content-type':'application/json'},body:'{}'});
+    assert.equal(denied.status,403);
+    const otherOrigin=await getJson(app.base,'/api/local/tools/open',{method:'POST',headers:{...headers,origin:'https://example.com'},body:'{}'});
+    assert.equal(otherOrigin.status,403);
+  } finally {await app.stop();await mock.close();fs.rmSync(home,{recursive:true,force:true});}
+});
+
 test('작업 보관함: 담기 → 파일로 유지 · 중복 방지 · 고치기 · 지우기 · SSE 로도 알린다', async () => {
   const mock = await startMockPickle();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'laratalk-arch-'));

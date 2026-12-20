@@ -113,6 +113,7 @@ async function startServer() {
     stdio: ['ignore', out, out],
     windowsHide: true,
     cwd: HERE,
+    env: { ...process.env, LARATALK_LAUNCHED: '1' },
   });
   child.on('error', (e) => {
     store.log('서버 실행 실패', e && e.message ? e.message : String(e));
@@ -177,6 +178,8 @@ async function status() {
 
 async function main() {
   const arg = process.argv[2];
+  if (process.argv.includes('--browser=edge')) { process.env.RARATALK_BROWSER = 'edge'; process.env.LARATALK_BROWSER = 'edge'; }
+  if (process.argv.includes('--browser=chrome')) { process.env.RARATALK_BROWSER = 'chrome'; process.env.LARATALK_BROWSER = 'chrome'; }
   const major = Number(String(process.versions.node).split('.')[0]);
   if (!Number.isFinite(major) || major < 18) {
     console.error(`Node.js ${process.versions.node} 에서는 실행되지 않습니다. https://nodejs.org 의 LTS(22 이상)를 설치해 주세요.`);

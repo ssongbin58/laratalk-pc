@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>RaraTalk PC · 라라톡 PC</title>
-<meta name="theme-color" content="#EFE9DB">
+<meta name="theme-color" content="#FAF7F0">
 <meta name="color-scheme" content="light">
 <!-- 라라랜드 가족 일러스트 아이콘 (assets 폴더 — server.mjs 가 내보낸다) -->
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -2084,6 +2084,31 @@
   .care-hit-acts { display: flex; gap: 5px; }
   .care-search-empty { font-size: 11.5px; color: var(--muted); padding: 4px 2px; }
 
+/* 지휘소: 내비게이션 / 업무 화면 / 항상 유지되는 비서 채팅 */
+:root { --bg:#FAF7F0; --bg-2:#FAF7F0; --side:#F5F1E8; --surface:#fff; --surface-sub:#FAF7F0; --text:#1F2937; --navy:#1F2937; --muted:#77776F; --blue:#8D5704; --blue-soft:#FFF3D9; --gold:#F59E0B; --gold-2:#F59E0B; --gold-soft:#FFF3D9; --gold-ink:#714600; --border:#E8E5DD; --border-2:#DDD8CD; --shadow:0 3px 14px #40331D04; --side-w:218px; }
+body { font-family:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif; color:#1F2937; }
+button,input,textarea,select { font:inherit; } button,a,input,select,textarea { outline-offset:4px; } button:focus-visible,a:focus-visible { outline:2px solid #A36300; }
+button { cursor:pointer; } .cc-icon { width:19px; height:19px; flex-shrink:0; display:inline-block; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.app { display:flex; } .sidebar { width:218px; flex:0 0 218px; background:var(--side); border-color:var(--border); }
+.sb-head { padding:28px 20px 26px; border:0; gap:10px; } .sb-brand b { font-size:21px; letter-spacing:-1px; } .sb-brand span { font-size:11px; letter-spacing:.4px; margin-top:5px; } .sb-ava { background:#F59E0B; border-radius:12px; width:37px; height:37px; box-shadow:none; }.sb-ava .cc-icon { width:23px; height:23px; }.sb-collapse { display:none; }
+.sb-scroll { padding:6px 12px; } .cc-nav-label { font-size:10px; letter-spacing:1.5px; color:#8C887F; padding:4px 12px 12px; }.cc-nav { display:flex; flex-direction:column; gap:6px; }.cc-nav button { display:flex; align-items:center; gap:12px; border:0; background:transparent; color:#666962; padding:13px 12px; text-align:left; font-size:13px; border-radius:10px; font-weight:500; width:100%; }.cc-nav button:hover { background:#ECE7DB; }.cc-nav button.active { color:#553800; background:#FBE8BA; font-weight:700; }.cc-nav button.active:after { content:''; width:6px; height:6px; border-radius:50%; background:#D38708; margin-left:auto; }.cc-nav-divider { height:1px; background:var(--border); margin:14px 10px; }
+.cc-sidebar-note { margin:30px 12px 15px; padding:15px; border:1px solid #E4DCC9; border-radius:12px; font-size:11px; color:#868075; line-height:1.8; }.cc-sidebar-note b { display:block; color:#6B5D40; font-size:12px; margin-bottom:4px; }
+.sb-foot { padding:14px; border-color:var(--border); }.sb-foot .conn { background:transparent; border:0; padding:5px; font-size:11px; }.sb-actions { margin:3px 0 12px; }.sb-btn { font-size:10px; background:transparent; border-color:var(--border); }.sb-owner { white-space:normal; text-align:left; display:flex; gap:9px; padding-top:12px; border-top:1px solid var(--border); color:var(--text); }.cc-profile-avatar { width:32px; height:32px; background:#EAE2D0; display:grid; place-items:center; border-radius:50%; flex-shrink:0; }.sb-owner b { font-size:11px; display:block; }.sb-owner small { display:block; font-size:10px; color:var(--muted); margin-top:3px; }.cc-profile-button { border:0; padding:0; background:transparent; text-align:left; color:inherit; }
+.main { min-width:0; }.cc-topbar { height:67px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid var(--border); gap:12px; }.cc-breadcrumb { display:flex; align-items:center; gap:13px; font-size:11px; color:#929088; }.cc-breadcrumb b { color:var(--text); font-weight:500; }.cc-top-actions { display:flex; align-items:center; gap:12px; font-size:11px; color:var(--muted); }.cc-top-actions .cc-button { font-size:11px; padding:7px 10px; }.cc-breadcrumb .cc-icon-button { display:none; }
+.main > .view-tabs { display:none!important; }.workspace { display:grid!important; grid-template-columns:minmax(0,1fr) minmax(320px,350px)!important; grid-template-areas:'doc chat'!important; padding:0!important; gap:0!important; overflow:hidden; }.pane-resizer { display:none!important; }.pane-doc { grid-area:doc; border:0; border-radius:0; background:var(--bg); box-shadow:none; }.pane-chat { grid-area:chat; border-left:1px solid var(--border); padding:0; display:flex!important; }.chat-shell { border:0; box-shadow:none; border-radius:0; background:#FFFEFB; height:100%; }.chat-head { flex-wrap:wrap; padding:21px 16px 14px; min-height:80px; border-color:var(--border); background:#FFFEFB; gap:9px; }.chat-ava { width:33px; height:33px; border-radius:11px; background:#FFF0CF; color:#9B6204; box-shadow:none; }.chat-ava img { display:none; }.chat-head-main b { font-size:13px; }.chat-head-main small { font-size:10px; }.chat-head-actions { gap:6px; margin-left:0; width:100%; justify-content:flex-end; }.chat-head-actions .icon-btn { font-size:10px; padding:4px 7px; }.chat-head-actions .conn-mini { margin-right:auto; font-size:10px; }.chat-body { padding:18px 14px; background:#FFFEFB; }.chat-composer { background:#FFFEFB; padding:12px; border-top:1px solid var(--border); }.composer-row { background:#FAF7F0; border:1px solid var(--border); border-radius:12px; padding:7px; align-items:flex-end; }#chatInput { border:0; background:transparent; font-size:12px; min-height:38px; padding:8px 4px; } .chat-send { background:#F59E0B; color:#3B2D10; border:0; border-radius:8px; font-size:11px; }.attach-btn { background:transparent; border:0; width:29px; }.cc-chat-quick { display:flex; gap:5px; flex-wrap:wrap; padding-top:10px; }.cc-chat-quick button { border:1px solid var(--border); border-radius:7px; background:white; font-size:10px; padding:6px 7px; color:#746C5F; }.cc-chat-quick .cc-icon { width:13px; height:13px; margin-right:3px; }.side-open-btn { display:none!important; }
+.cc-page { padding:29px 28px 35px; overflow-y:auto; flex:1; min-height:0; }.cc-page.hidden { display:none!important; }.cc-page h1 { font-size:25px; font-weight:700; letter-spacing:-1px; margin:8px 0; }.cc-page p { font-size:12px; line-height:1.8; margin:7px 0; color:var(--muted); }.cc-eyebrow { font-size:10px; color:#9A7B44; letter-spacing:1px; }.cc-intro { display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; }.cc-intro-mark { display:grid; place-items:center; width:64px; height:64px; background:#FFF1CC; color:#D38B17; border-radius:50%; margin-right:7px; }.cc-intro-mark .cc-icon { width:35px; height:35px; stroke-width:1.2; }.cc-grid { display:grid; grid-template-columns:1.05fr 1fr; gap:16px; align-items:start; }.cc-card { background:#fff; border:1px solid var(--border); border-radius:15px; padding:20px; box-shadow:var(--shadow); min-width:0; margin-bottom:0; }.cc-card-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:16px; flex-wrap:wrap; }.cc-card h2 { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin:0; letter-spacing:-.3px; }.cc-card h2 .cc-icon { color:#A17C38; width:17px; height:17px; }.cc-card h3 { font-size:12px; margin:0; }.cc-tag { font-size:9px; color:#8A8069; background:#F6F3EC; padding:4px 7px; border-radius:5px; }.cc-brief { background:#FFFBF2; border-color:#EFE0BC; }.cc-metrics { display:flex; gap:25px; padding:7px 0 10px; }.cc-metric strong { display:block; font-size:31px; letter-spacing:-1px; font-weight:600; }.cc-metric strong small { font-size:12px; margin-left:3px; font-weight:400; color:#948974; }.cc-metric span { display:block; font-size:10px; color:#7E7564; margin-top:4px; }.cc-handle { display:block; font-size:17px; letter-spacing:-.5px; }.cc-thread-stats { display:flex; gap:25px; margin:18px 0; }.cc-thread-stats strong { display:block; font-size:18px; font-weight:600; }.cc-thread-stats span { display:block; font-size:10px; color:var(--muted); margin-top:3px; }
+.cc-button,.cc-primary,.cc-text-button,.cc-icon-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--text); padding:9px 12px; font-size:11px; line-height:1.4; }.cc-button:hover { background:#FAF7F0; border-color:#D7BD8B; }.cc-primary { background:#F59E0B; border-color:#F59E0B; color:#382902; font-weight:600; }.cc-text-button { padding:0; border:0; background:transparent; font-size:10px; color:#9A7333; }.cc-text-button:hover { color:#634004; text-decoration:underline; }.cc-icon-button { padding:6px; background:transparent; }.cc-button .cc-icon { width:15px; height:15px; }.cc-muted { font-size:10px!important; color:#8D8B81!important; }.cc-inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:15px; }.cc-field { display:block; font-size:11px; margin:15px 0 9px; color:#716F65; }.cc-field input,.cc-field select,.cc-field textarea,.cc-filters input,.cc-filters select { display:block; width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:#FFFEFC; color:var(--text); margin-top:7px; font-size:12px; }.cc-field textarea { min-height:90px; resize:vertical; }.cc-page-heading { display:flex; gap:20px; justify-content:space-between; align-items:center; margin-bottom:24px; }.cc-page-heading .cc-primary { flex-shrink:0; }
+.cc-tool-head { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border); margin-top:18px; padding-top:17px; margin-bottom:12px; }.cc-tool-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }.cc-tool-grid .cc-button { font-size:10px; padding:9px 6px; justify-content:flex-start; }.cc-recent-row { width:100%; background:transparent; border:0; border-bottom:1px solid #F1EEE8; padding:10px 0; display:flex; gap:10px; align-items:center; text-align:left; color:var(--text); }.cc-file-icon { width:31px; height:35px; background:#F8F3E8; color:#A38A5C; border-radius:7px; display:grid; place-items:center; flex-shrink:0; }.cc-recent-row b { display:block; font-size:11px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.cc-recent-row small { font-size:9px; color:var(--muted); display:block; margin-top:4px; }.cc-recent-row .cc-file-info { flex:1; min-width:0; }.cc-empty { padding:17px 4px; color:#938E83; font-size:11px; line-height:1.8; }.cc-pipeline { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:21px 0 13px; }.cc-stage { text-align:center; border-top:3px solid #EAD4A7; padding-top:13px; }.cc-stage:nth-child(2) { border-color:#F2BD50; }.cc-stage:nth-child(3) { border-color:#E59D30; }.cc-stage:nth-child(4) { border-color:#829B7A; }.cc-stage b { display:block; font-size:21px; font-weight:600; }.cc-stage span { display:block; font-size:9px; color:var(--muted); margin-top:6px; }.cc-filters { display:flex; gap:12px; margin-bottom:18px; }.cc-filters input { flex:1; min-width:0; }.cc-filters select { width:130px; }.cc-lead-row { padding:15px 0; border-top:1px solid var(--border); display:flex; align-items:center; gap:12px; }.cc-lead-row>div { flex:1; min-width:0; overflow-wrap:anywhere; }.cc-lead-row b { font-size:13px; }.cc-lead-row p { font-size:11px; }.cc-lead-row .cc-button { padding:7px 9px; }.cc-prompt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px; }
+/* 기존 저장·동기화 컨트롤을 카드 안으로 이동해 같은 데이터 흐름을 사용한다. */
+#ccDutyMount .dash { border:0; padding:0; background:transparent; }#ccDutyMount .dash-top,#ccDutyMount .dash-sum { display:none; }#ccDutyMount .dash-body { display:block; }#ccDutyMount .dash-sec { background:transparent; border:0; padding:0 0 13px; margin:0 0 12px; border-bottom:1px solid var(--border); }#ccDutyMount .dash-sec:last-child { border-bottom:0; margin-bottom:0; padding-bottom:0; }#ccDutyMount .dash-list { max-height:180px; overflow:auto; }#ccDutyMount .dash-sec h4 { font-size:11px; }#ccDutyMount .dash-item { font-size:11px; }#ccDutyMount .dash-sec:nth-child(3) { display:none; }#ccDutyMount .dash-sec:nth-child(4) { display:none; }#ccMemoMount .dash-sec { border:0; background:transparent; }#ccMemoMount textarea { min-height:160px; width:100%; }#ccArchiveMount .arch { background:transparent; border:0; padding:0; }#ccArchiveMount .arch-list { max-height:none; }#ccArchiveMount .arch-item { padding:15px; }.doc-head { background:#FFFEFB; padding:16px 22px; }.doc-tabs { display:none; }.doc-view-title { display:block!important; flex:1; font-size:14px; }.doc-scroll { padding:22px; }.grid-layout { display:block; }#ccForm { padding:0 20px 20px; }#ccFormError { font-size:12px; color:#B5482F; }#ccFormFields p { font-size:11px; color:var(--muted); }.cc-close-dock { margin-left:auto; }.chat-closed .workspace { grid-template-columns:minmax(0,1fr)!important; grid-template-areas:'doc'!important; }.chat-closed #chatView { display:none!important; }.side-collapsed .sidebar { display:flex!important; } .side-collapsed .main { width:auto!important; }
+.cc-provider-bar { padding:0 18px 10px; border-bottom:1px solid var(--border); flex-shrink:0; }.cc-provider-bar .cc-field { display:flex; align-items:center; gap:12px; margin-top:10px; }.cc-provider-bar select { width:auto; flex:1; margin:0; }.cc-provider-bar p { margin:0; }.arch-view-body.md { white-space:normal; font-family:inherit; }.arch-view-body.md img { max-width:100%; cursor:zoom-in; }.cc-card .cc-muted { overflow-wrap:anywhere; }
+@media(min-width:1600px) { .cc-page { padding:36px 40px; }.cc-card { padding:24px; }.cc-grid { gap:20px; }.workspace { grid-template-columns:minmax(0,1fr) 390px!important; } }
+@media(max-width:1250px) { .sidebar { width:192px; flex-basis:192px; }.sb-head { padding-left:15px; }.cc-page { padding:23px 20px; }.cc-card { padding:16px; }.cc-grid { gap:12px; }.workspace { grid-template-columns:minmax(0,1fr) 320px!important; }.cc-topbar { padding:0 20px; }.cc-top-actions>span { display:none; }.cc-card-head { gap:6px; }.cc-card h2 { font-size:12px; } }
+@media(min-width:1000px) { .sidebar { position:relative!important; transform:none!important; }.scrim { display:none!important; } }
+@media(max-width:999px) { .sidebar { position:fixed!important; inset:0 auto 0 0; z-index:65; width:218px; transform:translateX(-100%); box-shadow:var(--shadow-2); }.side-open .sidebar { transform:translateX(0); }.sb-collapse { display:block; }.cc-breadcrumb .cc-icon-button { display:inline-flex; }.cc-breadcrumb>span { display:none; }.scrim.on { display:block; position:fixed; inset:0; background:#1F293740; z-index:60; }.main { width:100%; }.cc-page { padding:22px 18px; }.cc-topbar { padding:0 18px; }.cc-grid { grid-template-columns:1fr; } }
+@media(max-width:720px) { .workspace { grid-template-columns:1fr!important; grid-template-areas:'doc'!important; }#chatView { position:fixed; top:67px; right:0; bottom:0; width:min(390px,100%); z-index:45; box-shadow:-12px 0 35px #1F29371A; }.cc-page h1 { font-size:23px; }.cc-top-actions { gap:6px; }.cc-intro-mark { width:50px; height:50px; }.cc-page-heading { align-items:flex-start; flex-wrap:wrap; }.cc-filters { flex-wrap:wrap; }.cc-lead-row { flex-wrap:wrap; }.cc-prompt-grid { grid-template-columns:1fr; }.doc-head { flex-wrap:wrap; }.doc-scroll { padding:12px; } }
+@media(prefers-reduced-motion:reduce) { *,*:before,*:after { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }
+
 </style>
 </head>
 <body>
@@ -2593,7 +2618,7 @@
       <button class="conn-x" type="button" data-act="arch-close" aria-label="닫기">✕</button>
     </div>
     <div class="arch-view-meta" id="archViewMeta"></div>
-    <pre class="arch-view-body" id="archViewBody" tabindex="0"></pre>
+    <div class="arch-view-body md" id="archViewBody" tabindex="0"></div>
     <div class="arch-view-acts" id="archViewActs">
       <button class="btn-primary" type="button" data-act="arch-copy">📋 복사</button>
       <button class="btn-secondary" type="button" data-act="arch-edit">✏️ 고치기</button>
@@ -3659,6 +3684,29 @@ function laraMarkdown(text, m) {
   if (!window.LaraMD) return laraEsc(text).replace(/\n/g, '<br>');
   const resolveUrl = window.LaraPaths ? window.LaraPaths.resolver(m) : laraResolveUrl;
   return window.LaraMD.render(text, { resolveUrl: resolveUrl });
+}
+
+/** 보관함에서도 메시지의 첨부·별칭 연결을 잃지 않도록 본문에 안전한 링크를 남긴다. */
+function laraArchiveText(text, message) {
+  const m = message || {};
+  const paths = window.LaraPaths;
+  if (!paths) return text;
+  let body = String(text || '');
+  const refs = new Set([...(m.attachments || []), ...(m.files || []), m.path].filter(p => typeof p === 'string'));
+  for (const hit of [...paths.inlineImages(m), ...paths.inlineDocs(m)]) {
+    const url = paths.url(hit.path);
+    body = body.split('(' + hit.alias + ')').join('(' + url + ')');
+    refs.add(hit.path);
+  }
+  for (const raw of refs) {
+    const p = paths.safePath(raw);
+    if (!p) continue;
+    const url = paths.url(p);
+    if (body.includes(url)) continue;
+    const name = p.split('/').pop().replace(/[\[\]]/g, '');
+    body += '\n\n' + (paths.isImage(p) ? '!' : '') + '[' + name + '](' + url + ')';
+  }
+  return body;
 }
 
 async function laraApi(path, opts) {
@@ -5382,7 +5430,7 @@ function chatInitComposer() {
       const text = laraPlainText(isCardBtn ? 'card' : 'bubble', msg, isCardBtn ? null : part);
       if (keep) {
         // 📁 작업 보관함 — 첫 줄이 제목이 된다(부분 보관이면 그 말풍선 글자만).
-        if (window.LaraArchive && typeof window.LaraArchive.save === 'function') window.LaraArchive.save(text, isCardBtn ? 'card' : 'bubble');
+        if (window.LaraArchive && typeof window.LaraArchive.save === 'function') window.LaraArchive.save(laraArchiveText(text, msg), isCardBtn ? 'card' : 'bubble');
         else showToast('작업 보관함을 불러오지 못했어요');
         return;
       }
@@ -7400,14 +7448,21 @@ function dashAcceptSaved(r, revision, noteOnly = false) {
 }
 
 async function dashCommit(next, label) {
+  const previous = dash.doc;
   const revision = dash.noteRevision;
   dash.doc = next;
   dashRender();
   const r = await dashWrite({ dashboard: dashPayload(next) });
   if (dashAcceptSaved(r, revision)) {
     if (label) showToast(label);
+    return true;
   } else {
+    if (dash.doc === next) {
+      dash.doc = { ...(previous || { events: [], tasks: [], leads: [], note: '' }), ...(dash.noteDirty ? { note: dash.doc.note } : {}) };
+      dashRender();
+    }
     showToast('요약판을 저장하지 못했어요' + (r.data && r.data.error ? ' · ' + r.data.error : ''));
+    return false;
   }
 }
 
@@ -7771,7 +7826,8 @@ function archFillViewer(it) {
   if (titleEl) titleEl.textContent = (it && it.title) || '작업';
   if (metaEl) metaEl.textContent = [archWhen(it && it.created_at), archSourceLabel(it && it.source)].filter(Boolean).join(' · ');
   if (bodyEl) {
-    bodyEl.textContent = (it && it.body) || '';
+    if (typeof laraMarkdown === 'function') bodyEl.innerHTML = laraMarkdown((it && it.body) || '', {});
+    else bodyEl.textContent = (it && it.body) || '';
     bodyEl.scrollTop = 0;
   }
 }
@@ -8018,6 +8074,226 @@ function archInit() {
 window.LaraArchive = { save: archQuickSave, open: archOpen, refresh: () => archLoad(true) };
 
 archInit();
+
+</script>
+<script>
+const CC_TEMPLATE = "<div class=\"cc-topbar\">\n  <div class=\"cc-breadcrumb\"><button type=\"button\" class=\"cc-icon-button\" onclick=\"sideToggle(true)\" aria-label=\"메뉴 열기\" data-icon=\"menu\"></button><span>나의 업무 공간</span><span>/</span><b id=\"ccPageTitle\">지휘소</b></div>\n  <div class=\"cc-top-actions\"><span id=\"ccToday\"></span><button type=\"button\" class=\"cc-button\" onclick=\"ccRefresh()\" data-icon=\"refresh\">새로고침</button><button type=\"button\" class=\"cc-button\" id=\"ccDockToggle\" onclick=\"ccToggleChat()\" aria-controls=\"chatView\" aria-expanded=\"true\" data-icon=\"chat\">비서 접기</button></div>\n</div>\n<section id=\"commandView\" class=\"cc-page\" aria-label=\"지휘소\">\n  <div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">오늘도, 한 걸음 더 가까이</span><h1 id=\"ccGreeting\">성빈 님의 지휘소</h1><p>고객부터 오늘의 마무리까지, 한눈에 챙겨 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"sun\"></span></div>\n  <div class=\"cc-grid\">\n    <article class=\"cc-card cc-brief\"><div class=\"cc-card-head\"><h2 data-icon=\"sun\">오늘의 브리핑</h2><span class=\"cc-tag\">고객 자료 읽기 전용</span></div><div id=\"ccBrief\" aria-live=\"polite\"><p>오늘의 고객 자료를 확인하고 있어요.</p></div><button type=\"button\" class=\"cc-text-button\" onclick=\"setView('care')\">안부 대상자 확인하기 <span aria-hidden=\"true\">→</span></button></article>\n    <article class=\"cc-card cc-threads\"><div class=\"cc-card-head\"><h2 data-icon=\"threads\">스레드 현황</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('marketing')\">관리 →</button></div><b class=\"cc-handle\" id=\"ccThreadHandle\">@hyundai.raraland</b><p>라라랜드의 이야기를 이어 가세요.</p><div class=\"cc-thread-stats\"><div><strong id=\"ccThreadLeads\">—</strong><span>등록한 가망고객</span></div><div><strong>미연결</strong><span>계정 통계 연동</span></div></div><a class=\"cc-button\" id=\"ccThreadLink\" href=\"https://www.threads.net/@hyundai.raraland\" target=\"_blank\" rel=\"noopener\">내 스레드 열기 ↗</a></article>\n    <article class=\"cc-card cc-duty\"><div class=\"cc-card-head\"><h2 data-icon=\"check\">당직 · 마감 체크</h2><span class=\"cc-tag\" id=\"ccTaskCount\">불러오는 중</span></div><div id=\"ccDutyMount\"></div></article>\n    <article class=\"cc-card cc-recent\"><div class=\"cc-card-head\"><h2 data-icon=\"archive\">내가 했던 작업들</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('archive')\">전체 보기 →</button></div><div id=\"ccRecent\"></div><div class=\"cc-tool-head\"><h3>내 도구 모음</h3><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('tools')\">도구 관리 →</button></div><div id=\"ccQuickTools\" class=\"cc-tool-grid\"></div></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"users\">가망고객 파이프라인</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('leads')\">관리 →</button></div><div class=\"cc-pipeline\" id=\"ccPipeline\"></div><p class=\"cc-muted\">단계는 직접 선택한 값으로 집계합니다.</p></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"terminal\">PC 작업</h2><span class=\"cc-tag\" id=\"ccPcTag\">확인 중</span></div><div id=\"ccPcStatus\" aria-live=\"polite\">작업 상태를 확인하고 있어요.</div><label class=\"cc-field\">작업 도우미<select id=\"ccProvider\" onchange=\"ccSelectProvider(this.value)\"><option value=\"codex\">코덱스</option><option value=\"claude\">클로드 CLI · 확장 슬롯</option><option value=\"gemini\">제미나이 CLI · 확장 슬롯</option></select></label><p class=\"cc-muted\" id=\"ccProviderNote\"></p><button type=\"button\" class=\"cc-button\" onclick=\"setView('codex')\">PC 작업 열기 →</button></article>\n  </div>\n</section>\n<section id=\"leadsView\" class=\"cc-page hidden\" aria-label=\"가망고객\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">다음 만남을 준비하는 곳</span><h1>가망고객</h1><p>유입 경로와 관계없이 등록하고, 상담 단계를 직접 선택하세요.</p></div><button class=\"cc-primary\" type=\"button\" onclick=\"ccEditLead()\" data-icon=\"plus\">고객 등록</button></div><div class=\"cc-card\"><div class=\"cc-filters\"><input id=\"ccLeadQuery\" type=\"search\" placeholder=\"이름 · 아이디 · 메모 검색\" aria-label=\"가망고객 검색\" oninput=\"ccRenderLeads()\"><select id=\"ccLeadFilter\" aria-label=\"상담 단계 필터\" onchange=\"ccRenderLeads()\"><option value=\"\">모든 단계</option><option value=\"new\">새 문의</option><option value=\"consulting\">상담 중</option><option value=\"quote\">견적 안내</option><option value=\"won\">계약 완료</option></select></div><div id=\"ccLeadList\"></div></div></section>\n<section id=\"marketingView\" class=\"cc-page hidden\" aria-label=\"스레드·마케팅\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">라라랜드의 다음 이야기</span><h1>스레드·마케팅</h1><p>계정 정보와 게시 준비 메모를 관리하세요.</p></div></div><div class=\"cc-card\"><h2>내 스레드 계정</h2><p id=\"ccMarketingHandle\"></p><p class=\"cc-muted\">팔로워·조회수 통계는 아직 연결되지 않았습니다.</p><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"ccOpenSettings()\">계정 정보 수정</button><button class=\"cc-primary\" type=\"button\" onclick=\"ccAsk('스레드 게시글 초안을 함께 준비해 줘.')\">라라와 게시글 준비</button></div><h3>게시 준비 메모</h3><div id=\"ccMemoMount\"></div></div></section>\n<section id=\"archiveView\" class=\"cc-page hidden\" aria-label=\"작업 보관함\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">쌓이는 일이, 나의 자산으로</span><h1>작업 보관함</h1><p>견적서·이미지·문서와 라라의 답변을 다시 열어 보세요.</p></div></div><div class=\"cc-card\" id=\"ccArchiveMount\"></div></section>\n<section id=\"toolsView\" class=\"cc-page hidden\" aria-label=\"내 도구 모음\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">손에 익은 도구를 한곳에</span><h1>내 도구 모음</h1><p>자주 쓰는 프로그램의 실행 파일 또는 웹 주소를 직접 지정하세요.</p></div></div><div class=\"cc-grid\" id=\"ccToolList\"></div><div class=\"cc-card\"><h2>안내·견적 도구</h2><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">단일 안내</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('compare')\">차종 비교</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('reply')\">답문의</button><button class=\"cc-button\" type=\"button\" onclick=\"toggleCardPanel(true)\">내 명함</button></div></div></section>\n<section id=\"chatHomeView\" class=\"cc-page hidden\" aria-label=\"라라 채팅\"><div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">곁에서 함께하는 업무 비서</span><h1>라라와 이야기하세요</h1><p>오른쪽 채팅에서 오늘의 일을 함께 준비해 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"chat\"></span></div><div class=\"cc-card\"><h2>어떤 일을 도와드릴까요?</h2><div class=\"cc-prompt-grid\"><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('오늘 챙길 업무를 함께 정리해 줘.')\">오늘의 업무 정리</button><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('고객 안부 문구 초안을 함께 준비해 줘.')\">안부 문구 준비</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">견적 안내 만들기</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('archive')\">보관한 작업 찾기</button></div></div></section>\n<div class=\"conn-modal\" id=\"ccModal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ccModalTitle\"><div class=\"conn-card\"><div class=\"conn-card-head\"><b id=\"ccModalTitle\"></b><button type=\"button\" class=\"conn-x\" onclick=\"ccCloseModal()\" aria-label=\"닫기\">×</button></div><form id=\"ccForm\"><div id=\"ccFormFields\"></div><p id=\"ccFormError\" role=\"alert\"></p><div class=\"cc-inline\"><button type=\"submit\" class=\"cc-primary\">저장</button><button type=\"button\" class=\"cc-button\" onclick=\"ccCloseModal()\">취소</button></div></form></div></div>\n";
+/* 지휘소는 기존 dashboard/archive/care/codex API와 저장 흐름을 재사용한다. */
+const cc = { settings: null, care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0 };
+const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
+const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
+const CC_STAGES = { new:'새 문의', consulting:'상담 중', quote:'견적 안내', won:'계약 완료' };
+const CC_ICONS = {
+  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
+  chat:'<path d="M20 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 18 0Z"/><path d="M7 10h8M7 14h5"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/>',
+  threads:'<path d="M19 6c-2-4-11-4-14 0-3 5-2 14 4 15 7 2 13-5 9-10-3-4-11-3-11 1 0 5 8 6 8-3 0-4-5-5-7-3"/>',
+  archive:'<path d="M3 7h18v14H3zM2 3h20v4H2zM9 12h6"/>',
+  tools:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12h18M10 12v3h4v-3"/>',
+  terminal:'<rect x="2" y="3" width="20" height="16" rx="2"/><path d="m6 8 3 3-3 3M12 14h5M8 22h8"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/>',
+  check:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+  file:'<path d="M5 2h9l5 5v15H5zM14 2v6h5M8 13h8M8 17h6"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 18 5-5 4 3 4-6 5 7"/>',
+  refresh:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  plus:'<path d="M12 4v16M4 12h16"/>',
+  close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  link:'<path d="M13 4h7v7M20 4 10 14M10 5H4v15h15v-6"/>',
+};
+function ccIcon(name) { return '<svg class="cc-icon" viewBox="0 0 24 24" aria-hidden="true">'+(CC_ICONS[name] || CC_ICONS.file)+'</svg>'; }
+function ccEl(id) { return document.getElementById(id); }
+function ccEscape(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function ccHydrateIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { const name=el.dataset.icon; el.removeAttribute('data-icon'); el.insertAdjacentHTML('afterbegin',ccIcon(name)); }); }
+function ccApplyLayout() {
+  if (!ccEl('commandView')) return;
+  const view = CC_LABELS[currentView] ? currentView : 'home';
+  const isDoc = ['care','codex','single','compare','reply'].includes(view);
+  ccEl('paneDoc').classList.remove('hidden');
+  ccEl('chatView').classList.remove('hidden');
+  document.querySelector('#paneDoc > .doc-head').classList.toggle('hidden',!isDoc);
+  for (const [key,id] of Object.entries(CC_VIEWS)) ccEl(id).classList.toggle('hidden',key !== view);
+  for (const [key,id] of Object.entries(LARA_DOC_VIEWS)) ccEl(id).classList.toggle('hidden',key !== view);
+  ccEl('docScroll').classList.toggle('hidden',!['single','compare','reply'].includes(view));
+  ccEl('carCard').classList.toggle('hidden',!['single','compare'].includes(view));
+  ccEl('ccPageTitle').textContent = CC_LABELS[view];
+  ccEl('docViewTitle').textContent = CC_LABELS[view];
+  document.querySelectorAll('[data-cc-view]').forEach(btn => { const active=btn.dataset.ccView === view || (btn.dataset.ccView==='tools' && ['single','compare','reply'].includes(view)); btn.classList.toggle('active',active); if(active) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current'); });
+  document.body.classList.toggle('chat-closed',cc.chatClosed);
+  ccEl('ccDockToggle').textContent = cc.chatClosed ? '라라 비서 열기' : '비서 접기';
+  ccEl('ccDockToggle').setAttribute('aria-expanded',String(!cc.chatClosed));
+  ccEl('ccDockToggle').insertAdjacentHTML('afterbegin',ccIcon('chat'));
+  document.body.classList.remove('side-collapsed');
+}
+function ccToggleChat(force) { cc.chatClosed=typeof force==='boolean' ? !force : !cc.chatClosed; ccApplyLayout(); if(!cc.chatClosed) laraScroll(true); }
+function ccAsk(text) { ccToggleChat(true); const input=ccEl('chatInput'); input.value = input.value.trim() ? input.value+'\n'+text : text; chatAutoGrow(input); input.focus(); }
+function ccRender() {
+  if (!ccEl('commandView')) return;
+  const doc=dash.doc;
+  const leads=doc?.leads || [];
+  const tasks=doc?.tasks || [];
+  const today=dashToday();
+  ccEl('ccToday').textContent=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
+  ccEl('ccTaskCount').textContent=doc ? tasks.filter(t=>t.done).length+' / '+tasks.length+' 완료' : '불러오는 중';
+  ccEl('ccThreadLeads').textContent=doc ? leads.filter(l=>['threads','스레드'].includes(l.source)).length : '—';
+  ccEl('ccPipeline').innerHTML=Object.entries(CC_STAGES).map(([k,label])=>'<div class="cc-stage"><b>'+(doc ? leads.filter(l=>(l.stage || 'new')===k).length : '—')+'</b><span>'+label+'</span></div>').join('');
+  const items=arch.doc?.items || [];
+  ccEl('ccRecent').innerHTML=items.length ? items.slice(0,3).map(it=>'<button class="cc-recent-row" type="button" data-cc-archive="'+ccEscape(it.id)+'"><span class="cc-file-icon">'+ccIcon(/이미지|사진|\.(png|jpg)/i.test(it.title+' '+it.body)?'image':'file')+'</span><span class="cc-file-info"><b>'+ccEscape(it.title || '보관한 작업')+'</b><small>'+ccEscape(archWhen(it.updated_at || it.created_at))+'</small></span><span aria-hidden="true">↗</span></button>').join('') : '<div class="cc-empty">'+(arch.doc ? '아직 보관한 작업이 없어요.<br>라라의 답변에서 보관을 눌러 첫 작업을 남겨 보세요.' : '작업 보관함을 불러오고 있어요.')+'</div>';
+  ccRenderCare(); ccRenderLeads(); ccRenderPc();
+  if (cc.settings) ccRenderSettings();
+}
+function ccRenderCare() {
+  const data=cc.care;
+  if (!data) { ccEl('ccBrief').innerHTML='<p>오늘의 고객 자료를 확인하고 있어요.</p>'; return; }
+  if (!data.ok) { ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>—</strong><span>오늘 안부 대상</span></div></div><p>'+ccEscape(data.error || '고객 자료를 불러오지 못했습니다.')+'</p>'; return; }
+  const plans=(data.plans || []).filter(p=>p.day===data.today);
+  // 계획별 목록은 잘릴 수 있다. 고객 수는 서버가 전체 명단에서 중복 제거해 집계한다.
+  ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>'+(data.todayCustomerCount ?? '—')+'<small>명</small></strong><span>오늘 안부 대상</span></div><div class="cc-metric"><strong>'+plans.length+'<small>건</small></strong><span>오늘 안부 계획</span></div></div><p>발송 가능 '+(data.todayReadyCustomerCount ?? '확인 필요')+'명 · 대상자와 문구를 확인해 주세요.</p>';
+}
+async function ccLoadCare() {
+  if(cc.careLoading) return;
+  cc.careLoading=true;
+  try { const r=await laraApi('/api/care/today?days=0'); cc.care=r.ok && r.data ? r.data : {ok:false,error:r.data?.error || '고객 자료를 불러오지 못했습니다.'}; cc.careAt=Date.now(); ccRenderCare(); }
+  finally { cc.careLoading=false; }
+}
+function ccRenderPc() {
+  const badge=ccEl('cxWorkStatus');
+  ccEl('ccPcStatus').textContent=cx.job ? (badge?.textContent || '작업 상태 확인 중').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim() : cx.status ? cx.status.installed ? '코덱스가 설치되어 있습니다. 작업을 시작할 수 있어요.' : '코덱스 설치를 확인해 주세요. PC 작업에서 연결 방법을 볼 수 있습니다.' : '작업 도우미 연결을 확인하고 있어요.';
+  ccEl('ccPcTag').textContent=cx.status?.installed===false ? '연결 필요' : ({running:'작업 중',done:'완료',error:'확인 필요',idle:'대기'})[badge?.dataset.state] || '대기';
+}
+function ccRenderSettings() {
+  const s=cc.settings;
+  ccEl('ccGreeting').textContent=s.profile.name+' 님의 지휘소';
+  ccEl('ccProfileName').textContent=s.profile.name+' '+s.profile.role;
+  ccEl('ccProfileBranch').textContent=s.profile.branch;
+  ccEl('ccThreadHandle').textContent='@'+s.threadHandle;
+  ccEl('ccMarketingHandle').textContent='@'+s.threadHandle;
+  ccEl('ccThreadLink').href='https://www.threads.net/@'+encodeURIComponent(s.threadHandle);
+  ccEl('ccProvider').value=s.provider;
+  ccEl('ccProviderNote').textContent=s.provider==='codex' ? '설치된 코덱스의 로그인·작업 상태를 사용합니다.' : '선택한 도우미의 확장 슬롯입니다. 실행 연결을 준비 중이며 코덱스로 대신 실행하지 않습니다.';
+  ccEl('ccQuickTools').innerHTML=s.tools.map(t=>'<button class="cc-button" type="button" data-cc-tool="'+t.id+'">'+ccIcon('tools')+ccEscape(t.name)+'</button>').join('');
+  ccEl('ccToolList').innerHTML=s.tools.map(t=>'<article class="cc-card"><h2>'+ccIcon('tools')+ccEscape(t.name)+'</h2><p class="cc-muted">'+ccEscape(t.target || '실행 위치를 지정해 주세요.')+'</p><div class="cc-inline"><button class="cc-primary" type="button" data-cc-tool="'+t.id+'">'+(t.target?'실행':'연결 설정')+'</button><button class="cc-button" type="button" data-cc-edit-tool="'+t.id+'">설정 수정</button></div></article>').join('');
+  const providerSelect=ccEl('ccPcProvider');
+  if(providerSelect) providerSelect.value=s.provider;
+  const extension=s.provider!=='codex';
+  ccEl('cxRunBtn').disabled=extension || !!(cx.job && cx.job.state==='running') || !(cx.status?.installed && cx.status.runnable !== false);
+  ccEl('ccPcProviderNote').textContent=ccEl('ccProviderNote').textContent;
+}
+async function ccSaveSettings(patch) {
+  const r=await laraApi('/api/local/command-settings',{method:'PUT',body:patch});
+  if(!r.ok || !r.data?.settings) throw new Error(r.data?.error || '설정을 저장하지 못했습니다.');
+  cc.settings=r.data.settings; ccRenderSettings(); return true;
+}
+async function ccLoadSettings() {
+  const r=await laraApi('/api/local/command-settings');
+  if(r.ok && r.data?.settings){cc.settings=r.data.settings;ccRender();}
+  else showToast('지휘소 설정을 불러오지 못했습니다. 새로고침해 주세요.');
+}
+async function ccSelectProvider(value) {
+  try { await ccSaveSettings({provider:value}); }
+  catch(e) { showToast(e.message); ccRenderSettings(); }
+}
+function ccOpenModal(title, fields, submit) {
+  cc.modalReturn=document.activeElement;
+  ccEl('ccModalTitle').textContent=title; ccEl('ccFormFields').innerHTML=fields; ccEl('ccFormError').textContent='';
+  ccEl('ccForm').onsubmit=async e=> { e.preventDefault(); const button=e.submitter; if(button) button.disabled=true; try { await submit(new FormData(e.target)); ccCloseModal(); } catch(err) { ccEl('ccFormError').textContent=err.message; } finally { if(button) button.disabled=false; } };
+  ccEl('ccModal').classList.add('open'); ccEl('ccFormFields').querySelector('input,select,textarea')?.focus();
+}
+function ccCloseModal() { ccEl('ccModal').classList.remove('open'); cc.modalReturn?.focus(); }
+function ccField(label,name,value='',extra='') { return '<label class="cc-field">'+label+'<input name="'+name+'" value="'+ccEscape(value)+'" '+extra+'></label>'; }
+function ccOpenSettings() {
+  if(!cc.settings) return showToast('설정을 불러온 후 다시 시도해 주세요.');
+  const s=cc.settings;
+  ccOpenModal('프로필 · 스레드 계정',ccField('이름','name',s.profile.name,'required maxlength="40"')+ccField('직함','role',s.profile.role,'required maxlength="40"')+ccField('소속','branch',s.profile.branch,'required maxlength="60"')+ccField('스레드 아이디 (@ 제외)','handle',s.threadHandle,'required pattern="[a-zA-Z0-9._]+" maxlength="60"'),async form=>ccSaveSettings({profile:{name:form.get('name'),role:form.get('role'),branch:form.get('branch')},threadHandle:form.get('handle')}));
+}
+function ccEditTool(id) {
+  const t=cc.settings?.tools.find(t=>t.id===id); if(!t) return;
+  ccOpenModal('도구 연결 설정',ccField('도구 이름','name',t.name,'required maxlength="60"')+ccField('웹 주소 또는 실행 파일 전체 경로','target',t.target,'maxlength="1000" placeholder="https://… 또는 C:\\…\\프로그램.exe"')+'<p>전기차 업무센터는 EVWorkCenter 실행 파일을 지정하세요. 비워 두면 연결이 해제됩니다.</p>',async form=>ccSaveSettings({tools:[{id,name:form.get('name'),target:form.get('target')}]}));
+}
+async function ccOpenTool(id) {
+  const t=cc.settings?.tools.find(t=>t.id===id); if(!t) return showToast('도구 설정을 불러오지 못했습니다. 새로고침해 주세요.');
+  if(!t.target) return ccEditTool(id);
+  // 웹 주소는 클릭 이벤트 안에서 열어 팝업 차단을 피한다. 서버에서 검증된 주소만 저장된다.
+  if(/^https?:\/\//i.test(t.target)) { window.open(t.target,'_blank','noopener'); return; }
+  const r=await laraApi('/api/local/tools/open',{method:'POST',body:{id}});
+  showToast(r.ok ? '프로그램을 실행했습니다.' : r.data?.error || '프로그램을 실행하지 못했습니다.');
+}
+function ccRenderLeads() {
+  const query=(ccEl('ccLeadQuery')?.value || '').toLowerCase(); const stage=ccEl('ccLeadFilter')?.value;
+  const items=(dash.doc?.leads || []).filter(l=>(!stage || (l.stage || 'new')===stage) && (l.handle+' '+l.note+' '+l.source).toLowerCase().includes(query));
+  ccEl('ccLeadList').innerHTML=items.length ? items.map(l=>'<div class="cc-lead-row"><div><b>'+ccEscape(l.handle || '이름 없음')+'</b><p>'+ccEscape(l.note)+'</p><small class="cc-muted">'+ccEscape(l.source==='threads'?'스레드':l.source || '유입 경로 미지정')+' · '+ccEscape(l.date || '날짜 미지정')+'</small></div><span class="cc-tag">'+CC_STAGES[l.stage || 'new']+'</span><button class="cc-button" type="button" data-cc-edit-lead="'+ccEscape(l.id)+'">수정</button><button class="cc-button" type="button" data-cc-delete-lead="'+ccEscape(l.id)+'">삭제</button></div>').join('') : '<div class="cc-empty">'+(dash.doc ? '표시할 가망고객이 없습니다. 고객을 직접 등록해 보세요.' : '가망고객을 불러오는 중입니다.')+'</div>';
+}
+function ccEditLead(id) {
+  if(!dash.doc) return showToast('고객 목록을 불러온 후 다시 시도해 주세요.');
+  const lead=dash.doc.leads.find(l=>l.id===id) || {};
+  ccOpenModal(id?'가망고객 수정':'가망고객 등록',ccField('이름 또는 아이디','handle',lead.handle,'required maxlength="60"')+ccField('유입 경로','source',lead.source,'maxlength="40" placeholder="예: 소개, 방문, threads"')+'<label class="cc-field">상담 단계<select name="stage">'+Object.entries(CC_STAGES).map(([key,label])=>'<option value="'+key+'"'+((lead.stage || 'new')===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+ccField('등록일','date',lead.date || dashToday(),'type="date"')+'<label class="cc-field">메모<textarea name="note" maxlength="300">'+ccEscape(lead.note || '')+'</textarea></label>',async form=> {
+    if(id && !dash.doc.leads.some(l=>l.id===id)) throw new Error('다른 창에서 삭제된 고객입니다. 목록을 새로 확인해 주세요.');
+    const next={id:id || dashNewId('ld'),handle:form.get('handle'),source:form.get('source'),stage:form.get('stage'),date:form.get('date'),note:form.get('note')};
+    const leads=id ? dash.doc.leads.map(l=>l.id===id?next:l) : [...dash.doc.leads,next];
+    const ok=await dashCommit({...dash.doc,leads}); if(!ok) throw new Error('고객을 저장하지 못했습니다. 입력 내용을 유지했습니다.');
+  });
+}
+function ccDeleteLead(id) {
+  const lead=dash.doc?.leads.find(l=>l.id===id);
+  if(lead && window.confirm((lead.handle || '선택한 고객')+'을 가망고객 목록에서 삭제할까요?')) dashAct('del-lead',id);
+}
+function ccRefresh() { dashLoad(false); archLoad(false); ccLoadCare(); ccLoadSettings(); cxRefresh(false); }
+function ccInstall() {
+  document.body.classList.add('command-center');
+  const fragment=document.createElement('div'); fragment.innerHTML=CC_TEMPLATE;
+  ccEl('main').prepend(fragment.querySelector('.cc-topbar'));
+  const pane=ccEl('paneDoc');
+  fragment.querySelectorAll('.cc-page').forEach(el=>pane.prepend(el));
+  document.body.append(fragment.querySelector('#ccModal'));
+  ccEl('ccDutyMount').append(ccEl('dashBar'));
+  ccEl('ccArchiveMount').append(ccEl('archBar'));
+  ccEl('sbScroll').innerHTML='<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav" aria-label="주 메뉴">'+Object.entries(CC_LABELS).filter(([key])=>!['single','compare','reply'].includes(key)).map(([key,label])=>'<button type="button" data-cc-view="'+key+'" onclick="setView(\''+key+'\')" data-icon="'+({home:'home',chat:'chat',care:'users',leads:'users',marketing:'threads',archive:'archive',tools:'tools',codex:'terminal'})[key]+'">'+label+'</button>').join('')+'</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.</div>';
+  document.querySelector('.sb-brand').innerHTML='<b>라라톡</b><span>판매마스터의 업무 공간</span>';
+  ccEl('sbAva').innerHTML=ccIcon('home');
+  document.querySelector('.sb-owner').innerHTML='<span class="cc-profile-avatar">'+ccIcon('users')+'</span><button class="cc-profile-button" type="button" onclick="ccOpenSettings()" aria-label="프로필 수정"><b id="ccProfileName">김성빈 판매마스터</b><small id="ccProfileBranch">광주 어등대리점</small></button>';
+  ccEl('chatName').textContent='라라 비서';
+  const oldHead=window.laraUpdateHead; window.laraUpdateHead=function(){oldHead();ccEl('chatName').textContent='라라 비서';ccEl('chatAva').innerHTML=ccIcon('chat');ccEl('sbAva').innerHTML=ccIcon('home');};
+  window.chatRevealComposer=function(text){ccToggleChat(true);const ta=ccEl('chatInput');if(typeof text==='string' && text) chatWritePrompt(text,ta);ta.focus();laraScroll(true);return ta;};
+  const close=document.createElement('button'); close.type='button'; close.className='icon-btn cc-close-dock'; close.setAttribute('aria-label','비서 채팅 접기'); close.onclick=()=>ccToggleChat(false); close.innerHTML=ccIcon('close'); document.querySelector('.chat-head-actions').append(close);
+  ccEl('chatComposer').insertAdjacentHTML('beforeend','<div class="cc-chat-quick" aria-label="빠른 액션"><button type="button" onclick="setView(\'care\')" data-icon="users">고객·안부</button><button type="button" onclick="setView(\'single\')" data-icon="file">견적 안내</button><button type="button" onclick="setView(\'archive\')" data-icon="archive">작업 보관함</button><button type="button" onclick="setView(\'tools\')" data-icon="tools">내 도구</button></div>');
+  ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar"><label class="cc-field">작업 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스</option><option value="claude">클로드 CLI · 확장 슬롯</option><option value="gemini">제미나이 CLI · 확장 슬롯</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
+  const oldApply=window.layoutApply; window.layoutApply=function(){oldApply(); ccApplyLayout();};
+  const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); cxRefresh(false); } ccApplyLayout(); };
+  // 모든 실행 경로(버튼·Enter·라라에서 전달)에 동일한 제공자 선택을 적용한다.
+  const oldRun=window.cxRun; window.cxRun=function(){ if(cc.settings?.provider!=='codex') return showToast('선택한 도우미의 실행 연결은 준비 중입니다. 코덱스를 선택하면 기존 PC 작업을 사용할 수 있습니다.'); return oldRun.apply(this,arguments); };
+  const oldDashBody=window.dashRenderBody; window.dashRenderBody=function(){ oldDashBody(); const memo=ccEl('dashBody').querySelector('.dash-sec:nth-child(4)'); if(memo) ccEl('ccMemoMount').replaceChildren(memo); ccRender(); };
+  const oldDashHead=window.dashRenderHead; window.dashRenderHead=function(){oldDashHead();ccRender();};
+  ccEl('ccMemoMount').addEventListener('click',e=>{const btn=e.target.closest('[data-act]'); if(btn) dashAct(btn.dataset.act,btn.dataset.id);});
+  ccEl('ccMemoMount').addEventListener('input',e=>{if(e.target.id==='dashNote') dashNoteChanged(e.target.value);});
+  const oldArchRender=window.archRender; window.archRender=function(){oldArchRender(); ccRender();};
+  const oldPcRender=window.cxRenderWorkStatus; window.cxRenderWorkStatus=function(){oldPcRender(); ccRenderPc(); if(cc.settings) ccRenderSettings();};
+  const oldPcStatus=window.cxRenderStatus; window.cxRenderStatus=function(){oldPcStatus.apply(this,arguments);ccRenderPc();if(cc.settings) ccRenderSettings();};
+  document.addEventListener('click',e=>{ const node=e.target.closest('[data-cc-archive],[data-cc-tool],[data-cc-edit-tool],[data-cc-edit-lead],[data-cc-delete-lead]'); if(!node) return; if(node.dataset.ccArchive) archOpen(node.dataset.ccArchive); if(node.dataset.ccTool) ccOpenTool(node.dataset.ccTool); if(node.dataset.ccEditTool) ccEditTool(node.dataset.ccEditTool); if(node.dataset.ccEditLead) ccEditLead(node.dataset.ccEditLead); if(node.dataset.ccDeleteLead) ccDeleteLead(node.dataset.ccDeleteLead); });
+  ccEl('archViewBody').addEventListener('click',e=>{const image=e.target.closest('img.md-img');if(image){lbImage(image.currentSrc || image.src,image.alt);return;}const link=e.target.closest('a[href^="/api/local/attachment?"]');if(link){e.preventDefault();const url=new URL(link.href);lbFile(link.textContent,url.searchParams.get('path') || '',link.getAttribute('href'));}});
+  ccEl('ccModal').addEventListener('click',e=>{if(e.target===ccEl('ccModal')) ccCloseModal();});
+  ccEl('ccModal').addEventListener('keydown',e=>{ if(e.key!=='Tab') return; const fields=[...ccEl('ccModal').querySelectorAll('button,input,textarea,select')].filter(el=>!el.disabled); const first=fields[0],last=fields.at(-1); if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();} });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && ccEl('ccModal').classList.contains('open')) ccCloseModal();});
+  lara.es?.addEventListener('command-settings',e=>{try{cc.settings=JSON.parse(e.data);ccRenderSettings();}catch{}});
+  ccHydrateIcons();
+  currentView=CC_LABELS[currentView]?currentView:'home';
+  ccApplyLayout(); dashRender(); ccRender();
+  ccLoadSettings();
+  ccLoadCare(); cxEvents(); cxRefresh(false);
+  if(currentView==='care') careEnter();
+  if(currentView==='codex') cxEnter();
+  cc.day=dashToday();
+  setInterval(()=>{ if(document.hidden) return; if(cc.day!==dashToday()){cc.day=dashToday();ccRefresh();} else if(currentView==='home' && Date.now()-cc.careAt>60000) ccLoadCare(); },30000);
+  // 장식용 이모지만 플랫 SVG로 교체한다. 고객 대화·문서·입력 내용은 보존한다.
+  const emoji=/[\p{Extended_Pictographic}][\uFE0F\u200D\p{Extended_Pictographic}]*/gu;
+  function cleanIcons(root) {
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const nodes=[]; let node;
+    while((node=walker.nextNode())) { const el=node.parentElement; if(!el || el.closest('script,style,svg,textarea,pre,.arch-view-body,.md-body,.care-msg,.pcard-body,.msg-box,.preview-header,.preview-sub') || (!el.closest('button,label,h1,h2,h3,h4,.sec-title,.cx-empty,.cx-guide,.conn-card-head,.arch-title,.chat-head-main,.cx-work-status') && !el.classList.contains('lb-ico'))) continue; emoji.lastIndex=0; if(emoji.test(node.textContent)) nodes.push(node); }
+    for(const n of nodes) { const text=n.textContent; const frag=document.createDocumentFragment(); let at=0; emoji.lastIndex=0; for(const match of text.matchAll(emoji)){frag.append(document.createTextNode(text.slice(at,match.index)));const span=document.createElement('span');span.innerHTML=ccIcon('file');frag.append(span.firstChild);at=match.index+match[0].length;}frag.append(document.createTextNode(text.slice(at)));n.replaceWith(frag); }
+  }
+  cleanIcons(document.body);
+  let queued=false; const observer=new MutationObserver(()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;observer.disconnect();cleanIcons(document.body);observer.observe(document.body,{subtree:true,childList:true,characterData:true});});}); observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+}
+ccInstall();
 
 </script>
 </body>

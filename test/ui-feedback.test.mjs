@@ -155,3 +155,12 @@ test('메모 저장 응답은 그 사이 추가한 할 일을 덮지 않는다',
   await task;
   assert.equal(app.run('dash.doc.tasks[0].text'), '새 할 일');
 });
+
+test('체크리스트 저장 실패: 이전 목록을 복원하고 입력 중 메모는 보존한다', async()=>{
+  const app=dashboard(async()=>({ok:false}));
+  app.run("dashNoteChanged('보존할 메모')");
+  const ok=await app.run("dashCommit({ ...dash.doc, tasks: [{id:'unsaved',text:'저장 실패'}] })");
+  assert.equal(ok,false);
+  assert.equal(app.run('dash.doc.tasks.length'),0);
+  assert.equal(app.run('dash.doc.note'),'보존할 메모');
+});

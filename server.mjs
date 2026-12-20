@@ -18,6 +18,7 @@ import * as dashboard from './lib/dashboard.mjs';
 import * as workArchive from './lib/work-archive.mjs';
 import * as codexlib from './lib/codex.mjs';
 import * as customerCare from './lib/customer-care.mjs';
+import * as commandCenter from './lib/command-center.mjs';
 // 화면(partial-chat.js)과 같은 경로 규칙 — public/lara-paths.js 한 곳에서 온다.
 import laraPaths from './public/lara-paths.js';
 import { runUpdate, prepareServerRestart } from './update.mjs';
@@ -972,6 +973,38 @@ async function handleApi(req, res, urlObj) {
   const p = urlObj.pathname;
   const method = req.method || 'GET';
 
+  if (p === '/api/local/command-settings' && method === 'GET') {
+    return sendJson(res, 200, { ok: true, settings: commandCenter.sanitizeSettings(store.readJson(path.join(paths.home, 'command-settings.json')) || {}) });
+  }
+  if (p === '/api/local/command-settings' && method === 'PUT') {
+    const file = path.join(paths.home, 'command-settings.json');
+    const patch = await readJsonBody(req);
+    const settings = commandCenter.mergeSettings(store.readJson(file) || {}, patch);
+    try {
+      for (const tool of settings.tools) if (tool.target) commandCenter.toolTarget(tool.target);
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+    store.writeJson(file, settings);
+    broadcast('command-settings', settings);
+    return sendJson(res, 200, { ok: true, settings });
+  }
+  if (p === '/api/local/tools/open' && method === 'POST') {
+    const body = await readJsonBody(req);
+    const settings = commandCenter.sanitizeSettings(store.readJson(path.join(paths.home, 'command-settings.json')) || {});
+    const tool = settings.tools.find(t => t.id === body.id);
+    try {
+      if (!tool?.target) throw new Error('먼저 도구의 실행 위치를 지정해 주세요.');
+      const target = commandCenter.toolTarget(tool.target);
+      if (target.kind === 'url') return sendJson(res, 200, { ok: true, url: target.value });
+      if (process.platform !== 'win32' || !fs.existsSync(target.value) || !fs.statSync(target.value).isFile()) throw new Error('이 PC에서 실행 파일을 찾지 못했습니다. 도구 설정을 확인해 주세요.');
+      await new Promise((resolve, reject) => {
+        const child = spawn(target.value, [], { cwd: path.dirname(target.value), detached: true, stdio: 'ignore', windowsHide: true });
+        child.once('error', reject);
+        child.once('spawn', () => { child.unref(); resolve(); });
+      });
+      return sendJson(res, 200, { ok: true });
+    } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
+  }
+
   if (p === '/api/health') {
     return sendJson(res, 200, { app: 'raratalk-pc', version: VERSION, port: app.port, pid: process.pid, instance, phase: app.phase });
   }
@@ -1512,6 +1545,12 @@ async function main() {
   app.port = picked.port;
   writeRuntime();
   store.log(`라라톡 PC 시작 — http://${HOST}:${app.port} (Node ${process.version})`);
+  const browserArg = process.argv.find(arg => /^--browser=(edge|chrome)$/.test(arg));
+  if (browserArg) process.env.RARATALK_BROWSER = browserArg.split('=')[1];
+  if (process.env.LARATALK_LAUNCHED !== '1' && process.env.LARATALK_NO_BROWSER !== '1' && (browserArg || process.env.RARATALK_BROWSER)) {
+    const { openWindow } = await import('./launch.mjs');
+    openWindow(app.port);
+  }
 
   app.session = loadSession();
   if (app.session) {

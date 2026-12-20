@@ -46,7 +46,7 @@ let estjs = between(src, 'const DEFAULT_CARS = [', '</script>');
 // ── 기존 스크립트에서 탭 이름만 새 구성에 맞춘다 ─────────────────────────────
 estjs = estjs.replace(
   'let currentView = sessionStorage.getItem("est_view") || "single";',
-  'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["single","compare","reply","care","chat","codex"].includes(v)) return v; } catch {} return "chat"; })();',
+  'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","archive","tools","single","compare","reply","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();',
 );
 estjs = estjs.replace(
   'document.getElementById("tabLara").classList.toggle("active", currentView === "lara");',
@@ -81,7 +81,7 @@ const cssCare = readPartial('partial-care.css');
 // 굵은 자리가 하나뿐이라 font-weight 800·900 이 뻥튀기(가짜 볼드)로 뭉개져 보인다.
 // 그래서 화면 CSS 의 800·900 은 700 으로 맞춘다(계층은 600·700 으로 유지).
 const capWeights = (s) => s.replace(/font-weight:\s*(800|900)\b/g, 'font-weight: 700');
-const cssAll = capWeights([css, cssShell, cssExtra, cssDash, cssCodex, cssCare].join('\n'));
+const cssAll = capWeights([css, cssShell, cssExtra, cssDash, cssCodex, cssCare, readPartial('partial-command.css')].join('\n'));
 if (/font-weight:\s*(800|900)\b/.test(cssAll)) throw new Error('굵기 정리가 덜 됐습니다');
 
 // ── 개인 연락처는 코드에 넣지 않는다 ────────────────────────────────────────
@@ -104,13 +104,14 @@ const header = `<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>RaraTalk PC · 라라톡 PC</title>
-<meta name="theme-color" content="#EFE9DB">
+<meta name="theme-color" content="#FAF7F0">
 <meta name="color-scheme" content="light">
 <!-- 라라랜드 가족 일러스트 아이콘 (assets 폴더 — server.mjs 가 내보낸다) -->
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/command-icon.svg" sizes="any">
 <!-- Pretendard 웹폰트: 있으면 또렷하게, 없으면(오프라인) 맑은 고딕으로 떨어진다.
      media="print" + onload 로 두어 인터넷이 느리거나 끊겨도 화면이 먼저 뜬다. -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -412,7 +413,7 @@ ${tail}
       <button class="conn-x" type="button" data-act="arch-close" aria-label="닫기">✕</button>
     </div>
     <div class="arch-view-meta" id="archViewMeta"></div>
-    <pre class="arch-view-body" id="archViewBody" tabindex="0"></pre>
+    <div class="arch-view-body md" id="archViewBody" tabindex="0"></div>
     <div class="arch-view-acts" id="archViewActs">
       <button class="btn-primary" type="button" data-act="arch-copy">📋 복사</button>
       <button class="btn-secondary" type="button" data-act="arch-edit">✏️ 고치기</button>
@@ -449,6 +450,10 @@ ${codexJs}
 </script>
 <script>
 ${dashJs}
+</script>
+<script>
+const CC_TEMPLATE = ${JSON.stringify(readPartial('command-center.html'))};
+${readPartial('partial-command.js')}
 </script>
 </body>
 </html>

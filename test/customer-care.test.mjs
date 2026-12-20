@@ -306,6 +306,22 @@ test('월 단위 안부: 삭제된 고객만 빼고 전체가 대상이다', asy
 
 /* ── 발송 가능 여부 ─────────────────────────────────────────────────── */
 
+test('지휘소 오늘 집계: 계획 중복·명단 잘림·미동의를 고려해 고객별로 센다', async () => {
+  const {dir,file,db}=makeDb();
+  addCustomer(db,{name:'고객가',phone:'01011112222'});
+  addCustomer(db,{name:'고객나',phone:'01022223333',consent:'미확인'});
+  for(const rule of ['monthly','season']) addPlan(db,{key:rule+':'+TODAY,rule,name:rule,day:TODAY,template:'안녕하세요'});
+  db.close();
+  try {
+    const out=await care.today({today:TODAY,days:0,dbPath:file,now:NOW,limit:1});
+    assert.equal(out.ok,true);
+    assert.equal(out.plans.length,2);
+    assert.ok(out.plans.every(p=>p.truncated));
+    assert.equal(out.todayCustomerCount,2);
+    assert.equal(out.todayReadyCustomerCount,1);
+  } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});
+
 test('발송 가능 판정: 동의·번호·중복·기발송·최근 문자를 사유로 막는다', async () => {
   const { dir, file, db } = makeDb();
   addRule(db, { key: 'monthly', name: '매월 전체 안부', template: T.monthly });
