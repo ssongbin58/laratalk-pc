@@ -15,7 +15,7 @@ const cc = { settings: JSON.parse(JSON.stringify(CC_DEFAULT_SETTINGS)), care: nu
 function ccProvider() { return cc.settings && cc.settings.provider === 'gemini' ? 'gemini' : 'codex'; }
 function ccProviderLabel(provider) { return (provider || ccProvider()) === 'gemini' ? '제미나이' : '코덱스'; }
 const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
-const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
+const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', doublepick:'더블픽 안내', mileage:'주행거리 패널티', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
 const CC_STAGES = { new:'새 문의', consulting:'상담 중', quote:'견적 안내', won:'계약 완료' };
 const CC_ICONS = {
   home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
@@ -36,6 +36,8 @@ const CC_ICONS = {
   link:'<path d="M13 4h7v7M20 4 10 14M10 5H4v15h15v-6"/>',
   scale:'<path d="M12 3v18M5 7h14M5 7l-3 6a3 3 0 0 0 6 0Zm14 0-3 6a3 3 0 0 0 6 0Z"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.8h4.3a2.2 2.2 0 0 1 0 4.4H9.5"/>',
+  road:'<path d="M7 3 4 21M17 3l3 18M12 4v3M12 10v3M12 16v4"/>',
 };
 function ccIcon(name) { return '<svg class="cc-icon" viewBox="0 0 24 24" aria-hidden="true">'+(CC_ICONS[name] || CC_ICONS.file)+'</svg>'; }
 function ccEl(id) { return document.getElementById(id); }
@@ -44,13 +46,13 @@ function ccHydrateIcons(root = document) { root.querySelectorAll('[data-icon]').
 function ccApplyLayout() {
   if (!ccEl('commandView')) return;
   const view = CC_LABELS[currentView] ? currentView : 'home';
-  const isDoc = ['care','codex','single','compare','reply'].includes(view);
+  const isDoc = ['care','codex','single','compare','reply','doublepick','mileage'].includes(view);
   ccEl('paneDoc').classList.remove('hidden');
   ccEl('chatView').classList.remove('hidden');
   document.querySelector('#paneDoc > .doc-head').classList.toggle('hidden',!isDoc);
   for (const [key,id] of Object.entries(CC_VIEWS)) ccEl(id).classList.toggle('hidden',key !== view);
   for (const [key,id] of Object.entries(LARA_DOC_VIEWS)) ccEl(id).classList.toggle('hidden',key !== view);
-  ccEl('docScroll').classList.toggle('hidden',!['single','compare','reply'].includes(view));
+  ccEl('docScroll').classList.toggle('hidden',!['single','compare','reply','doublepick','mileage'].includes(view));
   ccEl('carCard').classList.toggle('hidden',!['single','compare'].includes(view));
   ccEl('ccPageTitle').textContent = CC_LABELS[view];
   ccEl('docViewTitle').textContent = CC_LABELS[view];
@@ -252,7 +254,7 @@ function ccInstall() {
   document.body.append(fragment.querySelector('#ccModal'));
   ccEl('ccDutyMount').append(ccEl('dashBar'));
   ccEl('ccArchiveMount').append(ccEl('archBar'));
-  ccEl('sbScroll').innerHTML='<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav" aria-label="주 메뉴">'+Object.entries(CC_LABELS).filter(([key])=>!['single','compare','reply'].includes(key)).map(([key,label])=>'<button type="button" data-cc-view="'+key+'" onclick="setView(\''+key+'\')" data-icon="'+({home:'home',chat:'chat',care:'users',leads:'users',marketing:'threads',archive:'archive',tools:'tools',codex:'terminal'})[key]+'">'+label+'</button>').join('')+'</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.</div>';
+  ccEl('sbScroll').innerHTML='<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav" aria-label="주 메뉴">'+Object.entries(CC_LABELS).filter(([key])=>!['single','compare','reply'].includes(key)).map(([key,label])=>'<button type="button" data-cc-view="'+key+'" onclick="setView(\''+key+'\')" data-icon="'+({home:'home',chat:'chat',care:'users',leads:'users',marketing:'threads',archive:'archive',tools:'tools',codex:'terminal',doublepick:'coin',mileage:'road'})[key]+'">'+label+'</button>').join('')+'</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.</div>';
   document.querySelector('.sb-brand').innerHTML='<b>라라톡</b><span>판매마스터의 업무 공간</span>';
   ccEl('sbAva').innerHTML=ccIcon('home');
   document.querySelector('.sb-owner').innerHTML='<span class="cc-profile-avatar">'+ccIcon('users')+'</span><button class="cc-profile-button" type="button" onclick="ccOpenSettings()" aria-label="프로필 수정"><b id="ccProfileName">김성빈 판매마스터</b><small id="ccProfileBranch">광주 어등대리점</small></button>';

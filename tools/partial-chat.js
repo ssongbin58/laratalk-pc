@@ -1963,9 +1963,9 @@ const laraLayout = {
   sideOpen: false,
 };
 
-const LARA_DOC_VIEWS = { single: 'singleView', compare: 'compareView', reply: 'replyView', care: 'careView', codex: 'codexView' };
+const LARA_DOC_VIEWS = { single: 'singleView', compare: 'compareView', reply: 'replyView', doublepick: 'doublepickView', mileage: 'mileageView', care: 'careView', codex: 'codexView' };
 const LARA_DOC_TABS = { single: 'dtabSingle', compare: 'dtabCompare', reply: 'dtabReply', care: 'dtabCare', codex: 'dtabCodex' };
-const LARA_DOC_LABELS = { single: '📄 단일 안내', compare: '⚖️ 차종 비교', reply: '✉️ 답문의', care: '📋 안부 · 고객', codex: '🛠️ PC 작업' };
+const LARA_DOC_LABELS = { single: '📄 단일 안내', compare: '⚖️ 차종 비교', reply: '✉️ 답문의', doublepick: '🪙 더블픽 안내', mileage: '🛣️ 주행거리 패널티', care: '📋 안부 · 고객', codex: '🛠️ PC 작업' };
 const LARA_TOP_TABS = { chat: 'tabChat', single: 'tabSingle', compare: 'tabCompare', reply: 'tabReply', care: 'tabCare', codex: 'tabCodex' };
 
 function layoutMode() {
@@ -2017,7 +2017,7 @@ function layoutApply() {
   const cardBtn = document.getElementById('cardBtn');
   if (cardBtn) cardBtn.classList.toggle('hidden', isPane);
   const carCard = document.getElementById('carCard');
-  if (carCard) carCard.classList.toggle('hidden', docView === 'reply' || isPane);
+  if (carCard) carCard.classList.toggle('hidden', docView === 'reply' || docView === 'doublepick' || docView === 'mileage' || isPane);
   for (const [key, id] of Object.entries(LARA_DOC_TABS)) {
     const btn = document.getElementById(id);
     if (btn) btn.classList.toggle('active', key === docView);

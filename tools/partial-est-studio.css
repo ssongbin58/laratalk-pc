@@ -50,3 +50,25 @@
   .est-total-grid { grid-template-columns:1fr; }
   .rt-back-btn { padding:6px 8px; }
 }
+
+/* 🧮 더블픽 · 주행거리 초과 패널티 안내 생성기 */
+.gen-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.gen-tile { background:#FAF7F0; border:1px solid var(--border); border-radius:10px; padding:10px; min-width:0; }
+.gen-tile small { display:block; font-size:10px; color:var(--muted); margin-bottom:4px; }
+.gen-tile b { display:block; font-size:13px; overflow-wrap:anywhere; }
+.gen-tile em { display:block; font-style:normal; font-size:10.5px; color:var(--muted); margin-top:3px; line-height:1.45; }
+.gen-tile.main { background:#FFF3D9; border-color:#F1DFB4; }
+.gen-tile.main b { color:var(--blue); font-size:14.5px; }
+.gen-tile.warn { background:#FDEEE8; border-color:#F1C9BC; }
+.gen-tile.warn b { color:var(--red); }
+.gen-banner { border-radius:10px; padding:10px 12px; font-size:12.5px; font-weight:700; line-height:1.55; margin-bottom:10px; border:1px solid #F1DFB4; background:#FFF7E4; color:#6B4A05; }
+.gen-banner.ok { background:#F1F7E8; border-color:#CFE0B8; color:#3F5B22; }
+.gen-banner.warn { background:#FDEEE8; border-color:#F1C9BC; color:var(--red); }
+.gen-tone-chips button { border:1px solid var(--border); background:#fff; color:var(--text); border-radius:999px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; }
+.gen-tone-chips button.active { border-color:var(--gold); background:#FFF3D9; color:#5B3D05; font-weight:700; }
+.gen-sub { font-size:11.5px; color:var(--muted); line-height:1.6; }
+.est-canvas-box { padding:10px; background:#F6F1E4; border-radius:14px; border:1px solid var(--border); margin-bottom:10px; }
+.est-canvas { display:block; width:100%; height:auto; border-radius:12px; border:1px solid var(--border); background:#fff; }
+.dp-dist-row { grid-template-columns:minmax(0,1fr) 128px 32px; }
+.doc-scroll .field select { width:100%; min-width:0; border:1px solid var(--border); background:var(--surface-sub); color:var(--text); border-radius:9px; padding:8px 10px; font-size:13.5px; font-family:inherit; }
+@media (max-width: 620px) { .gen-grid { grid-template-columns:1fr 1fr; } }

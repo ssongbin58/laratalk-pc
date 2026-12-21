@@ -873,6 +873,159 @@
       </div>
     </div>
   </div>
+  <!-- DOUBLE PICK VIEW (더블픽 월납지원 안내 생성기) -->
+  <div id="doublepickView" class="hidden">
+    <div class="est-layout">
+      <div class="est-stack">
+        <section class="step-card" id="dpStepInput">
+          <div class="step-head">
+            <span class="step-num">1</span>
+            <div><b>더블픽 조건 입력</b><small>모델·월납입금·1회차 할인·추가 지원금을 넣으면 월납지원 구조를 자동 계산합니다.</small></div>
+          </div>
+          <div class="field-grid">
+            <div class="field full">
+              <label>차종 / 모델명</label>
+              <input id="dpModel" oninput="dpUpdate('model', this.value)" placeholder="예: GV70 2026 2.5T AWD">
+            </div>
+            <div class="field full">
+              <label>브랜드 톤</label>
+              <div class="chip-group gen-tone-chips" id="dpToneChips" role="group" aria-label="브랜드 톤">
+                <button type="button" data-dp-tone="genesis" onclick="dpSetTone('genesis')">제네시스 차콜+골드</button>
+                <button type="button" data-dp-tone="hyundai" onclick="dpSetTone('hyundai')">현대 네이비+블루</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>기본 월납입금 (원)</label>
+              <input id="dpMonthly" type="number" class="mono" oninput="dpUpdate('monthly', this.value)">
+            </div>
+            <div class="field">
+              <label>약정거리 라벨 (선택)</label>
+              <input id="dpDistanceLabel" oninput="dpUpdate('distanceLabel', this.value)" placeholder="예: 연 10,000km">
+            </div>
+            <div class="field">
+              <label>기본 1회차 할인 (원)</label>
+              <input id="dpBaseDiscount" type="number" class="mono" oninput="dpUpdate('baseDiscount', this.value)">
+            </div>
+            <div class="field">
+              <label>추가 지원금 (원)</label>
+              <input id="dpExtra" type="number" class="mono" oninput="dpUpdate('extra', this.value)">
+            </div>
+            <div class="field">
+              <label>계약 기간 (개월)</label>
+              <input id="dpMonths" type="number" class="mono" oninput="dpUpdate('months', this.value)">
+            </div>
+          </div>
+        </section>
+        <section class="step-card" id="dpStepCompare">
+          <div class="step-head">
+            <span class="step-num">2</span>
+            <div><b>약정거리별 비교 (선택)</b><small>연 10,000km·15,000km·20,000km처럼 약정거리별 월납입금을 넣으면 함께 계산합니다. (최대 3개)</small></div>
+          </div>
+          <div class="preset-label">원클릭 프리셋</div>
+          <div class="preset-chips" id="dpDistancePresets" role="group" aria-label="약정거리 프리셋"></div>
+          <div class="item-list" id="dpDistanceList"></div>
+        </section>
+      </div>
+      <div class="est-stack">
+        <section class="step-card" id="dpStepResult">
+          <div class="step-head">
+            <span class="step-num">3</span>
+            <div><b>자동 계산 결과</b><small>입력하는 즉시 계산됩니다.</small></div>
+          </div>
+          <div id="dpSummary"></div>
+          <div id="dpCompareWrap" hidden style="margin-top:12px">
+            <div class="sec-title"><span>약정거리별 비교</span></div>
+            <div class="compare-wrap"><table class="compare-tbl" id="dpCompareTable"></table></div>
+          </div>
+        </section>
+        <section class="step-card">
+          <div class="step-head">
+            <span class="step-num">4</span>
+            <div><b>안내 이미지 · 카톡 멘트</b><small>이미지 저장·공유와 별표 없는 순수 텍스트 멘트 복사를 바로 할 수 있어요.</small></div>
+          </div>
+          <div class="est-canvas-box"><canvas id="dpPreviewCanvas" class="est-canvas" aria-label="더블픽 안내 이미지 미리보기"></canvas></div>
+          <div class="gen-sub" style="margin:-4px 0 10px">하단 연락처 바의 전화번호·이메일은 오른쪽 위 <b>명함</b> 버튼에 저장한 값으로 채워집니다.</div>
+          <div class="est-msg-actions">
+            <button type="button" class="btn-primary" onclick="dpSaveImage()">🖼️ 이미지 저장 (PNG)</button>
+            <button type="button" class="btn-secondary" onclick="dpShareImage()">📤 공유하기</button>
+            <button type="button" class="btn-secondary" onclick="selectMsg('dpMsgPreview')">📋 카톡 멘트 복사</button>
+          </div>
+          <div class="msg-box est-msg" id="dpMsgPreview"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MILEAGE VIEW (주행거리 초과 패널티 안내 생성기) -->
+  <div id="mileageView" class="hidden">
+    <div class="est-layout">
+      <div class="est-stack">
+        <section class="step-card" id="mlStepInput">
+          <div class="step-head">
+            <span class="step-num">1</span>
+            <div><b>주행거리 조건 입력</b><small>계약기간을 고르면 기준 주행거리(연 20,000km)가 자동 계산됩니다. 예상 총 주행거리를 넣어 초과 감가를 확인하세요.</small></div>
+          </div>
+          <div class="field-grid">
+            <div class="field full">
+              <label>차종 / 상품명</label>
+              <input id="mlModel" oninput="mlUpdate('model', this.value)" placeholder="예: 디 올 뉴 아반떼 차량반납 유예형">
+            </div>
+            <div class="field">
+              <label>신차가격 (MSRP, 원)</label>
+              <input id="mlMsrp" type="number" class="mono" oninput="mlUpdate('msrp', this.value)">
+            </div>
+            <div class="field">
+              <label>계약기간</label>
+              <select id="mlYears" onchange="mlUpdate('years', this.value)">
+                <option value="2">2년 (기준 40,000km)</option>
+                <option value="3">3년 (기준 60,000km)</option>
+                <option value="4">4년 (기준 80,000km)</option>
+                <option value="5">5년 (기준 100,000km)</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label>예상 총 주행거리 (km)</label>
+              <input id="mlExpected" type="number" class="mono" oninput="mlUpdate('expected', this.value)">
+            </div>
+          </div>
+          <div class="preset-label">빠른 예상 주행거리</div>
+          <div class="preset-chips" id="mlPresets" role="group" aria-label="예상 주행거리 프리셋"></div>
+        </section>
+        <section class="step-card" id="mlStepRule">
+          <div class="step-head">
+            <span class="step-num">2</span>
+            <div><b>계산 기준</b><small>아래 기준으로 초과 주행거리·감가율·감가금액을 계산합니다.</small></div>
+          </div>
+          <div class="gen-sub" id="mlInfo"></div>
+        </section>
+      </div>
+      <div class="est-stack">
+        <section class="step-card" id="mlStepResult">
+          <div class="step-head">
+            <span class="step-num">3</span>
+            <div><b>자동 계산 결과</b><small>입력하는 즉시 계산됩니다.</small></div>
+          </div>
+          <div id="mlBanner"></div>
+          <div id="mlSummary"></div>
+        </section>
+        <section class="step-card">
+          <div class="step-head">
+            <span class="step-num">4</span>
+            <div><b>안내 이미지 · 카톡 멘트</b><small>구간별 예시표·TIP 박스·하단 연락처 바가 이미지에 함께 들어갑니다.</small></div>
+          </div>
+          <div class="est-canvas-box"><canvas id="mlPreviewCanvas" class="est-canvas" aria-label="주행거리 초과 패널티 안내 이미지 미리보기"></canvas></div>
+          <div class="gen-sub" style="margin:-4px 0 10px">하단 연락처 바의 전화번호·이메일은 오른쪽 위 <b>명함</b> 버튼에 저장한 값으로 채워집니다.</div>
+          <div class="est-msg-actions">
+            <button type="button" class="btn-primary" onclick="mlSaveImage()">🖼️ 이미지 저장 (PNG)</button>
+            <button type="button" class="btn-secondary" onclick="mlShareImage()">📤 공유하기</button>
+            <button type="button" class="btn-secondary" onclick="selectMsg('mlMsgPreview')">📋 카톡 멘트 복사</button>
+          </div>
+          <div class="msg-box est-msg" id="mlMsgPreview"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
 <!-- LARA CHAT VIEW -->
 <!-- Add Car Modal -->
 <div class="modal-backdrop" id="addModal">
@@ -1187,7 +1340,7 @@ function showToast(msg) {
 }
 
 /* ── 뒤로가기(브라우저 history + 상단 ← 뒤로 단추) ────────────────── */
-const RT_VIEW_NAMES = { home: "지휘소", single: "단일 안내", compare: "차종 비교", reply: "답문의", care: "고객·안부", codex: "PC 작업", chat: "라라 채팅", leads: "가망고객", marketing: "스레드·마케팅", archive: "작업 보관함", tools: "내 도구 모음", lara: "라라 채팅" };
+const RT_VIEW_NAMES = { home: "지휘소", single: "단일 안내", compare: "차종 비교", doublepick: "더블픽 안내", mileage: "주행거리 패널티", reply: "답문의", care: "고객·안부", codex: "PC 작업", chat: "라라 채팅", leads: "가망고객", marketing: "스레드·마케팅", archive: "작업 보관함", tools: "내 도구 모음", lara: "라라 채팅" };
 let rtNavReady = false;
 function rtValidView(v) { return Object.prototype.hasOwnProperty.call(RT_VIEW_NAMES, v); }
 function rtHistoryState(view, depth) { return { raratalkEstimate: true, view, depth }; }
@@ -1906,6 +2059,8 @@ function renderAll() {
   renderCompare();
   renderReply();
   if (typeof rtSyncBack === "function") rtSyncBack();
+  if (typeof dpRender === "function") dpRender();
+  if (typeof mlRender === "function") mlRender();
 }
 
 /** 단일 안내·차종 비교가 같은 단계별 편집기를 함께 쓴다(보이는 화면 쪽으로 옮겨 붙임). */
@@ -2077,6 +2232,819 @@ function downloadInfographic() {
   a.click();
   a.remove();
   showToast("안내표 이미지를 저장했어요!");
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   🧮 안내 이미지 생성기
+     A. 더블픽(월납지원) 안내 생성기 — 월납지원 구조 자동 계산 + 안내 이미지 + 카톡 멘트
+     B. 주행거리 초과 패널티 안내 생성기 — 초과 구간별 감가율·감가금액 + 안내 이미지 + 카톡 멘트
+   · 입력값은 이 브라우저의 localStorage에만 저장됩니다.
+   · 카톡 멘트에는 마크다운 별표(**)를 쓰지 않습니다.
+   ══════════════════════════════════════════════════════════════════════ */
+
+function genWon(n) { return Number(n || 0).toLocaleString("ko-KR") + "원"; }
+function genNum(n) { return Number(n || 0).toLocaleString("ko-KR"); }
+function genFont(size, weight) { return (weight ? weight + " " : "") + size + "px Pretendard, sans-serif"; }
+function genFooterText() {
+  const base = "현대자동차 어등대리점  |  김성빈 카마스터";
+  return (typeof LaraCard !== "undefined" && LaraCard && typeof LaraCard.footer === "function") ? LaraCard.footer(base) : base;
+}
+
+function genRoundRect(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(Number(r) || 0, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+function genBox(ctx, x, y, w, h, r, fill, stroke, lineWidth) {
+  genRoundRect(ctx, x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1.5; ctx.stroke(); }
+}
+function genFitFont(ctx, text, weight, startSize, minSize, maxWidth) {
+  let size = startSize;
+  ctx.font = genFont(size, weight);
+  while (size > minSize && ctx.measureText(text).width > maxWidth) {
+    size -= 1;
+    ctx.font = genFont(size, weight);
+  }
+  return size;
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   A. 더블픽(월납지원) 안내 생성기
+   ────────────────────────────────────────────────────────────────────── */
+const DP_TONES = {
+  genesis: { label: "제네시스 차콜+골드", bg: "#14161B", panel: "#1F232C", panel2: "#29303C", line: "#3A4150", accent: "#C9A25E", accentInk: "#1B1406", accentSoft: "#3A3122", text: "#F7F3EA", sub: "#B9BDC8" },
+  hyundai: { label: "현대 네이비+블루", bg: "#0B2545", panel: "#12365F", panel2: "#1B4A7C", line: "#28598C", accent: "#4EA1F0", accentInk: "#04182E", accentSoft: "#143C66", text: "#F5F9FF", sub: "#AFC7E2" }
+};
+const DP_DEFAULTS = { model: "GV70 2026 2.5T AWD", tone: "genesis", monthly: 1750000, distanceLabel: "연 10,000km", baseDiscount: 16790000, extra: 0, months: 24, rows: [] };
+const DP_DISTANCE_PRESETS = [
+  { id: "d10", label: "연 10,000km" },
+  { id: "d15", label: "연 15,000km" },
+  { id: "d20", label: "연 20,000km" }
+];
+let dpState = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem("est_dp_v1") || "null");
+    if (raw && typeof raw === "object") {
+      const base = JSON.parse(JSON.stringify(DP_DEFAULTS));
+      Object.assign(base, raw);
+      base.model = String(base.model || "");
+      base.distanceLabel = String(base.distanceLabel || "");
+      base.monthly = Math.max(0, Number(base.monthly) || 0);
+      base.baseDiscount = Math.max(0, Number(base.baseDiscount) || 0);
+      base.extra = Math.max(0, Number(base.extra) || 0);
+      base.months = Math.max(1, Math.min(60, Math.round(Number(base.months) || 24)));
+      if (!DP_TONES[base.tone]) base.tone = "genesis";
+      base.rows = Array.isArray(raw.rows) ? raw.rows.slice(0, 3).map(r => ({ label: String((r && r.label) || ""), monthly: Math.max(0, Number(r && r.monthly) || 0) })) : [];
+      return base;
+    }
+  } catch {}
+  return JSON.parse(JSON.stringify(DP_DEFAULTS));
+})();
+function dpSave() { try { localStorage.setItem("est_dp_v1", JSON.stringify(dpState)); } catch {} }
+function dpUpdate(key, val) {
+  if (key === "monthly" || key === "baseDiscount" || key === "extra") dpState[key] = Math.max(0, Number(val || 0));
+  else if (key === "months") dpState.months = Math.max(1, Math.min(60, Math.round(Number(val) || 24)));
+  else dpState[key] = val;
+  dpSave();
+  dpRefresh();
+}
+function dpSetTone(tone) {
+  dpState.tone = DP_TONES[tone] ? tone : "genesis";
+  dpSave();
+  dpRender();
+}
+function dpAddDistance(id) {
+  const preset = DP_DISTANCE_PRESETS.find(p => p.id === id);
+  if (!preset) return;
+  if (dpState.rows.length >= 3) { if (typeof showToast === "function") showToast("약정거리 비교는 최대 3개까지 넣을 수 있어요"); return; }
+  dpState.rows.push({ label: preset.label, monthly: Number(dpState.monthly) || 0 });
+  dpSave();
+  dpRender();
+}
+function dpUpdateRow(i, key, val) {
+  const row = dpState.rows[i];
+  if (!row) return;
+  if (key === "monthly") row.monthly = Math.max(0, Number(val || 0));
+  else row.label = val;
+  dpSave();
+  dpRefresh();
+}
+function dpRemoveRow(i) {
+  dpState.rows.splice(i, 1);
+  dpSave();
+  dpRender();
+}
+
+/** 더블픽 계산 — 기본 월납입금·1회차 할인·추가 지원금·계약기간으로 월납지원 구조를 계산한다. */
+function dpCalc(input) {
+  const monthly = Math.max(0, Number(input && input.monthly) || 0);
+  const baseDiscount = Math.max(0, Number(input && input.baseDiscount) || 0);
+  const extra = Math.max(0, Number(input && input.extra) || 0);
+  const months = Math.max(1, Math.min(60, Math.round(Number(input && input.months) || 24)));
+  const totalSupport = baseDiscount + extra;
+  const contractTotal = monthly * months;
+  const applied = Math.min(totalSupport, contractTotal);
+  const totalPaid = contractTotal - applied;
+  const avgMonthly = Math.round(totalPaid / months);
+  let fullExempt = 0, partialMonth = 0, partialSupport = 0, partialAmount = 0, normalStart = 0;
+  if (monthly > 0 && applied > 0) {
+    fullExempt = Math.min(months, Math.floor(applied / monthly));
+    const remain = applied - fullExempt * monthly;
+    if (fullExempt >= months) {
+      fullExempt = months;
+      normalStart = 0;
+    } else if (remain > 0) {
+      partialMonth = fullExempt + 1;
+      partialSupport = remain;
+      partialAmount = monthly - remain;
+      normalStart = fullExempt + 2;
+    } else {
+      normalStart = fullExempt + 1;
+    }
+  } else if (monthly > 0) {
+    normalStart = 1;
+  }
+  return { monthly, baseDiscount, extra, months, totalSupport, applied, totalPaid, avgMonthly, fullExempt, partialMonth, partialSupport, partialAmount, normalStart };
+}
+
+/** 약정거리별 비교 행 — 기본 약정 + 추가한 약정거리(최대 3개)마다 같은 지원금으로 다시 계산한다. */
+function dpCompareRows(state) {
+  const base = Object.assign({}, state);
+  const rows = [{ label: String(state.distanceLabel || "").trim() || "기본 약정", monthly: Number(state.monthly) || 0, main: true }];
+  (state.rows || []).forEach(r => rows.push({ label: String((r && r.label) || "").trim() || "약정거리", monthly: Math.max(0, Number(r && r.monthly) || 0), main: false }));
+  return rows.map(r => Object.assign({}, r, dpCalc(Object.assign({}, base, { monthly: r.monthly }))));
+}
+
+function dpMessage(state) {
+  const s = dpCalc(state);
+  const label = String(state.model || "").trim() || "차종";
+  const distLabel = String(state.distanceLabel || "").trim();
+  const lines = [];
+  lines.push("안녕하세요, 현대자동차 어등대리점 김성빈입니다.");
+  lines.push(label + " 더블픽(월납지원) 조건 안내드립니다.");
+  lines.push("");
+  lines.push("■ 기본 조건");
+  lines.push("- 차종: " + label);
+  lines.push("- 계약기간: " + s.months + "개월 (선수금 0원 기준)");
+  lines.push("- 기본 월 납입금: " + genWon(s.monthly) + (distLabel ? " (" + distLabel + ")" : ""));
+  lines.push("- 기본 1회차 할인: " + genWon(s.baseDiscount));
+  lines.push("- 추가 지원금: " + genWon(s.extra));
+  lines.push("- 총 월납지원금: " + genWon(s.totalSupport));
+  lines.push("");
+  lines.push("■ 월납지원 적용");
+  if (s.totalSupport > 0) {
+    lines.push(s.fullExempt > 0 ? "- 전액 면제: 1~" + s.fullExempt + "회차 (" + s.fullExempt + "개월)" : "- 전액 면제: 없음");
+    lines.push(s.partialMonth > 0 ? "- 첫 부분 납입: " + s.partialMonth + "회차 " + genWon(s.partialAmount) + " (잔여 지원금 " + genWon(s.partialSupport) + " 적용)" : "- 첫 부분 납입: 없음");
+    lines.push(s.normalStart > 0 ? "- 정상 납입 시작: " + s.normalStart + "회차부터" : "- 정상 납입 시작: 해당 없음 (전액 면제)");
+  } else {
+    lines.push("- 별도 월납지원 없음 (1회차부터 정상 납입)");
+  }
+  lines.push("- 총 실납입액: " + genWon(s.totalPaid));
+  lines.push("- 실질 월 평균 납입금: " + genWon(s.avgMonthly));
+  if ((state.rows || []).length) {
+    lines.push("");
+    lines.push("■ 약정거리별 비교");
+    dpCompareRows(state).forEach(r => {
+      lines.push("- " + r.label + ": 월 " + genWon(r.monthly) + " → 전액 면제 " + r.fullExempt + "개월, 실질 월 평균 " + genWon(r.avgMonthly) + " (총 " + genWon(r.totalPaid) + ")");
+    });
+  }
+  lines.push("");
+  lines.push("※ 1회차 할인·추가 지원금을 월 납입금에서 순차 차감하는 기준으로 계산했습니다. 실제 조건은 금융사 심사·계약에 따라 달라질 수 있습니다.");
+  lines.push("");
+  lines.push(genFooterText());
+  return lines.join("\n");
+}
+
+/** 더블픽 안내 이미지 — 고화질 Canvas (논리 폭 1080, scale 배수만큼 확대). */
+function drawDoublePickCanvas(canvas, state, scale) {
+  scale = scale || 1;
+  const W = 1080, PAD = 48;
+  const tone = DP_TONES[state.tone] || DP_TONES.genesis;
+  const s = dpCalc(state);
+  const model = String(state.model || "").trim() || "차종 모델명";
+  const distLabel = String(state.distanceLabel || "").trim();
+  const rows = dpCompareRows(state);
+  const hasCompare = (state.rows || []).length > 0;
+
+  let ctx = canvas.getContext("2d");
+  ctx.font = genFont(46, "bold");
+  const modelLines = wrapCanvas(ctx, model, W - PAD * 2 - 8).slice(0, 3);
+  ctx.font = genFont(17);
+  const noteLines = wrapCanvas(ctx, "※ 1회차 할인·추가 지원금을 월 납입금에서 순차 차감하는 기준입니다. 실제 조건은 금융사 심사·계약에 따라 달라질 수 있습니다.", W - PAD * 2 - 40);
+
+  const HEADER_H = 34 + 18 + modelLines.length * 58 + 10 + 28 + 30;
+  const HERO_H = 150;
+  const TILE_H = 98, TILE_GAP = 12;
+  const tiles = [
+    ["기본 월 납입금", genWon(s.monthly), distLabel || (s.months + "개월 기준")],
+    ["총 월납지원금", genWon(s.totalSupport), "1회차 할인 " + genWon(s.baseDiscount) + " + 추가 " + genWon(s.extra)],
+    ["전액 면제 회차", s.fullExempt > 0 ? "1~" + s.fullExempt + "회차 (" + s.fullExempt + "개월)" : "없음", s.fullExempt > 0 ? "매달 납입금 전액 면제" : "지원금 없음"],
+    ["첫 부분 납입", s.partialMonth > 0 ? s.partialMonth + "회차 " + genWon(s.partialAmount) : "없음", s.partialMonth > 0 ? "잔여 지원금 " + genWon(s.partialSupport) + " 적용" : (s.normalStart ? "부분 납입 없음" : "전액 면제")],
+    ["정상 납입 시작", s.normalStart > 0 ? s.normalStart + "회차부터" : "해당 없음", s.normalStart > 0 ? "~" + s.months + "회차" : "전액 면제"],
+    ["총 실납입액", genWon(s.totalPaid), s.months + "개월 × " + genWon(s.monthly) + " − 지원금"]
+  ];
+  const tileRows = Math.ceil(tiles.length / 2);
+  const TILES_H = tileRows * TILE_H + (tileRows - 1) * TILE_GAP;
+  const COMP_H = hasCompare ? 40 + 46 + rows.length * 50 + 18 : 0;
+  const NOTE_H = 26 + noteLines.length * 30;
+  const FOOT_H = 76;
+  const H = 46 + HEADER_H + HERO_H + 22 + TILES_H + 22 + COMP_H + 16 + NOTE_H + 28 + FOOT_H;
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(H * scale);
+  ctx = canvas.getContext("2d");
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+
+  ctx.fillStyle = tone.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = tone.accent;
+  ctx.fillRect(0, 0, W, 6);
+
+  let y = 46;
+  ctx.font = genFont(20, "bold");
+  const pillText = "DOUBLE PICK · 월납지원 안내";
+  const pillW = ctx.measureText(pillText).width + 44;
+  genBox(ctx, PAD, y, pillW, 34, 17, tone.accentSoft, tone.accent, 1.5);
+  ctx.fillStyle = tone.accent;
+  ctx.fillText(pillText, PAD + 22, y + 24);
+  y += 34 + 18;
+  ctx.fillStyle = tone.text;
+  ctx.font = genFont(46, "bold");
+  modelLines.forEach(l => { ctx.fillText(l, PAD, y + 46); y += 58; });
+  y += 10;
+  ctx.fillStyle = tone.sub;
+  ctx.font = genFont(21);
+  ctx.fillText(s.months + "개월 · 선수금 0원 기준 월납지원 구조", PAD, y + 22);
+  y += 28 + 30;
+
+  // 실질 월 평균 납입금 hero
+  genBox(ctx, PAD, y, W - PAD * 2, HERO_H, 22, tone.panel, tone.line, 1.5);
+  ctx.fillStyle = tone.accent;
+  ctx.fillRect(PAD, y + 22, 6, HERO_H - 44);
+  ctx.fillStyle = tone.sub;
+  ctx.font = genFont(19, "bold");
+  ctx.fillText("실질 월 평균 납입금", PAD + 34, y + 40);
+  ctx.fillStyle = tone.accent;
+  genFitFont(ctx, genWon(s.avgMonthly), "bold", 52, 30, W - PAD * 2 - 300);
+  ctx.fillText(genWon(s.avgMonthly), PAD + 34, y + 98);
+  ctx.fillStyle = tone.sub;
+  ctx.font = genFont(17);
+  ctx.fillText(s.months + "개월 총 실납입 " + genWon(s.totalPaid) + " · 총 월납지원 " + genWon(s.totalSupport), PAD + 34, y + 130);
+  ctx.textAlign = "right";
+  ctx.fillStyle = tone.sub;
+  ctx.font = genFont(16, "bold");
+  ctx.fillText("총 실납입액", W - PAD - 30, y + 40);
+  ctx.fillStyle = tone.text;
+  ctx.font = genFont(30, "bold");
+  ctx.fillText(genWon(s.totalPaid), W - PAD - 30, y + 80);
+  ctx.fillStyle = tone.sub;
+  ctx.font = genFont(16);
+  ctx.fillText("면제 " + s.fullExempt + "개월" + (s.partialMonth ? " + 부분 " + s.partialMonth + "회차" : ""), W - PAD - 30, y + 112);
+  ctx.textAlign = "left";
+  y += HERO_H + 22;
+
+  // 2-column tiles
+  const colW = (W - PAD * 2 - TILE_GAP) / 2;
+  tiles.forEach((t, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = PAD + col * (colW + TILE_GAP);
+    const ty = y + row * (TILE_H + TILE_GAP);
+    const isMain = i === 0;
+    genBox(ctx, x, ty, colW, TILE_H, 16, isMain ? tone.accentSoft : tone.panel, isMain ? tone.accent : tone.line, 1.5);
+    ctx.fillStyle = isMain ? tone.accent : tone.sub;
+    ctx.font = genFont(16, "bold");
+    ctx.fillText(t[0], x + 20, ty + 30);
+    ctx.fillStyle = isMain ? tone.accent : tone.text;
+    genFitFont(ctx, t[1], "bold", 27, 16, colW - 40);
+    ctx.fillText(t[1], x + 20, ty + 64);
+    ctx.fillStyle = tone.sub;
+    ctx.font = genFont(14);
+    ctx.fillText(t[2], x + 20, ty + 86);
+  });
+  y += TILES_H + 22;
+
+  // 약정거리별 비교표
+  if (hasCompare) {
+    ctx.fillStyle = tone.text;
+    ctx.font = genFont(22, "bold");
+    ctx.fillText("약정거리별 비교", PAD, y + 24);
+    y += 40;
+    const cw = W - PAD * 2;
+    const xs = [PAD + 20, PAD + cw * 0.30 + 20, PAD + cw * 0.54 + 20, PAD + cw * 0.72 + 20];
+    genBox(ctx, PAD, y, cw, 46, 12, tone.panel2, tone.line, 1.5);
+    ctx.fillStyle = tone.sub;
+    ctx.font = genFont(16, "bold");
+    ["약정거리", "월 납입금", "전액 면제", "실질 월 평균"].forEach((h, i) => ctx.fillText(h, xs[i], y + 29));
+    y += 46;
+    rows.forEach((r, i) => {
+      genBox(ctx, PAD, y, cw, 50, 0, i % 2 === 0 ? tone.panel : tone.bg, null);
+      ctx.strokeStyle = tone.line;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(PAD, y, cw, 50);
+      ctx.fillStyle = tone.text;
+      ctx.font = genFont(19, r.main ? "bold" : "normal");
+      ctx.fillText(String(r.label || "약정거리").slice(0, 20), xs[0], y + 32);
+      ctx.fillText(genWon(r.monthly), xs[1], y + 32);
+      ctx.fillText(r.fullExempt + "개월", xs[2], y + 32);
+      ctx.fillStyle = tone.accent;
+      ctx.font = genFont(19, "bold");
+      ctx.fillText(genWon(r.avgMonthly), xs[3], y + 32);
+      y += 50;
+    });
+    y += 18;
+  }
+
+  // 안내 문구
+  genBox(ctx, PAD, y, W - PAD * 2, NOTE_H, 14, tone.panel, tone.line, 1.5);
+  ctx.fillStyle = tone.sub;
+  ctx.font = genFont(17);
+  noteLines.forEach((l, i) => ctx.fillText(l, PAD + 20, y + 34 + i * 30));
+  y += NOTE_H + 28;
+
+  // 하단 연락처 바
+  const footerY = H - FOOT_H;
+  ctx.fillStyle = tone.accent;
+  ctx.fillRect(0, footerY, W, FOOT_H);
+  const footText = genFooterText();
+  const fSize = genFitFont(ctx, footText, "bold", 22, 13, W - PAD * 2);
+  ctx.fillStyle = tone.accentInk;
+  ctx.fillText(footText, PAD, footerY + FOOT_H / 2 + fSize * 0.36);
+  return { W, H };
+}
+
+function dpSummaryHtml(s, distLabel) {
+  const tile = (label, val, sub, cls) => '<div class="gen-tile' + (cls ? " " + cls : "") + '"><small>' + escAttr(label) + '</small><b>' + escAttr(val) + '</b>' + (sub ? '<em>' + escAttr(sub) + '</em>' : '') + '</div>';
+  return '<div class="gen-grid">' +
+    tile("실질 월 평균 납입금", genWon(s.avgMonthly), s.months + "개월 기준 · 총 실납입 " + genWon(s.totalPaid), "main") +
+    tile("총 월납지원금", genWon(s.totalSupport), "1회차 할인 " + genWon(s.baseDiscount) + " + 추가 " + genWon(s.extra)) +
+    tile("전액 면제 회차", s.fullExempt > 0 ? "1~" + s.fullExempt + "회차 (" + s.fullExempt + "개월)" : "없음", s.fullExempt > 0 ? "매달 납입금 전액 면제" : "지원금 없음") +
+    tile("첫 부분 납입", s.partialMonth > 0 ? s.partialMonth + "회차 " + genWon(s.partialAmount) : "없음", s.partialMonth > 0 ? "잔여 지원금 " + genWon(s.partialSupport) + " 적용" : (s.normalStart ? "부분 납입 없음" : "전액 면제")) +
+    tile("정상 납입 시작", s.normalStart > 0 ? s.normalStart + "회차부터" : "해당 없음", s.normalStart > 0 ? "~" + s.months + "회차" : "전액 면제") +
+    tile("총 실납입액", genWon(s.totalPaid), s.months + "개월 × " + genWon(s.monthly) + " − 지원금") +
+    '</div><div class="gen-sub" style="margin-top:8px">기본 월 납입금 ' + escAttr(genWon(s.monthly)) + (distLabel ? " (" + escAttr(distLabel) + ")" : "") + " · 계약기간 " + s.months + "개월 · 선수금 0원 기준</div>";
+}
+
+/** 더블픽 계산 결과·비교표·멘트·미리보기 캔버스만 다시 그린다(입력 포커스 유지). */
+function dpRefresh() {
+  const s = dpCalc(dpState);
+  const distLabel = String(dpState.distanceLabel || "").trim();
+  const sum = document.getElementById("dpSummary");
+  if (sum) sum.innerHTML = dpSummaryHtml(s, distLabel);
+  const wrap = document.getElementById("dpCompareWrap");
+  const tbl = document.getElementById("dpCompareTable");
+  const hasRows = (dpState.rows || []).length > 0;
+  if (wrap) wrap.hidden = !hasRows;
+  if (tbl) {
+    const rows = dpCompareRows(dpState);
+    tbl.innerHTML = '<thead><tr><th>약정거리</th><th style="text-align:right">월 납입금</th><th style="text-align:right">전액 면제</th><th style="text-align:right">실질 월 평균</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td>' + escAttr(r.label) + '</td><td class="num" style="text-align:right">' + escAttr(genWon(r.monthly)) + '</td><td class="num" style="text-align:right">' + r.fullExempt + '개월</td><td class="num" style="text-align:right"><b>' + escAttr(genWon(r.avgMonthly)) + '</b></td></tr>').join("") +
+      '</tbody>';
+  }
+  const msg = document.getElementById("dpMsgPreview");
+  if (msg) msg.textContent = dpMessage(dpState);
+  const cv = document.getElementById("dpPreviewCanvas");
+  if (cv && cv.getContext) { try { drawDoublePickCanvas(cv, dpState, 1); } catch {} }
+}
+
+function dpRender() {
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el && el.value !== String(v)) el.value = String(v); };
+  setVal("dpModel", dpState.model || "");
+  setVal("dpDistanceLabel", dpState.distanceLabel || "");
+  setVal("dpMonthly", dpState.monthly || 0);
+  setVal("dpMonths", dpState.months || 24);
+  setVal("dpBaseDiscount", dpState.baseDiscount || 0);
+  setVal("dpExtra", dpState.extra || 0);
+  document.querySelectorAll("[data-dp-tone]").forEach(btn => {
+    const on = btn.getAttribute("data-dp-tone") === dpState.tone;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const pre = document.getElementById("dpDistancePresets");
+  if (pre) pre.innerHTML = DP_DISTANCE_PRESETS.map(p => '<button type="button" class="preset-chip" data-dp-dist="' + p.id + '" onclick="dpAddDistance(\'' + p.id + '\')">+ ' + p.label + '</button>').join("");
+  const list = document.getElementById("dpDistanceList");
+  if (list) {
+    if (!dpState.rows.length) list.innerHTML = '<div class="item-empty">약정거리를 추가하면 연 10,000km·15,000km·20,000km처럼 비교해서 함께 계산해 드려요. (최대 3개)</div>';
+    else list.innerHTML = dpState.rows.map((r, i) =>
+      '<div class="item-row dp-dist-row">' +
+        '<input class="item-name" aria-label="약정거리 라벨" placeholder="예: 연 15,000km" value="' + escAttr(r.label) + '" oninput="dpUpdateRow(' + i + ', \'label\', this.value)">' +
+        '<input class="item-amount mono" type="number" aria-label="월 납입금" placeholder="월 납입금" value="' + (r.monthly || "") + '" oninput="dpUpdateRow(' + i + ', \'monthly\', this.value)">' +
+        '<button type="button" class="item-del" onclick="dpRemoveRow(' + i + ')" aria-label="삭제">✕</button>' +
+      '</div>').join("");
+  }
+  dpRefresh();
+}
+
+function dpPreviewBlob(type) {
+  return new Promise(resolve => {
+    const c = document.createElement("canvas");
+    drawDoublePickCanvas(c, dpState, 2);
+    if (c.toBlob) c.toBlob(b => resolve(b), type || "image/png");
+    else resolve(null);
+  });
+}
+function dpFileName() {
+  return (String(dpState.model || "더블픽").trim().replace(/\s+/g, "_") || "더블픽") + "_더블픽_안내.png";
+}
+function dpSaveImage() {
+  const c = document.createElement("canvas");
+  drawDoublePickCanvas(c, dpState, 2);
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = dpFileName();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (typeof showToast === "function") showToast("더블픽 안내 이미지를 저장했어요!");
+}
+async function dpShareImage() {
+  try {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      const blob = await dpPreviewBlob("image/png");
+      if (blob && typeof File !== "undefined") {
+        const file = new File([blob], dpFileName(), { type: "image/png" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "더블픽 안내", text: dpMessage(dpState) });
+          return;
+        }
+      }
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+  }
+  dpSaveImage();
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   B. 주행거리 초과 패널티 안내 생성기
+   ────────────────────────────────────────────────────────────────────── */
+const ML_DEFAULTS = { model: "디 올 뉴 아반떼 차량반납 유예형", msrp: 25000000, years: 3, expected: 82000 };
+const ML_YEAR_OPTIONS = [2, 3, 4, 5];
+const ML_PRESET_RATES = [
+  { label: "연 2만km (기준)", perYear: 20000 },
+  { label: "연 2.5만km", perYear: 25000 },
+  { label: "연 3만km", perYear: 30000 },
+  { label: "연 4만km", perYear: 40000 }
+];
+let mlState = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem("est_ml_v1") || "null");
+    if (raw && typeof raw === "object") {
+      const base = Object.assign({}, ML_DEFAULTS, raw);
+      base.model = String(base.model || "");
+      base.msrp = Math.max(0, Number(base.msrp) || 0);
+      base.expected = Math.max(0, Number(base.expected) || 0);
+      base.years = ML_YEAR_OPTIONS.includes(Number(base.years)) ? Number(base.years) : 3;
+      return base;
+    }
+  } catch {}
+  return Object.assign({}, ML_DEFAULTS);
+})();
+function mlSave() { try { localStorage.setItem("est_ml_v1", JSON.stringify(mlState)); } catch {} }
+function mlUpdate(key, val) {
+  if (key === "msrp" || key === "expected") mlState[key] = Math.max(0, Number(val || 0));
+  else if (key === "years") mlState.years = ML_YEAR_OPTIONS.includes(Number(val)) ? Number(val) : 3;
+  else mlState[key] = val;
+  mlSave();
+  mlRefresh();
+}
+function mlSetExpected(perYear) {
+  mlState.expected = Number(mlState.years || 3) * Number(perYear || 20000);
+  mlSave();
+  mlRender();
+}
+
+/** 주행거리 초과 계산 — 기준 연 20,000km, 초과 5,000km마다 2% 감가, 연평균 25,000km 초과 시 반납(가격보장) 불가. */
+function mlCalc(input) {
+  const msrp = Math.max(0, Number(input && input.msrp) || 0);
+  const years = Math.max(1, Math.min(10, Math.round(Number(input && input.years) || 3)));
+  const expected = Math.max(0, Number(input && input.expected) || 0);
+  const baseKm = years * 20000;
+  const noReturnLine = years * 25000;
+  const excess = Math.max(0, expected - baseKm);
+  const steps = excess > 0 ? Math.ceil(excess / 5000) : 0;
+  const rate = Math.min(100, steps * 2);
+  const amount = Math.round(msrp * rate / 100);
+  const avgYear = expected / years;
+  const noReturn = expected > noReturnLine;
+  const bracketFrom = excess > 0 ? (steps - 1) * 5000 + 1 : 0;
+  const bracketTo = excess > 0 ? steps * 5000 : 0;
+  return { msrp, years, expected, baseKm, noReturnLine, excess, steps, rate, amount, avgYear, noReturn, bracketFrom, bracketTo };
+}
+
+/** 구간별 예시표 행 — 기준 행 + 초과 5,000km 구간 5개(현재 초과 구간이 들어오도록). */
+function mlBracketRows(c) {
+  const rows = [{ step: 0, fromTotal: 0, toTotal: c.baseKm, fromEx: 0, toEx: 0, rate: 0, amount: 0, noReturn: false }];
+  const last = Math.max(5, c.steps);
+  const first = Math.max(1, last - 4);
+  for (let i = first; i <= last; i++) {
+    const fromEx = (i - 1) * 5000 + 1;
+    const toEx = i * 5000;
+    const toTotal = c.baseKm + toEx;
+    const rate = Math.min(100, i * 2);
+    rows.push({ step: i, fromTotal: c.baseKm + fromEx, toTotal, fromEx, toEx, rate, amount: Math.round(c.msrp * rate / 100), noReturn: toTotal > c.noReturnLine });
+  }
+  return rows;
+}
+
+function mlMessage(state) {
+  const c = mlCalc(state);
+  const name = String(state.model || "").trim() || "차량";
+  const lines = [];
+  lines.push("안녕하세요, 현대자동차 어등대리점 김성빈입니다.");
+  lines.push(name + " 주행거리 예상 기준으로 초과 감가 안내드립니다.");
+  lines.push("");
+  lines.push("■ 계약 기준");
+  lines.push("- 차종/상품명: " + name);
+  lines.push("- 신차가격(MSRP): " + genWon(c.msrp));
+  lines.push("- 계약기간: " + c.years + "년 (기준 주행거리 연 20,000km → " + genNum(c.baseKm) + "km)");
+  lines.push("");
+  lines.push("■ 예상 주행거리");
+  lines.push("- 예상 총 주행거리: " + genNum(c.expected) + "km");
+  if (c.excess > 0) {
+    lines.push("- 초과 주행거리: " + genNum(c.excess) + "km");
+    lines.push("- 초과 구간: +" + genNum(c.bracketFrom) + "~" + genNum(c.bracketTo) + "km (5,000km마다 2% 감가)");
+    lines.push("- 감가율: " + c.rate + "%");
+    lines.push("- 예상 감가금액: " + genWon(c.amount));
+  } else {
+    lines.push("- 초과 주행거리: 없음 (기준 이내)");
+    lines.push("- 감가율: 0%");
+    lines.push("- 예상 감가금액: 0원");
+  }
+  lines.push("- 연평균 예상 주행거리: 약 " + genNum(Math.round(c.avgYear)) + "km");
+  lines.push("");
+  lines.push("■ 안내");
+  if (c.noReturn) lines.push("- 연평균 25,000km(총 " + genNum(c.noReturnLine) + "km)를 초과해 반납(가격보장)이 불가합니다.");
+  else lines.push("- 연평균 25,000km(총 " + genNum(c.noReturnLine) + "km) 이내로 반납(가격보장) 조건이 유지됩니다.");
+  lines.push("- 초과 주행거리 5,000km당 신차가격(MSRP)의 2%가 감가됩니다.");
+  lines.push("※ 실제 차량 반납 조건·감가 기준은 금융사 및 상품 약정에 따라 달라질 수 있습니다.");
+  lines.push("");
+  lines.push(genFooterText());
+  return lines.join("\n");
+}
+
+/** 주행거리 초과 패널티 안내 이미지 — 고화질 Canvas (논리 폭 1080, scale 배수만큼 확대). */
+function drawMileageCanvas(canvas, state, scale) {
+  scale = scale || 1;
+  const W = 1080, PAD = 48;
+  const c = mlCalc(state);
+  const P = { bg: "#FFFFFF", ink: "#1A1D24", navy: "#183354", navy2: "#24466E", sub: "#566274", line: "#DCE4EE", soft: "#F3F6FA", gold: "#C9850F", goldSoft: "#FFF3D9", goldLine: "#EBC67A", red: "#C93B3B", redSoft: "#FDEEE8", redLine: "#EDB9AC", green: "#3F6B2E", greenSoft: "#F1F7E8", greenLine: "#C9DDB0" };
+  const model = String(state.model || "").trim() || "차종 / 상품명";
+
+  let ctx = canvas.getContext("2d");
+  ctx.font = genFont(34, "bold");
+  const modelLines = wrapCanvas(ctx, model, W - PAD * 2).slice(0, 2);
+  ctx.font = genFont(17);
+  const tipText = "주행거리 초과 5,000km마다 신차가격(MSRP)의 2%씩 감가됩니다. 연평균 25,000km(총 " + genNum(c.noReturnLine) + "km)를 넘으면 반납(가격보장)이 불가하니 계약 전 예상 주행거리를 꼭 확인해 주세요.";
+  const tipLines = wrapCanvas(ctx, tipText, W - PAD * 2 - 44);
+
+  const BAND_H = 92 + (modelLines.length - 1) * 44 + 26;
+  const BANNER_H = 66;
+  const TILE_H = 106;
+  const DETAIL_ROWS = 5, DETAIL_ROW_H = 52, DETAIL_H = 16 + DETAIL_ROWS * DETAIL_ROW_H + 16;
+  const rows = mlBracketRows(c);
+  const TABLE_H = 38 + 44 + rows.length * 50;
+  const TIP_H = 24 + tipLines.length * 29 + 20;
+  const FOOT_H = 72;
+  const H = BAND_H + 18 + BANNER_H + 18 + TILE_H + 20 + DETAIL_H + 22 + TABLE_H + 20 + TIP_H + 24 + FOOT_H;
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(H * scale);
+  ctx = canvas.getContext("2d");
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+
+  ctx.fillStyle = P.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = P.gold;
+  ctx.fillRect(0, 0, W, 6);
+
+  // 상단 네이비 밴드
+  ctx.fillStyle = P.navy;
+  ctx.fillRect(0, 0, W, BAND_H);
+  ctx.fillStyle = "#9FC0E8";
+  ctx.font = genFont(19, "bold");
+  ctx.fillText("주행거리 초과 감가 안내", PAD, 48);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = genFont(34, "bold");
+  modelLines.forEach((l, i) => ctx.fillText(l, PAD, 96 + i * 44));
+  let y = BAND_H + 18;
+
+  // 상태 배너
+  let bText, bBg, bLine, bInk;
+  if (c.noReturn) {
+    bText = "⚠ 연평균 " + genNum(Math.round(c.avgYear)) + "km — 연평균 25,000km(총 " + genNum(c.noReturnLine) + "km) 초과로 반납(가격보장) 불가";
+    bBg = P.redSoft; bLine = P.redLine; bInk = P.red;
+  } else if (c.excess > 0) {
+    bText = "초과 주행거리 " + genNum(c.excess) + "km — 감가율 " + c.rate + "% (예상 감가금액 " + genWon(c.amount) + ")";
+    bBg = P.goldSoft; bLine = P.goldLine; bInk = "#6B4A05";
+  } else {
+    bText = "기준 주행거리(" + genNum(c.baseKm) + "km) 이내 — 초과 감가 없음";
+    bBg = P.greenSoft; bLine = P.greenLine; bInk = P.green;
+  }
+  genBox(ctx, PAD, y, W - PAD * 2, BANNER_H, 14, bBg, bLine, 1.5);
+  genFitFont(ctx, bText, "bold", 21, 13, W - PAD * 2 - 44);
+  ctx.fillStyle = bInk;
+  ctx.fillText(bText, PAD + 22, y + 42);
+  y += BANNER_H + 18;
+
+  // 핵심 4칸
+  const tiles = [
+    ["예상 총 주행거리", genNum(c.expected) + "km", "기준 " + genNum(c.baseKm) + "km (연 2만km × " + c.years + "년)"],
+    ["초과 주행거리", genNum(c.excess) + "km", c.excess > 0 ? "초과 구간 +" + genNum(c.bracketFrom) + "~" + genNum(c.bracketTo) + "km" : "기준 이내"],
+    ["감가율", c.rate + "%", "초과 5,000km마다 2%"],
+    ["예상 감가금액", genWon(c.amount), "신차가격(MSRP) 기준"]
+  ];
+  const gap = 12, tw = (W - PAD * 2 - gap * 3) / 4;
+  tiles.forEach((t, i) => {
+    const x = PAD + i * (tw + gap);
+    const warn = i === 3 && c.excess > 0;
+    genBox(ctx, x, y, tw, TILE_H, 16, warn ? (c.noReturn ? P.redSoft : P.goldSoft) : P.soft, warn ? (c.noReturn ? P.redLine : P.goldLine) : P.line, 1.5);
+    ctx.fillStyle = warn ? (c.noReturn ? P.red : P.gold) : P.sub;
+    ctx.font = genFont(15, "bold");
+    ctx.fillText(t[0], x + 16, y + 30);
+    ctx.fillStyle = warn ? (c.noReturn ? P.red : "#6B4A05") : P.ink;
+    genFitFont(ctx, t[1], "bold", 26, 15, tw - 32);
+    ctx.fillText(t[1], x + 16, y + 68);
+    ctx.fillStyle = P.sub;
+    ctx.font = genFont(13);
+    ctx.fillText(t[2], x + 16, y + 90);
+  });
+  y += TILE_H + 20;
+
+  // 상세 정보
+  genBox(ctx, PAD, y, W - PAD * 2, DETAIL_H, 16, P.soft, P.line, 1.5);
+  const detail = [
+    ["신차가격(MSRP)", genWon(c.msrp)],
+    ["계약기간", c.years + "년 (기준 주행거리 연 20,000km → " + genNum(c.baseKm) + "km)"],
+    ["연평균 예상 주행거리", "약 " + genNum(Math.round(c.avgYear)) + "km"],
+    ["반납(가격보장) 기준", "연평균 25,000km 이내 (총 " + genNum(c.noReturnLine) + "km까지)"],
+    ["초과 감가 기준", "초과 1~5,000km당 2% 감가 (신차가격 기준)"]
+  ];
+  let dy = y + 16;
+  detail.forEach((d, i) => {
+    if (i > 0) { ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(PAD + 20, dy); ctx.lineTo(W - PAD - 20, dy); ctx.stroke(); }
+    ctx.fillStyle = P.sub;
+    ctx.font = genFont(17, "bold");
+    ctx.fillText(d[0], PAD + 22, dy + 34);
+    ctx.fillStyle = P.ink;
+    genFitFont(ctx, d[1], "bold", 19, 13, W - PAD * 2 - 300);
+    ctx.fillText(d[1], PAD + 280, dy + 34);
+    dy += DETAIL_ROW_H;
+  });
+  y += DETAIL_H + 22;
+
+  // 구간별 예시표
+  ctx.fillStyle = P.navy;
+  ctx.font = genFont(22, "bold");
+  ctx.fillText("구간별 감가 예시", PAD, y + 24);
+  ctx.fillStyle = P.sub;
+  ctx.font = genFont(14);
+  ctx.textAlign = "right";
+  ctx.fillText("현재 예상 " + genNum(c.expected) + "km 기준 · 강조 표시된 행이 해당 구간입니다", W - PAD, y + 24);
+  ctx.textAlign = "left";
+  y += 38;
+  const cw = W - PAD * 2;
+  const xs = [PAD + 18, PAD + cw * 0.31 + 12, PAD + cw * 0.52 + 12, PAD + cw * 0.65 + 12, PAD + cw * 0.83 + 12];
+  genBox(ctx, PAD, y, cw, 44, 10, P.navy, null);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = genFont(15, "bold");
+  ["예상 총 주행거리", "초과 주행거리", "감가율", "감가금액", "반납(가격보장)"].forEach((h, i) => ctx.fillText(h, xs[i], y + 28));
+  y += 44;
+  rows.forEach(r => {
+    const current = r.step === c.steps;
+    if (current) { ctx.fillStyle = P.goldSoft; ctx.fillRect(PAD, y, cw, 50); }
+    else if (r.step % 2 === 0) { ctx.fillStyle = P.soft; ctx.fillRect(PAD, y, cw, 50); }
+    ctx.strokeStyle = current ? P.gold : P.line;
+    ctx.lineWidth = current ? 2 : 1;
+    ctx.strokeRect(PAD, y, cw, 50);
+    ctx.fillStyle = P.ink;
+    ctx.font = genFont(17, current ? "bold" : "normal");
+    const totalText = r.step === 0 ? "기준 이내 (≤ " + genNum(c.baseKm) + "km)" : genNum(r.fromTotal) + "~" + genNum(r.toTotal) + "km";
+    const exText = r.step === 0 ? "0km" : genNum(r.fromEx) + "~" + genNum(r.toEx) + "km";
+    ctx.fillText(totalText, xs[0], y + 32);
+    ctx.fillText(exText, xs[1], y + 32);
+    ctx.fillText(r.rate + "%", xs[2], y + 32);
+    ctx.fillText(genWon(r.amount), xs[3], y + 32);
+    ctx.fillStyle = r.noReturn ? P.red : P.green;
+    ctx.font = genFont(16, "bold");
+    ctx.fillText(r.noReturn ? "초과 시 불가" : "가능", xs[4], y + 32);
+    y += 50;
+  });
+  y += 20;
+
+  // TIP 박스
+  genBox(ctx, PAD, y, W - PAD * 2, TIP_H, 14, P.goldSoft, P.goldLine, 1.5);
+  ctx.fillStyle = P.gold;
+  ctx.font = genFont(17, "bold");
+  ctx.fillText("TIP", PAD + 22, y + 34);
+  ctx.fillStyle = "#5B4420";
+  ctx.font = genFont(16);
+  tipLines.forEach((l, i) => ctx.fillText(l, PAD + 22, y + 62 + i * 29));
+  y += TIP_H + 24;
+
+  // 하단 연락처 바
+  const footerY = H - FOOT_H;
+  ctx.fillStyle = P.navy;
+  ctx.fillRect(0, footerY, W, FOOT_H);
+  ctx.fillStyle = P.gold;
+  ctx.fillRect(0, footerY, W, 5);
+  const footText = genFooterText();
+  const fSize = genFitFont(ctx, footText, "bold", 21, 13, W - PAD * 2);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(footText, PAD, footerY + FOOT_H / 2 + fSize * 0.4);
+  return { W, H };
+}
+
+function mlBannerHtml(c) {
+  if (c.noReturn) return '<div class="gen-banner warn">⚠ 연평균 ' + escAttr(genNum(Math.round(c.avgYear))) + 'km — 연평균 25,000km(총 ' + escAttr(genNum(c.noReturnLine)) + 'km) 초과로 반납(가격보장) 불가</div>';
+  if (c.excess > 0) return '<div class="gen-banner">초과 주행거리 ' + escAttr(genNum(c.excess)) + 'km — 감가율 ' + c.rate + '% (예상 감가금액 ' + escAttr(genWon(c.amount)) + ')</div>';
+  return '<div class="gen-banner ok">기준 주행거리(' + escAttr(genNum(c.baseKm)) + 'km) 이내 — 초과 감가 없음</div>';
+}
+function mlSummaryHtml(c) {
+  const tile = (label, val, sub, cls) => '<div class="gen-tile' + (cls ? " " + cls : "") + '"><small>' + escAttr(label) + '</small><b>' + escAttr(val) + '</b>' + (sub ? '<em>' + escAttr(sub) + '</em>' : '') + '</div>';
+  const warnCls = c.noReturn ? "warn" : (c.excess > 0 ? "main" : "");
+  return '<div class="gen-grid">' +
+    tile("예상 총 주행거리", genNum(c.expected) + "km", "기준 " + genNum(c.baseKm) + "km (연 2만km × " + c.years + "년)") +
+    tile("초과 주행거리", genNum(c.excess) + "km", c.excess > 0 ? "초과 구간 +" + genNum(c.bracketFrom) + "~" + genNum(c.bracketTo) + "km" : "기준 이내") +
+    tile("감가율", c.rate + "%", "초과 5,000km마다 2%", c.excess > 0 ? warnCls : "") +
+    tile("예상 감가금액", genWon(c.amount), "신차가격(MSRP) 기준", c.excess > 0 ? warnCls : "") +
+    tile("연평균 예상 주행거리", "약 " + genNum(Math.round(c.avgYear)) + "km", "반납 기준 연평균 25,000km", c.noReturn ? "warn" : "") +
+    tile("반납(가격보장)", c.noReturn ? "불가" : "가능", "총 " + genNum(c.noReturnLine) + "km 초과 시 불가", c.noReturn ? "warn" : "main") +
+    '</div><div class="gen-sub" style="margin-top:8px">신차가격(MSRP) ' + escAttr(genWon(c.msrp)) + " · 계약기간 " + c.years + "년 기준</div>";
+}
+
+function mlRefresh() {
+  const c = mlCalc(mlState);
+  const banner = document.getElementById("mlBanner");
+  if (banner) banner.innerHTML = mlBannerHtml(c);
+  const sum = document.getElementById("mlSummary");
+  if (sum) sum.innerHTML = mlSummaryHtml(c);
+  const info = document.getElementById("mlInfo");
+  if (info) info.textContent = "기준 주행거리 연 20,000km · 초과 5,000km마다 신차가격의 2% 감가 · 연평균 25,000km(총 " + genNum(c.noReturnLine) + "km) 초과 시 반납(가격보장) 불가";
+  const msg = document.getElementById("mlMsgPreview");
+  if (msg) msg.textContent = mlMessage(mlState);
+  const cv = document.getElementById("mlPreviewCanvas");
+  if (cv && cv.getContext) { try { drawMileageCanvas(cv, mlState, 1); } catch {} }
+}
+
+function mlRender() {
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el && el.value !== String(v)) el.value = String(v); };
+  setVal("mlModel", mlState.model || "");
+  setVal("mlMsrp", mlState.msrp || 0);
+  setVal("mlExpected", mlState.expected || 0);
+  const sel = document.getElementById("mlYears");
+  if (sel && sel.value !== String(mlState.years)) sel.value = String(mlState.years);
+  const pre = document.getElementById("mlPresets");
+  if (pre) pre.innerHTML = ML_PRESET_RATES.map(p => '<button type="button" class="preset-chip" onclick="mlSetExpected(' + p.perYear + ')">' + p.label + '</button>').join("");
+  mlRefresh();
+}
+
+function mlPreviewBlob(type) {
+  return new Promise(resolve => {
+    const c = document.createElement("canvas");
+    drawMileageCanvas(c, mlState, 2);
+    if (c.toBlob) c.toBlob(b => resolve(b), type || "image/png");
+    else resolve(null);
+  });
+}
+function mlFileName() {
+  return (String(mlState.model || "주행거리").trim().replace(/\s+/g, "_") || "주행거리") + "_주행거리_초과_안내.png";
+}
+function mlSaveImage() {
+  const c = document.createElement("canvas");
+  drawMileageCanvas(c, mlState, 2);
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = mlFileName();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (typeof showToast === "function") showToast("주행거리 초과 안내 이미지를 저장했어요!");
+}
+async function mlShareImage() {
+  try {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      const blob = await mlPreviewBlob("image/png");
+      if (blob && typeof File !== "undefined") {
+        const file = new File([blob], mlFileName(), { type: "image/png" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "주행거리 초과 안내", text: mlMessage(mlState) });
+          return;
+        }
+      }
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+  }
+  mlSaveImage();
 }
 
 loadReplyState();
