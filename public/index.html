@@ -2314,35 +2314,41 @@ button { cursor:pointer; } .cc-icon { width:19px; height:19px; flex-shrink:0; di
 @media(max-width:1000px) { .cc-pin { padding:4px 6px; max-width:120px; } .cc-pin b { font-size:10px; } .cc-pin span { font-size:9px; } .cc-office-quick .cc-button b { font-size:10.5px; } }
 @media(max-width:720px) { .cc-pin { display:none; } .cc-office-quick { grid-template-columns:1fr 1fr; } }
 
-/* 📅 오늘 일정 · 이번 주 일정 카드 */
-.cc-calendar { margin-bottom:16px; }
+/* 📅 오늘 일정 · 이번 주 일정 카드 (컴팩트 — 오늘은 내용 높이만큼, 이번 주는 내부 스크롤) */
+.cc-calendar { margin-bottom:12px; padding:14px 16px; }
+.cc-calendar .cc-card-head { margin-bottom:10px; }
 .cc-cal-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .cc-cal-actions .cc-tag[data-state="ok"] { background:#EFF5E3; color:#3F5A1E; }
 .cc-cal-actions .cc-tag[data-state="warn"] { background:#FDEEE8; color:#9C3B24; }
-.cc-cal-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:14px; }
+.cc-cal-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:12px; align-items:start; }
 .cc-cal-col { min-width:0; }
-.cc-cal-today { background:#FFFBF2; border:1px solid #EFE0BC; border-radius:12px; padding:12px; }
-.cc-cal-dayhead { display:flex; align-items:baseline; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
-.cc-cal-dayhead b { font-size:12px; color:#553800; }
-.cc-cal-dayhead span { font-size:10px; color:#8D8B81; }
-.cc-cal-day { padding:8px 0; border-top:1px dashed var(--border); }
+.cc-cal-today { background:#FFFBF2; border:1px solid #EFE0BC; border-radius:12px; padding:10px 12px; }
+.cc-cal-dayhead { display:flex; align-items:baseline; gap:8px; margin-bottom:4px; flex-wrap:wrap; }
+.cc-cal-dayhead b { font-size:11.5px; color:#553800; }
+.cc-cal-dayhead span { font-size:9.5px; color:#8D8B81; }
+.cc-cal-weeklist { max-height:260px; overflow-y:auto; overscroll-behavior:contain; padding-right:4px; scrollbar-width:thin; scrollbar-color:#D9C08E transparent; }
+.cc-cal-weeklist::-webkit-scrollbar { width:6px; }
+.cc-cal-weeklist::-webkit-scrollbar-thumb { background:#E4D2A8; border-radius:999px; }
+.cc-cal-weeklist::-webkit-scrollbar-track { background:transparent; }
+.cc-cal-day { padding:6px 0; border-top:1px dashed var(--border); }
 .cc-cal-day:first-of-type { border-top:0; padding-top:0; }
-.cc-cal-event { display:flex; align-items:flex-start; gap:8px; padding:5px 0; }
-.cc-cal-time { flex:0 0 auto; min-width:42px; font-size:10px; font-weight:700; color:#6B4E16; background:#FFF3D9; border:1px solid #F1DFB4; border-radius:6px; padding:2px 5px; text-align:center; white-space:nowrap; }
+.cc-cal-day:last-of-type { padding-bottom:0; }
+.cc-cal-event { display:flex; align-items:flex-start; gap:8px; padding:3px 0; }
+.cc-cal-time { flex:0 0 auto; min-width:42px; font-size:10px; font-weight:700; color:#6B4E16; background:#FFF3D9; border:1px solid #F1DFB4; border-radius:6px; padding:1px 5px; text-align:center; white-space:nowrap; }
 .cc-cal-event[data-source="customer"] .cc-cal-time { background:#EAF2E0; border-color:#CFE0B8; color:#3F5A1E; }
 .cc-cal-info { flex:1; min-width:0; }
-.cc-cal-info b { display:block; font-size:11.5px; font-weight:600; color:var(--text); overflow-wrap:anywhere; }
-.cc-cal-info small { display:block; font-size:9.5px; color:var(--muted); margin-top:2px; overflow-wrap:anywhere; }
-.cc-cal-src { flex:0 0 auto; font-size:9px; color:#8A8069; background:#F6F3EC; border-radius:5px; padding:2px 5px; white-space:nowrap; }
-.cc-cal-none { font-size:11px; color:#938E83; padding:8px 0; }
-.cc-cal-loading { font-size:11px; color:#8D8B81; padding:8px 0; }
-.cc-cal-warn { font-size:10.5px; color:#9C3B24; margin:8px 0 0; }
-.cc-cal-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--border); margin-top:10px; padding-top:8px; font-size:10px; color:#8D8B81; }
-.cc-cal-empty { text-align:center; padding:18px 10px; background:#FFFBF2; border:1px dashed #EFE0BC; border-radius:12px; }
+.cc-cal-info b { display:block; font-size:11.5px; font-weight:600; line-height:1.35; color:var(--text); overflow-wrap:anywhere; }
+.cc-cal-info small { display:block; font-size:9.5px; color:var(--muted); margin-top:1px; overflow-wrap:anywhere; }
+.cc-cal-src { flex:0 0 auto; font-size:9px; color:#8A8069; background:#F6F3EC; border-radius:5px; padding:1px 5px; white-space:nowrap; }
+.cc-cal-none { font-size:11px; color:#938E83; padding:6px 0; }
+.cc-cal-loading { font-size:11px; color:#8D8B81; padding:6px 0; }
+.cc-cal-warn { font-size:10.5px; color:#9C3B24; margin:6px 0 0; }
+.cc-cal-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--border); margin-top:6px; padding-top:6px; font-size:10px; color:#8D8B81; }
+.cc-cal-empty { text-align:center; padding:14px 10px; background:#FFFBF2; border:1px dashed #EFE0BC; border-radius:12px; }
 .cc-cal-empty b { display:block; font-size:12.5px; color:#553800; margin-bottom:4px; }
 .cc-cal-empty p { font-size:11px !important; margin:0 auto 12px !important; max-width:480px; }
 .cc-cal-help { font-size:11px !important; margin:0 0 4px !important; }
-@media(max-width:720px) { .cc-cal-grid { grid-template-columns:1fr; } .cc-cal-today { padding:10px; } }
+@media(max-width:720px) { .cc-cal-grid { grid-template-columns:1fr; gap:10px; } .cc-cal-today { padding:10px; } }
 
 /* 5개 카테고리 사이드바 */
 .cc-nav.cc-cat-nav { gap:5px; }
@@ -10755,7 +10761,7 @@ function ccRenderCalendar() {
   const weekDays = week.filter(d => d.events && d.events.length);
   const weekHtml = weekDays.length ? weekDays.map(d => '<div class="cc-cal-day"><div class="cc-cal-dayhead"><b>' + ccEscape(d.label) + '</b><span>' + ccEscape(d.shortDate || '') + '</span></div>' + d.events.map(calEventHtml).join('') + '</div>').join('') : calEmptyText('이번 주 예정된 일정이 없어요.');
   const updated = feed.updatedAt ? new Date(feed.updatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
-  body.innerHTML = '<div class="cc-cal-grid"><div class="cc-cal-col cc-cal-today"><div class="cc-cal-dayhead"><b>오늘</b><span>' + ccEscape(feed.todayLabel || '') + '</span></div>' + todayHtml + '</div><div class="cc-cal-col"><div class="cc-cal-dayhead"><b>이번 주</b><span>오늘부터 7일</span></div>' + weekHtml + '</div></div>'
+  body.innerHTML = '<div class="cc-cal-grid"><div class="cc-cal-col cc-cal-today"><div class="cc-cal-dayhead"><b>오늘</b><span>' + ccEscape(feed.todayLabel || '') + '</span></div>' + todayHtml + '</div><div class="cc-cal-col"><div class="cc-cal-dayhead"><b>이번 주</b><span>오늘부터 7일</span></div><div class="cc-cal-weeklist">' + weekHtml + '</div></div></div>'
     + (errs.length ? '<p class="cc-cal-warn">일부 캘린더를 불러오지 못했어요: ' + errs.map(e => ccEscape(e.label + ' (' + e.error + ')')).join(', ') + '</p>' : '')
     + '<div class="cc-cal-foot"><span>마지막 확인 ' + ccEscape(updated) + '</span><button class="cc-text-button" type="button" onclick="calLoad(true)">새로고침</button></div>';
 }

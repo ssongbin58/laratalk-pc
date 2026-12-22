@@ -267,3 +267,25 @@ test('/api/calendar: 설정 전에는 configured:false, 잘못된 주소는 거�
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
+
+test('오늘 일정 · 이번 주 일정 카드: 오늘은 내용 높이만큼, 이번 주는 내부 스크롤로 컴팩트하게', () => {
+  const css = fs.readFileSync(path.join(APP, 'tools/partial-command.css'), 'utf8');
+  const js = fs.readFileSync(path.join(APP, 'tools/partial-command.js'), 'utf8');
+  const html = fs.readFileSync(path.join(APP, 'public/index.html'), 'utf8');
+  // 2열 그리드가 두 열을 같은 높이로 늘리지 않는다(오늘 박스가 자기 내용 높이만큼만 차지).
+  const grid = (css.match(/\.cc-cal-grid\s*\{[^}]*\}/) || [''])[0];
+  assert.match(grid, /align-items:\s*start/);
+  // 오른쪽 '이번 주' 목록은 260~280px 최대 높이의 내부 스크롤 영역이다.
+  const list = (css.match(/\.cc-cal-weeklist\s*\{[^}]*\}/) || [''])[0];
+  const maxHeight = list.match(/max-height:\s*(\d+)px/);
+  assert.ok(maxHeight && Number(maxHeight[1]) >= 260 && Number(maxHeight[1]) <= 280, 'max-height 260~280px: ' + list);
+  assert.match(list, /overflow-y:\s*auto/);
+  // 오늘·이번 주 여백과 일정 행 간격을 타이트하게 다듬었다.
+  assert.match((css.match(/\.cc-calendar\s*\{[^}]*\}/) || [''])[0], /padding:\s*14px 16px/);
+  assert.match((css.match(/\.cc-cal-event\s*\{[^}]*\}/) || [''])[0], /padding:\s*3px 0/);
+  // 이번 주 목록만 스크롤 상자로 감싸고, 오늘 박스는 그대로 둔다.
+  assert.ok(js.includes('<div class="cc-cal-weeklist">\' + weekHtml + \'</div>'));
+  // 생성된 배포 HTML에도 같은 규칙이 들어간다.
+  assert.ok(html.includes('.cc-cal-weeklist { max-height:260px; overflow-y:auto;'));
+  assert.ok(html.includes('align-items:start;'));
+});
