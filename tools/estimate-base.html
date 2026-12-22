@@ -1340,7 +1340,7 @@ function showToast(msg) {
 }
 
 /* ── 뒤로가기(브라우저 history + 상단 ← 뒤로 단추) ────────────────── */
-const RT_VIEW_NAMES = { home: "지휘소", single: "단일 안내", compare: "차종 비교", doublepick: "더블픽 안내", mileage: "주행거리 패널티", reply: "답문의", care: "고객·안부", codex: "PC 작업", chat: "라라 채팅", leads: "가망고객", marketing: "스레드·마케팅", archive: "작업 보관함", tools: "내 도구 모음", lara: "라라 채팅" };
+const RT_VIEW_NAMES = { home: "지휘소", single: "단일 안내", compare: "차종 비교", doublepick: "더블픽 안내", mileage: "주행거리 패널티", reply: "답문의", care: "고객·안부", codex: "PC 작업", chat: "라라 채팅", leads: "가망고객", marketing: "스레드 마케팅", shari: "스하리 현황", archive: "작업 보관함", tools: "내 도구 모음", lara: "라라 채팅" };
 let rtNavReady = false;
 function rtValidView(v) { return Object.prototype.hasOwnProperty.call(RT_VIEW_NAMES, v); }
 function rtHistoryState(view, depth) { return { raratalkEstimate: true, view, depth }; }

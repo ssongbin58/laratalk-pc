@@ -45,7 +45,7 @@ let estjs = between(src, 'const DEFAULT_CARS = [', '</script>');
 
 // ── 기존 스크립트에서 탭 이름만 새 구성에 맞춘다 ─────────────────────────────
 // 첫 화면은 지휘소(home). 예전 판의 'chat'·'single' 기본값이 남아 있어도 허용 목록으로 맞춘다.
-const ccViewInit = 'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","archive","tools","single","compare","reply","doublepick","mileage","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();';
+const ccViewInit = 'let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","shari","archive","tools","single","compare","reply","doublepick","mileage","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();';
 if (/let currentView = sessionStorage\.getItem\("est_view"\) \|\| "single";/.test(estjs)) {
   estjs = estjs.replace('let currentView = sessionStorage.getItem("est_view") || "single";', ccViewInit);
 } else if (/let currentView = \(\(\) => \{[\s\S]*?\}\)\(\);/.test(estjs)) {

@@ -20,6 +20,7 @@ import * as codexlib from './lib/codex.mjs';
 import * as geminilib from './lib/gemini.mjs';
 import * as customerCare from './lib/customer-care.mjs';
 import * as commandCenter from './lib/command-center.mjs';
+import * as calendar from './lib/calendar.mjs';
 // 화면(partial-chat.js)과 같은 경로 규칙 — public/lara-paths.js 한 곳에서 온다.
 import laraPaths from './public/lara-paths.js';
 import { runUpdate, prepareServerRestart } from './update.mjs';
@@ -66,6 +67,7 @@ let server = null;
 let streamAbort = null;
 let streamPromise = null;
 let dashDoc = null;
+let calendarCache = { key: '', at: 0, feed: null };
 let archDoc = null;
 let updateInProgress = false;
 let restartPending = false;
@@ -1072,13 +1074,36 @@ async function handleApi(req, res, urlObj) {
     if (!requiresHeader(req)) return sendJson(res, 403, { error: 'forbidden' });
     const file = path.join(paths.home, 'command-settings.json');
     const patch = await readJsonBody(req);
+    if (patch && patch.calendar && typeof patch.calendar === 'object') {
+      for (const [key, label] of [['primary', '기본 캘린더'], ['customer', '성빈 고객관리']]) {
+        const value = String(patch.calendar[key] ?? '').trim();
+        if (value && !calendar.isIcsUrl(value)) {
+          return sendJson(res, 400, { ok: false, error: `${label} 주소는 Google Calendar 비공개 iCal 주소(https://calendar.google.com/.../basic.ics)를 넣어 주세요.` });
+        }
+      }
+    }
     const settings = commandCenter.mergeSettings(store.readJson(file) || {}, patch);
     try {
       for (const tool of settings.tools) if (tool.target) commandCenter.toolTarget(tool.target);
     } catch (e) { return sendJson(res, 400, { ok: false, error: e.message }); }
     store.writeJson(file, settings);
+    calendarCache.at = 0; // 캘린더 주소가 바뀌면 다음 요청에서 새로 읽는다
     broadcast('command-settings', settings);
     return sendJson(res, 200, { ok: true, settings });
+  }
+  // 구글 캘린더 비공개 iCal(.ics) 2개를 서버에서 읽어 오늘(KST)·이번 주 일정을 돌려준다.
+  //   GET /api/calendar            (60초 캐시)
+  //   GET /api/calendar?refresh=1  (바로 다시 읽기)
+  if (p === '/api/calendar' && method === 'GET') {
+    const settings = commandCenter.sanitizeSettings(store.readJson(path.join(paths.home, 'command-settings.json')) || {});
+    const cal = settings.calendar || { primary: '', customer: '' };
+    const key = `${cal.primary}|${cal.customer}`;
+    const force = urlObj.searchParams.get('refresh') === '1';
+    if (force || !calendarCache.feed || calendarCache.key !== key || Date.now() - calendarCache.at > 60000) {
+      const feed = await calendar.fetchCalendar(cal, { now: new Date() });
+      calendarCache = { key, at: Date.now(), feed };
+    }
+    return sendJson(res, 200, calendarCache.feed);
   }
   if (p === '/api/local/tools/open' && method === 'POST') {
     if (!requiresHeader(req)) return sendJson(res, 403, { error: 'forbidden' });

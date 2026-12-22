@@ -87,3 +87,96 @@ button { cursor:pointer; } .cc-icon { width:19px; height:19px; flex-shrink:0; di
   .cx-provider-tab { font-size:10.5px; padding:7px 5px; }
   .cx-tab-state { display:none; }
 }
+
+/* ===== 🏰 라라랜드 오피스 홈 · 5개 카테고리 내비게이션 · 📅 캘린더 · 스하리 ===== */
+.cc-office { margin-bottom:16px; }
+.cc-office-stage { position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--border); background:#FAF7F0; box-shadow:var(--shadow); aspect-ratio:1344 / 756; }
+.cc-office-img { display:block; width:100%; height:100%; object-fit:cover; user-select:none; }
+.cc-pin { position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 9px 6px; border-radius:11px; background:rgba(255,251,242,.88); border:1px solid rgba(224,185,96,.8); box-shadow:0 4px 12px rgba(64,51,29,.16); color:#3d2f10; line-height:1.15; cursor:pointer; max-width:150px; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); transition:transform .12s ease, box-shadow .12s ease, background .12s ease; }
+.cc-pin:hover { background:rgba(255,244,214,.96); box-shadow:0 6px 16px rgba(64,51,29,.22); transform:translate(-50%,-50%) scale(1.04); z-index:2; }
+.cc-pin:focus-visible { outline:2px solid #A36300; }
+.cc-pin .cc-icon { width:13px; height:13px; color:#A17C38; }
+.cc-pin b { font-size:11.5px; font-weight:700; white-space:nowrap; }
+.cc-pin span { font-size:9.5px; color:#7a5a20; white-space:nowrap; }
+.cc-pin em { font-size:8.5px; font-style:normal; font-weight:700; color:#4A6C1E; background:#EEF5E0; border-radius:999px; padding:1px 6px; margin-top:1px; white-space:nowrap; }
+.cc-pin em[data-state="busy"] { background:#F59E0B; color:#382902; }
+.cc-pin em[data-state="warn"] { background:#FDEEE8; color:#9C3B24; }
+.cc-pin-boss { left:53%; top:12.5%; background:rgba(255,246,222,.92); border-color:#E0B960; }
+.cc-pin-layul { left:20%; top:43%; }
+.cc-pin-lael { left:40%; top:57.5%; }
+.cc-pin-labom { left:61%; top:59%; }
+.cc-pin-lao { left:80%; top:40%; }
+.cc-office-quick { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:10px; }
+.cc-office-quick .cc-button { flex-direction:column; gap:1px; padding:8px 6px; font-size:10px; background:#FFFBF2; border-color:#EFE0BC; }
+.cc-office-quick .cc-button b { font-size:11px; color:#553800; }
+.cc-office-quick .cc-button span { font-size:9.5px; color:#7A5A20; }
+.cc-office-quick .cc-button .cc-icon { width:15px; height:15px; color:#A17C38; }
+@media(max-width:1000px) { .cc-pin { padding:4px 6px; max-width:120px; } .cc-pin b { font-size:10px; } .cc-pin span { font-size:9px; } .cc-office-quick .cc-button b { font-size:10.5px; } }
+@media(max-width:720px) { .cc-pin { display:none; } .cc-office-quick { grid-template-columns:1fr 1fr; } }
+
+/* 📅 오늘 일정 · 이번 주 일정 카드 */
+.cc-calendar { margin-bottom:16px; }
+.cc-cal-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cc-cal-actions .cc-tag[data-state="ok"] { background:#EFF5E3; color:#3F5A1E; }
+.cc-cal-actions .cc-tag[data-state="warn"] { background:#FDEEE8; color:#9C3B24; }
+.cc-cal-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:14px; }
+.cc-cal-col { min-width:0; }
+.cc-cal-today { background:#FFFBF2; border:1px solid #EFE0BC; border-radius:12px; padding:12px; }
+.cc-cal-dayhead { display:flex; align-items:baseline; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+.cc-cal-dayhead b { font-size:12px; color:#553800; }
+.cc-cal-dayhead span { font-size:10px; color:#8D8B81; }
+.cc-cal-day { padding:8px 0; border-top:1px dashed var(--border); }
+.cc-cal-day:first-of-type { border-top:0; padding-top:0; }
+.cc-cal-event { display:flex; align-items:flex-start; gap:8px; padding:5px 0; }
+.cc-cal-time { flex:0 0 auto; min-width:42px; font-size:10px; font-weight:700; color:#6B4E16; background:#FFF3D9; border:1px solid #F1DFB4; border-radius:6px; padding:2px 5px; text-align:center; white-space:nowrap; }
+.cc-cal-event[data-source="customer"] .cc-cal-time { background:#EAF2E0; border-color:#CFE0B8; color:#3F5A1E; }
+.cc-cal-info { flex:1; min-width:0; }
+.cc-cal-info b { display:block; font-size:11.5px; font-weight:600; color:var(--text); overflow-wrap:anywhere; }
+.cc-cal-info small { display:block; font-size:9.5px; color:var(--muted); margin-top:2px; overflow-wrap:anywhere; }
+.cc-cal-src { flex:0 0 auto; font-size:9px; color:#8A8069; background:#F6F3EC; border-radius:5px; padding:2px 5px; white-space:nowrap; }
+.cc-cal-none { font-size:11px; color:#938E83; padding:8px 0; }
+.cc-cal-loading { font-size:11px; color:#8D8B81; padding:8px 0; }
+.cc-cal-warn { font-size:10.5px; color:#9C3B24; margin:8px 0 0; }
+.cc-cal-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--border); margin-top:10px; padding-top:8px; font-size:10px; color:#8D8B81; }
+.cc-cal-empty { text-align:center; padding:18px 10px; background:#FFFBF2; border:1px dashed #EFE0BC; border-radius:12px; }
+.cc-cal-empty b { display:block; font-size:12.5px; color:#553800; margin-bottom:4px; }
+.cc-cal-empty p { font-size:11px !important; margin:0 auto 12px !important; max-width:480px; }
+.cc-cal-help { font-size:11px !important; margin:0 0 4px !important; }
+@media(max-width:720px) { .cc-cal-grid { grid-template-columns:1fr; } .cc-cal-today { padding:10px; } }
+
+/* 5개 카테고리 사이드바 */
+.cc-nav.cc-cat-nav { gap:5px; }
+.cc-cat { display:flex; flex-direction:column; gap:1px; }
+.cc-nav .cc-nav-home, .cc-nav .cc-cat-head { display:flex; align-items:center; gap:9px; border:0; background:transparent; color:#666962; padding:10px 10px; text-align:left; font-size:12.5px; border-radius:9px; font-weight:700; width:100%; }
+.cc-nav .cc-cat-head { font-size:12px; letter-spacing:-.2px; color:#4d4637; }
+.cc-nav .cc-nav-home:hover, .cc-nav .cc-cat-head:hover { background:#ECE7DB; }
+.cc-nav .cc-cat-head .cc-cat-caret { margin-left:auto; width:6px; height:6px; border-right:1.5px solid #8C887F; border-bottom:1.5px solid #8C887F; transform:rotate(45deg); transition:transform .15s; flex:0 0 auto; }
+.cc-nav .cc-cat-head[aria-expanded="false"] .cc-cat-caret { transform:rotate(-45deg); }
+.cc-nav .cc-cat-head .cc-icon, .cc-nav .cc-nav-home .cc-icon { width:16px; height:16px; flex:0 0 auto; }
+.cc-cat-items { display:flex; flex-direction:column; gap:1px; margin:1px 0 4px 12px; padding-left:9px; border-left:1.5px solid #E7DEC9; }
+.cc-cat-items.is-collapsed { display:none; }
+.cc-nav .cc-cat-item { display:flex; align-items:center; gap:8px; border:0; background:transparent; color:#6b6c64; padding:7px 8px; text-align:left; font-size:11.5px; border-radius:8px; font-weight:500; width:100%; line-height:1.25; }
+.cc-nav .cc-cat-item .cc-icon { width:15px; height:15px; flex:0 0 auto; }
+.cc-nav .cc-cat-item:hover { background:#ECE7DB; }
+.cc-nav .cc-cat-item.active { color:#553800; background:#FBE8BA; font-weight:700; }
+.cc-nav .cc-cat-item.active:after { content:''; width:5px; height:5px; border-radius:50%; background:#D38708; margin-left:auto; flex:0 0 auto; }
+.cc-cat.has-active > .cc-cat-head { color:#553800; background:#FBF1D8; }
+.cc-nav .cc-nav-home.active { color:#553800; background:#FBE8BA; font-weight:700; }
+.cc-nav .cc-nav-home.active:after { content:''; width:6px; height:6px; border-radius:50%; background:#D38708; margin-left:auto; }
+.cc-side-tools { margin-top:8px; }
+.cc-side-tools .cc-text-button { font-size:10.5px; }
+
+/* 📣 스하리 현황 */
+.cc-shari-list { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+.cc-shari-step { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--border); border-radius:10px; background:#FFFEFB; cursor:pointer; }
+.cc-shari-step input { width:17px; height:17px; accent-color:#F59E0B; flex:0 0 auto; }
+.cc-shari-step b { display:block; font-size:12px; }
+.cc-shari-step small { display:block; font-size:10px; color:var(--muted); margin-top:2px; }
+.cc-shari-nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.cc-shari-nums .cc-field { margin:4px 0 8px; }
+.cc-shari-day { padding:10px 0; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:3px; }
+.cc-shari-day:first-child { border-top:0; }
+.cc-shari-day b { font-size:11.5px; }
+.cc-shari-day span { font-size:10.5px; color:var(--muted); }
+.cc-shari-day p { font-size:11px; color:var(--text); margin:2px 0 0; white-space:pre-wrap; }
+@media(max-width:600px) { .cc-shari-nums { grid-template-columns:1fr; gap:0; } }

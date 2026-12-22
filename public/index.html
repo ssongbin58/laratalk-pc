@@ -2288,6 +2288,99 @@ button { cursor:pointer; } .cc-icon { width:19px; height:19px; flex-shrink:0; di
   .cx-tab-state { display:none; }
 }
 
+/* ===== 🏰 라라랜드 오피스 홈 · 5개 카테고리 내비게이션 · 📅 캘린더 · 스하리 ===== */
+.cc-office { margin-bottom:16px; }
+.cc-office-stage { position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--border); background:#FAF7F0; box-shadow:var(--shadow); aspect-ratio:1344 / 756; }
+.cc-office-img { display:block; width:100%; height:100%; object-fit:cover; user-select:none; }
+.cc-pin { position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 9px 6px; border-radius:11px; background:rgba(255,251,242,.88); border:1px solid rgba(224,185,96,.8); box-shadow:0 4px 12px rgba(64,51,29,.16); color:#3d2f10; line-height:1.15; cursor:pointer; max-width:150px; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); transition:transform .12s ease, box-shadow .12s ease, background .12s ease; }
+.cc-pin:hover { background:rgba(255,244,214,.96); box-shadow:0 6px 16px rgba(64,51,29,.22); transform:translate(-50%,-50%) scale(1.04); z-index:2; }
+.cc-pin:focus-visible { outline:2px solid #A36300; }
+.cc-pin .cc-icon { width:13px; height:13px; color:#A17C38; }
+.cc-pin b { font-size:11.5px; font-weight:700; white-space:nowrap; }
+.cc-pin span { font-size:9.5px; color:#7a5a20; white-space:nowrap; }
+.cc-pin em { font-size:8.5px; font-style:normal; font-weight:700; color:#4A6C1E; background:#EEF5E0; border-radius:999px; padding:1px 6px; margin-top:1px; white-space:nowrap; }
+.cc-pin em[data-state="busy"] { background:#F59E0B; color:#382902; }
+.cc-pin em[data-state="warn"] { background:#FDEEE8; color:#9C3B24; }
+.cc-pin-boss { left:53%; top:12.5%; background:rgba(255,246,222,.92); border-color:#E0B960; }
+.cc-pin-layul { left:20%; top:43%; }
+.cc-pin-lael { left:40%; top:57.5%; }
+.cc-pin-labom { left:61%; top:59%; }
+.cc-pin-lao { left:80%; top:40%; }
+.cc-office-quick { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:10px; }
+.cc-office-quick .cc-button { flex-direction:column; gap:1px; padding:8px 6px; font-size:10px; background:#FFFBF2; border-color:#EFE0BC; }
+.cc-office-quick .cc-button b { font-size:11px; color:#553800; }
+.cc-office-quick .cc-button span { font-size:9.5px; color:#7A5A20; }
+.cc-office-quick .cc-button .cc-icon { width:15px; height:15px; color:#A17C38; }
+@media(max-width:1000px) { .cc-pin { padding:4px 6px; max-width:120px; } .cc-pin b { font-size:10px; } .cc-pin span { font-size:9px; } .cc-office-quick .cc-button b { font-size:10.5px; } }
+@media(max-width:720px) { .cc-pin { display:none; } .cc-office-quick { grid-template-columns:1fr 1fr; } }
+
+/* 📅 오늘 일정 · 이번 주 일정 카드 */
+.cc-calendar { margin-bottom:16px; }
+.cc-cal-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cc-cal-actions .cc-tag[data-state="ok"] { background:#EFF5E3; color:#3F5A1E; }
+.cc-cal-actions .cc-tag[data-state="warn"] { background:#FDEEE8; color:#9C3B24; }
+.cc-cal-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:14px; }
+.cc-cal-col { min-width:0; }
+.cc-cal-today { background:#FFFBF2; border:1px solid #EFE0BC; border-radius:12px; padding:12px; }
+.cc-cal-dayhead { display:flex; align-items:baseline; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+.cc-cal-dayhead b { font-size:12px; color:#553800; }
+.cc-cal-dayhead span { font-size:10px; color:#8D8B81; }
+.cc-cal-day { padding:8px 0; border-top:1px dashed var(--border); }
+.cc-cal-day:first-of-type { border-top:0; padding-top:0; }
+.cc-cal-event { display:flex; align-items:flex-start; gap:8px; padding:5px 0; }
+.cc-cal-time { flex:0 0 auto; min-width:42px; font-size:10px; font-weight:700; color:#6B4E16; background:#FFF3D9; border:1px solid #F1DFB4; border-radius:6px; padding:2px 5px; text-align:center; white-space:nowrap; }
+.cc-cal-event[data-source="customer"] .cc-cal-time { background:#EAF2E0; border-color:#CFE0B8; color:#3F5A1E; }
+.cc-cal-info { flex:1; min-width:0; }
+.cc-cal-info b { display:block; font-size:11.5px; font-weight:600; color:var(--text); overflow-wrap:anywhere; }
+.cc-cal-info small { display:block; font-size:9.5px; color:var(--muted); margin-top:2px; overflow-wrap:anywhere; }
+.cc-cal-src { flex:0 0 auto; font-size:9px; color:#8A8069; background:#F6F3EC; border-radius:5px; padding:2px 5px; white-space:nowrap; }
+.cc-cal-none { font-size:11px; color:#938E83; padding:8px 0; }
+.cc-cal-loading { font-size:11px; color:#8D8B81; padding:8px 0; }
+.cc-cal-warn { font-size:10.5px; color:#9C3B24; margin:8px 0 0; }
+.cc-cal-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--border); margin-top:10px; padding-top:8px; font-size:10px; color:#8D8B81; }
+.cc-cal-empty { text-align:center; padding:18px 10px; background:#FFFBF2; border:1px dashed #EFE0BC; border-radius:12px; }
+.cc-cal-empty b { display:block; font-size:12.5px; color:#553800; margin-bottom:4px; }
+.cc-cal-empty p { font-size:11px !important; margin:0 auto 12px !important; max-width:480px; }
+.cc-cal-help { font-size:11px !important; margin:0 0 4px !important; }
+@media(max-width:720px) { .cc-cal-grid { grid-template-columns:1fr; } .cc-cal-today { padding:10px; } }
+
+/* 5개 카테고리 사이드바 */
+.cc-nav.cc-cat-nav { gap:5px; }
+.cc-cat { display:flex; flex-direction:column; gap:1px; }
+.cc-nav .cc-nav-home, .cc-nav .cc-cat-head { display:flex; align-items:center; gap:9px; border:0; background:transparent; color:#666962; padding:10px 10px; text-align:left; font-size:12.5px; border-radius:9px; font-weight:700; width:100%; }
+.cc-nav .cc-cat-head { font-size:12px; letter-spacing:-.2px; color:#4d4637; }
+.cc-nav .cc-nav-home:hover, .cc-nav .cc-cat-head:hover { background:#ECE7DB; }
+.cc-nav .cc-cat-head .cc-cat-caret { margin-left:auto; width:6px; height:6px; border-right:1.5px solid #8C887F; border-bottom:1.5px solid #8C887F; transform:rotate(45deg); transition:transform .15s; flex:0 0 auto; }
+.cc-nav .cc-cat-head[aria-expanded="false"] .cc-cat-caret { transform:rotate(-45deg); }
+.cc-nav .cc-cat-head .cc-icon, .cc-nav .cc-nav-home .cc-icon { width:16px; height:16px; flex:0 0 auto; }
+.cc-cat-items { display:flex; flex-direction:column; gap:1px; margin:1px 0 4px 12px; padding-left:9px; border-left:1.5px solid #E7DEC9; }
+.cc-cat-items.is-collapsed { display:none; }
+.cc-nav .cc-cat-item { display:flex; align-items:center; gap:8px; border:0; background:transparent; color:#6b6c64; padding:7px 8px; text-align:left; font-size:11.5px; border-radius:8px; font-weight:500; width:100%; line-height:1.25; }
+.cc-nav .cc-cat-item .cc-icon { width:15px; height:15px; flex:0 0 auto; }
+.cc-nav .cc-cat-item:hover { background:#ECE7DB; }
+.cc-nav .cc-cat-item.active { color:#553800; background:#FBE8BA; font-weight:700; }
+.cc-nav .cc-cat-item.active:after { content:''; width:5px; height:5px; border-radius:50%; background:#D38708; margin-left:auto; flex:0 0 auto; }
+.cc-cat.has-active > .cc-cat-head { color:#553800; background:#FBF1D8; }
+.cc-nav .cc-nav-home.active { color:#553800; background:#FBE8BA; font-weight:700; }
+.cc-nav .cc-nav-home.active:after { content:''; width:6px; height:6px; border-radius:50%; background:#D38708; margin-left:auto; }
+.cc-side-tools { margin-top:8px; }
+.cc-side-tools .cc-text-button { font-size:10.5px; }
+
+/* 📣 스하리 현황 */
+.cc-shari-list { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+.cc-shari-step { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--border); border-radius:10px; background:#FFFEFB; cursor:pointer; }
+.cc-shari-step input { width:17px; height:17px; accent-color:#F59E0B; flex:0 0 auto; }
+.cc-shari-step b { display:block; font-size:12px; }
+.cc-shari-step small { display:block; font-size:10px; color:var(--muted); margin-top:2px; }
+.cc-shari-nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.cc-shari-nums .cc-field { margin:4px 0 8px; }
+.cc-shari-day { padding:10px 0; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:3px; }
+.cc-shari-day:first-child { border-top:0; }
+.cc-shari-day b { font-size:11.5px; }
+.cc-shari-day span { font-size:10.5px; color:var(--muted); }
+.cc-shari-day p { font-size:11px; color:var(--text); margin:2px 0 0; white-space:pre-wrap; }
+@media(max-width:600px) { .cc-shari-nums { grid-template-columns:1fr; gap:0; } }
+
 </style>
 </head>
 <body>
@@ -3243,7 +3336,7 @@ let cars = (() => {
   }
 })();
 let activeId = localStorage.getItem("est_active_id") || (cars[0] && cars[0].id);
-let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","archive","tools","single","compare","reply","doublepick","mileage","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();
+let currentView = (() => { try { const v = sessionStorage.getItem("est_view"); if (["home","leads","marketing","shari","archive","tools","single","compare","reply","doublepick","mileage","care","chat","codex"].includes(v)) return v; } catch {} return "home"; })();
 
 // 새로 추가된 기본 차종은 이미 저장된 목록에도 한 번씩 넣는다.
 // 한 번 넣은 차종은 기록해 두어, 일부러 지운 차종이 새로고침마다 되살아나지 않게 한다.
@@ -3397,7 +3490,7 @@ function showToast(msg) {
 }
 
 /* ── 뒤로가기(브라우저 history + 상단 ← 뒤로 단추) ────────────────── */
-const RT_VIEW_NAMES = { home: "지휘소", single: "단일 안내", compare: "차종 비교", doublepick: "더블픽 안내", mileage: "주행거리 패널티", reply: "답문의", care: "고객·안부", codex: "PC 작업", chat: "라라 채팅", leads: "가망고객", marketing: "스레드·마케팅", archive: "작업 보관함", tools: "내 도구 모음", lara: "라라 채팅" };
+const RT_VIEW_NAMES = { home: "지휘소", single: "단일 안내", compare: "차종 비교", doublepick: "더블픽 안내", mileage: "주행거리 패널티", reply: "답문의", care: "고객·안부", codex: "PC 작업", chat: "라라 채팅", leads: "가망고객", marketing: "스레드 마케팅", shari: "스하리 현황", archive: "작업 보관함", tools: "내 도구 모음", lara: "라라 채팅" };
 let rtNavReady = false;
 function rtValidView(v) { return Object.prototype.hasOwnProperty.call(RT_VIEW_NAMES, v); }
 function rtHistoryState(view, depth) { return { raratalkEstimate: true, view, depth }; }
@@ -10306,7 +10399,7 @@ archInit();
 
 </script>
 <script>
-const CC_TEMPLATE = "<div class=\"cc-topbar\">\n  <div class=\"cc-breadcrumb\"><button type=\"button\" class=\"cc-icon-button\" onclick=\"sideToggle(true)\" aria-label=\"메뉴 열기\" data-icon=\"menu\"></button><button type=\"button\" class=\"rt-back-btn hidden\" id=\"navBackBtn\" onclick=\"navBack()\" aria-label=\"뒤로 가기\" title=\"이전 화면으로 돌아가기\">← <span>뒤로</span></button><span>나의 업무 공간</span><span>/</span><b id=\"ccPageTitle\">지휘소</b></div>\n  <div class=\"cc-top-actions\"><span id=\"ccToday\"></span><button type=\"button\" class=\"cc-button cc-care-alert hidden\" id=\"ccCareAlert\" onclick=\"careOpenPopup('top')\" data-icon=\"users\" aria-label=\"오늘의 안부 확인 열기\">오늘의 안부 <b id=\"ccCareAlertCount\">0</b>명 확인</button><button type=\"button\" class=\"cc-button\" onclick=\"ccRefresh()\" data-icon=\"refresh\">새로고침</button><button type=\"button\" class=\"cc-button\" id=\"ccDockToggle\" onclick=\"ccToggleChat()\" aria-controls=\"chatView\" aria-expanded=\"true\" data-icon=\"chat\">비서 접기</button></div>\n</div>\n<section id=\"commandView\" class=\"cc-page\" aria-label=\"지휘소\">\n  <div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">오늘도, 한 걸음 더 가까이</span><h1 id=\"ccGreeting\">성빈 님의 지휘소</h1><p>역할별 전담 AI 비서 팀이 오늘의 일을 나눠 챙겨 드립니다.</p></div><span class=\"cc-intro-mark\" data-icon=\"sun\"></span></div>\n  <div class=\"cc-team-grid\">\n    <article class=\"cc-card cc-team-card cc-team-care\" id=\"ccTeamCare\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"users\">고객·안부 비서</h2><span class=\"cc-tag\">고객 자료 읽기 전용</span></div>\n      <div id=\"ccBrief\" aria-live=\"polite\"><p>오늘의 고객 자료를 확인하고 있어요.</p></div>\n      <div class=\"cc-team-presets\"><span class=\"cc-team-mini-label\">계절·행사 문구 프리셋</span><div id=\"ccCareTones\" class=\"care-tone-chips cc-home-tones\" role=\"group\" aria-label=\"안부 문구 프리셋\"></div></div>\n      <div class=\"cc-inline cc-team-actions\"><button type=\"button\" class=\"cc-primary\" onclick=\"careOpenPopup('top')\" data-icon=\"users\">오늘의 안부 팝업 열기</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('care')\" data-icon=\"file\">안부 명단·고객 보기</button></div>\n    </article>\n    <article class=\"cc-card cc-team-card cc-team-threads\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"threads\">스레드 비서</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('marketing')\">관리 →</button></div>\n      <b class=\"cc-handle\" id=\"ccThreadHandle\">@hyundai.raraland</b>\n      <p>라라랜드의 이야기를 이어 가세요. 마케팅·소통·문의 확인을 바로 이어 갑니다.</p>\n      <div class=\"cc-thread-stats\"><div><strong id=\"ccThreadLeads\">—</strong><span>등록한 가망고객</span></div><div><strong>미연결</strong><span>계정 통계 연동</span></div></div>\n      <div class=\"cc-inline cc-team-actions\"><a class=\"cc-primary\" id=\"ccThreadLink\" href=\"https://www.threads.net/@hyundai.raraland\" target=\"_blank\" rel=\"noopener\">내 스레드 열기 ↗</a><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('스레드 게시글 초안을 함께 준비해 줘.')\" data-icon=\"chat\">게시글 초안 준비</button></div>\n    </article>\n    <article class=\"cc-card cc-team-card cc-team-sales\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"file\">견적·영업 비서</h2><span class=\"cc-tag\">빠른 실행</span></div>\n      <p>단일 안내·차종 비교·답문의를 한 번에 열어 고객 안내를 바로 끝냅니다.</p>\n      <div class=\"cc-team-quick\"><button type=\"button\" class=\"cc-button\" onclick=\"setView('single')\" data-icon=\"file\">단일 안내 만들기</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('compare')\" data-icon=\"scale\">차종 비교</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('reply')\" data-icon=\"mail\">답문의</button><button type=\"button\" class=\"cc-button\" onclick=\"ccAsk('고객 견적 안내 문구를 함께 정리해 줘.')\" data-icon=\"chat\">라라에게 견적 묻기</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('doublepick')\" data-icon=\"coin\">더블픽 안내</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('mileage')\" data-icon=\"road\">주행거리 패널티</button></div>\n      <p class=\"cc-muted\">법인·개인 선택은 모든 견적 화면과 답문의에 함께 적용됩니다.</p>\n    </article>\n    <article class=\"cc-card cc-team-card cc-team-pc\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"terminal\">PC 개발 비서</h2><span class=\"cc-tag\" id=\"ccPcTag\">확인 중</span></div>\n      <p>코덱스와 제미나이를 각각 독립 슬롯으로 동시에 실행합니다.</p>\n      <div class=\"cc-pc-slots\">\n        <div class=\"cc-pc-slot\" id=\"ccPcCodexRow\"><span class=\"cc-pc-dot\" id=\"ccPcCodexState\" data-state=\"checking\"></span><div><b>코덱스 (Codex)</b><small id=\"ccPcCodexText\">상태 확인 중…</small></div></div>\n        <div class=\"cc-pc-slot\" id=\"ccPcGeminiRow\"><span class=\"cc-pc-dot\" id=\"ccPcGeminiState\" data-state=\"checking\"></span><div><b>제미나이 (Gemini)</b><small id=\"ccPcGeminiText\">상태 확인 중…</small></div></div>\n      </div>\n      <label class=\"cc-field cc-pc-default\">기본 도우미<select id=\"ccProvider\" onchange=\"ccSelectProvider(this.value)\"><option value=\"codex\">코덱스 (Codex)</option><option value=\"gemini\">제미나이 (Gemini)</option></select></label>\n      <p class=\"cc-muted\" id=\"ccProviderNote\"></p>\n      <p class=\"cc-muted\" id=\"ccPcStatus\" aria-live=\"polite\"></p>\n      <div class=\"cc-inline cc-team-actions\"><button type=\"button\" class=\"cc-primary\" onclick=\"setView('codex')\" data-icon=\"terminal\">PC 작업 열기 →</button></div>\n    </article>\n  </div>\n  <div class=\"cc-grid cc-ops-grid\">\n    <article class=\"cc-card cc-duty\"><div class=\"cc-card-head\"><h2 data-icon=\"check\">당직 · 마감 체크</h2><span class=\"cc-tag\" id=\"ccTaskCount\">불러오는 중</span></div><div id=\"ccDutyMount\"></div></article>\n    <article class=\"cc-card cc-recent\"><div class=\"cc-card-head\"><h2 data-icon=\"archive\">내가 했던 작업들</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('archive')\">전체 보기 →</button></div><div id=\"ccRecent\"></div><div class=\"cc-tool-head\"><h3>내 도구 모음</h3><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('tools')\">도구 관리 →</button></div><div id=\"ccQuickTools\" class=\"cc-tool-grid\"></div></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"users\">가망고객 파이프라인</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('leads')\">관리 →</button></div><div class=\"cc-pipeline\" id=\"ccPipeline\"></div><p class=\"cc-muted\">단계는 직접 선택한 값으로 집계합니다.</p></article>\n  </div>\n</section>\n<section id=\"leadsView\" class=\"cc-page hidden\" aria-label=\"가망고객\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">다음 만남을 준비하는 곳</span><h1>가망고객</h1><p>유입 경로와 관계없이 등록하고, 상담 단계를 직접 선택하세요.</p></div><button class=\"cc-primary\" type=\"button\" onclick=\"ccEditLead()\" data-icon=\"plus\">고객 등록</button></div><div class=\"cc-card\"><div class=\"cc-filters\"><input id=\"ccLeadQuery\" type=\"search\" placeholder=\"이름 · 아이디 · 메모 검색\" aria-label=\"가망고객 검색\" oninput=\"ccRenderLeads()\"><select id=\"ccLeadFilter\" aria-label=\"상담 단계 필터\" onchange=\"ccRenderLeads()\"><option value=\"\">모든 단계</option><option value=\"new\">새 문의</option><option value=\"consulting\">상담 중</option><option value=\"quote\">견적 안내</option><option value=\"won\">계약 완료</option></select></div><div id=\"ccLeadList\"></div></div></section>\n<section id=\"marketingView\" class=\"cc-page hidden\" aria-label=\"스레드·마케팅\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">라라랜드의 다음 이야기</span><h1>스레드·마케팅</h1><p>계정 정보와 게시 준비 메모를 관리하세요.</p></div></div><div class=\"cc-card\"><h2>내 스레드 계정</h2><p id=\"ccMarketingHandle\"></p><p class=\"cc-muted\">팔로워·조회수 통계는 아직 연결되지 않았습니다.</p><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"ccOpenSettings()\">계정 정보 수정</button><button class=\"cc-primary\" type=\"button\" onclick=\"ccAsk('스레드 게시글 초안을 함께 준비해 줘.')\">라라와 게시글 준비</button></div><h3>게시 준비 메모</h3><div id=\"ccMemoMount\"></div></div></section>\n<section id=\"archiveView\" class=\"cc-page hidden\" aria-label=\"작업 보관함\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">쌓이는 일이, 나의 자산으로</span><h1>작업 보관함</h1><p>견적서·이미지·문서와 라라의 답변을 다시 열어 보세요.</p></div></div><div class=\"cc-card\" id=\"ccArchiveMount\"></div></section>\n<section id=\"toolsView\" class=\"cc-page hidden\" aria-label=\"내 도구 모음\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">손에 익은 도구를 한곳에</span><h1>내 도구 모음</h1><p>자주 쓰는 프로그램의 실행 파일 또는 웹 주소를 직접 지정하세요.</p></div></div><div class=\"cc-grid\" id=\"ccToolList\"></div><div class=\"cc-card\"><h2>안내·견적 도구</h2><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\" data-icon=\"file\">단일 안내</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('compare')\" data-icon=\"scale\">차종 비교</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('doublepick')\" data-icon=\"coin\">더블픽 안내</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('mileage')\" data-icon=\"road\">주행거리 패널티</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('reply')\" data-icon=\"mail\">답문의</button><button class=\"cc-button\" type=\"button\" onclick=\"toggleCardPanel(true)\">내 명함</button></div></div></section>\n<section id=\"chatHomeView\" class=\"cc-page hidden\" aria-label=\"라라 채팅\"><div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">곁에서 함께하는 업무 비서</span><h1>라라와 이야기하세요</h1><p>오른쪽 채팅에서 오늘의 일을 함께 준비해 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"chat\"></span></div><div class=\"cc-card\"><h2>어떤 일을 도와드릴까요?</h2><div class=\"cc-prompt-grid\"><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('오늘 챙길 업무를 함께 정리해 줘.')\">오늘의 업무 정리</button><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('고객 안부 문구 초안을 함께 준비해 줘.')\">안부 문구 준비</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">견적 안내 만들기</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('archive')\">보관한 작업 찾기</button></div></div></section>\n<div class=\"conn-modal\" id=\"ccModal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ccModalTitle\"><div class=\"conn-card\"><div class=\"conn-card-head\"><b id=\"ccModalTitle\"></b><button type=\"button\" class=\"conn-x\" onclick=\"ccCloseModal()\" aria-label=\"닫기\">×</button></div><form id=\"ccForm\"><div id=\"ccFormFields\"></div><p id=\"ccFormError\" role=\"alert\"></p><div class=\"cc-inline\"><button type=\"submit\" class=\"cc-primary\">저장</button><button type=\"button\" class=\"cc-button\" onclick=\"ccCloseModal()\">취소</button></div></form></div></div>\n";
+const CC_TEMPLATE = "<div class=\"cc-topbar\">\n  <div class=\"cc-breadcrumb\"><button type=\"button\" class=\"cc-icon-button\" onclick=\"sideToggle(true)\" aria-label=\"메뉴 열기\" data-icon=\"menu\"></button><button type=\"button\" class=\"rt-back-btn hidden\" id=\"navBackBtn\" onclick=\"navBack()\" aria-label=\"뒤로 가기\" title=\"이전 화면으로 돌아가기\">← <span>뒤로</span></button><span>나의 업무 공간</span><span>/</span><b id=\"ccPageTitle\">지휘소</b></div>\n  <div class=\"cc-top-actions\"><span id=\"ccToday\"></span><button type=\"button\" class=\"cc-button cc-care-alert hidden\" id=\"ccCareAlert\" onclick=\"careOpenPopup('top')\" data-icon=\"users\" aria-label=\"오늘의 안부 확인 열기\">오늘의 안부 <b id=\"ccCareAlertCount\">0</b>명 확인</button><button type=\"button\" class=\"cc-button\" onclick=\"ccRefresh()\" data-icon=\"refresh\">새로고침</button><button type=\"button\" class=\"cc-button\" id=\"ccDockToggle\" onclick=\"ccToggleChat()\" aria-controls=\"chatView\" aria-expanded=\"true\" data-icon=\"chat\">비서 접기</button></div>\n</div>\n<section id=\"commandView\" class=\"cc-page\" aria-label=\"지휘소\">\n  <div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">오늘도, 한 걸음 더 가까이</span><h1 id=\"ccGreeting\">성빈 님의 지휘소</h1><p>역할별 전담 AI 비서 팀이 오늘의 일을 나눠 챙겨 드립니다.</p></div><span class=\"cc-intro-mark\" data-icon=\"sun\"></span></div>\n  <section class=\"cc-office\" aria-label=\"라라랜드 AI 오피스\">\n    <div class=\"cc-office-stage\">\n      <img class=\"cc-office-img\" src=\"/assets/raraland-office.png\" alt=\"라라랜드 네 남매 AI 오피스 — 대표 책상의 김성빈 대표와 라라, 고객·안부 라율, 마케팅 라엘, 영업·견적 라봄, PC 개발 라오\" draggable=\"false\">\n      <button type=\"button\" class=\"cc-pin cc-pin-boss\" onclick=\"setView('home')\" title=\"김성빈 대표 &amp; 라라 — 오피스 홈\"><b>김성빈 대표 &amp; 라라</b><em id=\"ccPinBoss\">지휘 중</em></button>\n      <button type=\"button\" class=\"cc-pin cc-pin-layul\" onclick=\"setView('care')\" data-icon=\"users\" title=\"라율 — 고객·안부실로 이동\"><b>라율</b><span>고객·안부</span><em id=\"ccPinLayul\">준비됨</em></button>\n      <button type=\"button\" class=\"cc-pin cc-pin-lael\" onclick=\"setView('marketing')\" data-icon=\"megaphone\" title=\"라엘 — 마케팅실로 이동\"><b>라엘</b><span>마케팅</span><em id=\"ccPinLael\">준비됨</em></button>\n      <button type=\"button\" class=\"cc-pin cc-pin-labom\" onclick=\"setView('single')\" data-icon=\"file\" title=\"라봄 — 영업·견적실로 이동\"><b>라봄</b><span>영업·견적</span><em id=\"ccPinLabom\">준비됨</em></button>\n      <button type=\"button\" class=\"cc-pin cc-pin-lao\" onclick=\"setView('codex')\" data-icon=\"terminal\" title=\"라오 — 개발·PC실로 이동\"><b>라오</b><span>PC 개발</span><em id=\"ccPinLao\">준비됨</em></button>\n    </div>\n    <div class=\"cc-office-quick\" role=\"group\" aria-label=\"네 남매 퀵 이동\">\n      <button type=\"button\" class=\"cc-button\" onclick=\"setView('care')\" data-icon=\"users\"><b>라율</b><span>고객·안부</span></button>\n      <button type=\"button\" class=\"cc-button\" onclick=\"setView('marketing')\" data-icon=\"megaphone\"><b>라엘</b><span>마케팅</span></button>\n      <button type=\"button\" class=\"cc-button\" onclick=\"setView('single')\" data-icon=\"file\"><b>라봄</b><span>영업·견적</span></button>\n      <button type=\"button\" class=\"cc-button\" onclick=\"setView('codex')\" data-icon=\"terminal\"><b>라오</b><span>PC 개발</span></button>\n    </div>\n  </section>\n  <article class=\"cc-card cc-calendar\" id=\"calendarCard\">\n    <div class=\"cc-card-head\">\n      <h2 data-icon=\"calendar\">오늘 일정 · 이번 주 일정</h2>\n      <div class=\"cc-cal-actions\"><span class=\"cc-tag\" id=\"calStatus\">연결 전</span><button class=\"cc-button\" type=\"button\" onclick=\"calOpenSettings()\" data-icon=\"settings\">캘린더 연결 설정</button></div>\n    </div>\n    <div id=\"calendarBody\" class=\"cc-cal-body\"><div class=\"cc-cal-empty\"><b>아직 캘린더가 연결되지 않았어요.</b><p>기본 캘린더와 성빈 고객관리 Google Calendar의 비공개 iCal(.ics) 주소를 넣으면 오늘과 이번 주 일정을 여기서 바로 보여 드려요.</p><button class=\"cc-primary\" type=\"button\" onclick=\"calOpenSettings()\">캘린더 연결 설정</button></div></div>\n  </article>\n  <div class=\"cc-team-grid\">\n    <article class=\"cc-card cc-team-card cc-team-care\" id=\"ccTeamCare\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"users\">고객·안부 비서</h2><span class=\"cc-tag\">고객 자료 읽기 전용</span></div>\n      <div id=\"ccBrief\" aria-live=\"polite\"><p>오늘의 고객 자료를 확인하고 있어요.</p></div>\n      <div class=\"cc-team-presets\"><span class=\"cc-team-mini-label\">계절·행사 문구 프리셋</span><div id=\"ccCareTones\" class=\"care-tone-chips cc-home-tones\" role=\"group\" aria-label=\"안부 문구 프리셋\"></div></div>\n      <div class=\"cc-inline cc-team-actions\"><button type=\"button\" class=\"cc-primary\" onclick=\"careOpenPopup('top')\" data-icon=\"users\">오늘의 안부 팝업 열기</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('care')\" data-icon=\"file\">안부 명단·고객 보기</button></div>\n    </article>\n    <article class=\"cc-card cc-team-card cc-team-threads\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"threads\">스레드 비서</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('marketing')\">관리 →</button></div>\n      <b class=\"cc-handle\" id=\"ccThreadHandle\">@hyundai.raraland</b>\n      <p>라라랜드의 이야기를 이어 가세요. 마케팅·소통·문의 확인을 바로 이어 갑니다.</p>\n      <div class=\"cc-thread-stats\"><div><strong id=\"ccThreadLeads\">—</strong><span>등록한 가망고객</span></div><div><strong>미연결</strong><span>계정 통계 연동</span></div></div>\n      <div class=\"cc-inline cc-team-actions\"><a class=\"cc-primary\" id=\"ccThreadLink\" href=\"https://www.threads.net/@hyundai.raraland\" target=\"_blank\" rel=\"noopener\">내 스레드 열기 ↗</a><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('스레드 게시글 초안을 함께 준비해 줘.')\" data-icon=\"chat\">게시글 초안 준비</button></div>\n    </article>\n    <article class=\"cc-card cc-team-card cc-team-sales\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"file\">견적·영업 비서</h2><span class=\"cc-tag\">빠른 실행</span></div>\n      <p>단일 안내·차종 비교·답문의를 한 번에 열어 고객 안내를 바로 끝냅니다.</p>\n      <div class=\"cc-team-quick\"><button type=\"button\" class=\"cc-button\" onclick=\"setView('single')\" data-icon=\"file\">단일 안내 만들기</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('compare')\" data-icon=\"scale\">차종 비교</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('reply')\" data-icon=\"mail\">답문의</button><button type=\"button\" class=\"cc-button\" onclick=\"ccAsk('고객 견적 안내 문구를 함께 정리해 줘.')\" data-icon=\"chat\">라라에게 견적 묻기</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('doublepick')\" data-icon=\"coin\">더블픽 안내</button><button type=\"button\" class=\"cc-button\" onclick=\"setView('mileage')\" data-icon=\"road\">주행거리 패널티</button></div>\n      <p class=\"cc-muted\">법인·개인 선택은 모든 견적 화면과 답문의에 함께 적용됩니다.</p>\n    </article>\n    <article class=\"cc-card cc-team-card cc-team-pc\">\n      <div class=\"cc-card-head\"><h2 data-icon=\"terminal\">PC 개발 비서</h2><span class=\"cc-tag\" id=\"ccPcTag\">확인 중</span></div>\n      <p>코덱스와 제미나이를 각각 독립 슬롯으로 동시에 실행합니다.</p>\n      <div class=\"cc-pc-slots\">\n        <div class=\"cc-pc-slot\" id=\"ccPcCodexRow\"><span class=\"cc-pc-dot\" id=\"ccPcCodexState\" data-state=\"checking\"></span><div><b>코덱스 (Codex)</b><small id=\"ccPcCodexText\">상태 확인 중…</small></div></div>\n        <div class=\"cc-pc-slot\" id=\"ccPcGeminiRow\"><span class=\"cc-pc-dot\" id=\"ccPcGeminiState\" data-state=\"checking\"></span><div><b>제미나이 (Gemini)</b><small id=\"ccPcGeminiText\">상태 확인 중…</small></div></div>\n      </div>\n      <label class=\"cc-field cc-pc-default\">기본 도우미<select id=\"ccProvider\" onchange=\"ccSelectProvider(this.value)\"><option value=\"codex\">코덱스 (Codex)</option><option value=\"gemini\">제미나이 (Gemini)</option></select></label>\n      <p class=\"cc-muted\" id=\"ccProviderNote\"></p>\n      <p class=\"cc-muted\" id=\"ccPcStatus\" aria-live=\"polite\"></p>\n      <div class=\"cc-inline cc-team-actions\"><button type=\"button\" class=\"cc-primary\" onclick=\"setView('codex')\" data-icon=\"terminal\">PC 작업 열기 →</button></div>\n    </article>\n  </div>\n  <div class=\"cc-grid cc-ops-grid\">\n    <article class=\"cc-card cc-duty\"><div class=\"cc-card-head\"><h2 data-icon=\"check\">당직 · 마감 체크</h2><span class=\"cc-tag\" id=\"ccTaskCount\">불러오는 중</span></div><div id=\"ccDutyMount\"></div></article>\n    <article class=\"cc-card cc-recent\"><div class=\"cc-card-head\"><h2 data-icon=\"archive\">내가 했던 작업들</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('archive')\">전체 보기 →</button></div><div id=\"ccRecent\"></div><div class=\"cc-tool-head\"><h3>내 도구 모음</h3><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('tools')\">도구 관리 →</button></div><div id=\"ccQuickTools\" class=\"cc-tool-grid\"></div></article>\n    <article class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"users\">가망고객 파이프라인</h2><button class=\"cc-text-button\" type=\"button\" onclick=\"setView('leads')\">관리 →</button></div><div class=\"cc-pipeline\" id=\"ccPipeline\"></div><p class=\"cc-muted\">단계는 직접 선택한 값으로 집계합니다.</p></article>\n  </div>\n</section>\n<section id=\"leadsView\" class=\"cc-page hidden\" aria-label=\"가망고객\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">다음 만남을 준비하는 곳</span><h1>가망고객</h1><p>유입 경로와 관계없이 등록하고, 상담 단계를 직접 선택하세요.</p></div><button class=\"cc-primary\" type=\"button\" onclick=\"ccEditLead()\" data-icon=\"plus\">고객 등록</button></div><div class=\"cc-card\"><div class=\"cc-filters\"><input id=\"ccLeadQuery\" type=\"search\" placeholder=\"이름 · 아이디 · 메모 검색\" aria-label=\"가망고객 검색\" oninput=\"ccRenderLeads()\"><select id=\"ccLeadFilter\" aria-label=\"상담 단계 필터\" onchange=\"ccRenderLeads()\"><option value=\"\">모든 단계</option><option value=\"new\">새 문의</option><option value=\"consulting\">상담 중</option><option value=\"quote\">견적 안내</option><option value=\"won\">계약 완료</option></select></div><div id=\"ccLeadList\"></div></div></section>\n<section id=\"marketingView\" class=\"cc-page hidden\" aria-label=\"스레드·마케팅\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">라라랜드의 다음 이야기</span><h1>스레드·마케팅</h1><p>계정 정보와 게시 준비 메모를 관리하세요.</p></div></div><div class=\"cc-card\"><h2>내 스레드 계정</h2><p id=\"ccMarketingHandle\"></p><p class=\"cc-muted\">팔로워·조회수 통계는 아직 연결되지 않았습니다.</p><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"ccOpenSettings()\">계정 정보 수정</button><button class=\"cc-primary\" type=\"button\" onclick=\"ccAsk('스레드 게시글 초안을 함께 준비해 줘.')\">라라와 게시글 준비</button></div><h3>게시 준비 메모</h3><div id=\"ccMemoMount\"></div></div></section>\n<section id=\"archiveView\" class=\"cc-page hidden\" aria-label=\"작업 보관함\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">쌓이는 일이, 나의 자산으로</span><h1>작업 보관함</h1><p>견적서·이미지·문서와 라라의 답변을 다시 열어 보세요.</p></div></div><div class=\"cc-card\" id=\"ccArchiveMount\"></div></section>\n<section id=\"toolsView\" class=\"cc-page hidden\" aria-label=\"내 도구 모음\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">손에 익은 도구를 한곳에</span><h1>내 도구 모음</h1><p>자주 쓰는 프로그램의 실행 파일 또는 웹 주소를 직접 지정하세요.</p></div></div><div class=\"cc-grid\" id=\"ccToolList\"></div><div class=\"cc-card\"><h2>안내·견적 도구</h2><div class=\"cc-inline\"><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\" data-icon=\"file\">단일 안내</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('compare')\" data-icon=\"scale\">차종 비교</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('doublepick')\" data-icon=\"coin\">더블픽 안내</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('mileage')\" data-icon=\"road\">주행거리 패널티</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('reply')\" data-icon=\"mail\">답문의</button><button class=\"cc-button\" type=\"button\" onclick=\"toggleCardPanel(true)\">내 명함</button></div></div></section>\n<section id=\"shariView\" class=\"cc-page hidden\" aria-label=\"스하리 현황\"><div class=\"cc-page-heading\"><div><span class=\"cc-eyebrow\">매일의 소통 루틴</span><h1>스하리 현황</h1><p>오늘의 스레드 소통(스하리) 루틴을 체크하고 좋아요·팔로우·리포스트 기록을 남겨요.</p></div><button class=\"cc-button\" type=\"button\" onclick=\"shariClearToday()\">오늘 기록 초기화</button></div><div class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"heart\">오늘의 스하리 체크</h2><span class=\"cc-tag\" id=\"shariTodayTag\"></span></div><div id=\"shariChecklist\" class=\"cc-shari-list\"></div><div class=\"cc-shari-nums\"><label class=\"cc-field\">좋아요<input id=\"shariLikes\" type=\"number\" min=\"0\" inputmode=\"numeric\" placeholder=\"0\"></label><label class=\"cc-field\">팔로우<input id=\"shariFollows\" type=\"number\" min=\"0\" inputmode=\"numeric\" placeholder=\"0\"></label><label class=\"cc-field\">리포스트<input id=\"shariReposts\" type=\"number\" min=\"0\" inputmode=\"numeric\" placeholder=\"0\"></label></div><label class=\"cc-field\">오늘 메모<textarea id=\"shariMemo\" maxlength=\"600\" placeholder=\"오늘 스하리에서 쓴 소통 멘트·반응 좋았던 글을 적어 두세요\"></textarea></label><div class=\"cc-inline\"><button class=\"cc-primary\" type=\"button\" onclick=\"shariSave()\">저장</button><span class=\"cc-muted\" id=\"shariSavedAt\"></span></div></div><div class=\"cc-card\"><div class=\"cc-card-head\"><h2 data-icon=\"threads\">최근 7일 기록</h2><a class=\"cc-text-button\" href=\"https://www.threads.net/@hyundai.raraland\" target=\"_blank\" rel=\"noopener\">내 스레드 열기 ↗</a></div><div id=\"shariHistory\"></div></div></section>\n<section id=\"chatHomeView\" class=\"cc-page hidden\" aria-label=\"라라 채팅\"><div class=\"cc-intro\"><div><span class=\"cc-eyebrow\">곁에서 함께하는 업무 비서</span><h1>라라와 이야기하세요</h1><p>오른쪽 채팅에서 오늘의 일을 함께 준비해 보세요.</p></div><span class=\"cc-intro-mark\" data-icon=\"chat\"></span></div><div class=\"cc-card\"><h2>어떤 일을 도와드릴까요?</h2><div class=\"cc-prompt-grid\"><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('오늘 챙길 업무를 함께 정리해 줘.')\">오늘의 업무 정리</button><button class=\"cc-button\" type=\"button\" onclick=\"ccAsk('고객 안부 문구 초안을 함께 준비해 줘.')\">안부 문구 준비</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('single')\">견적 안내 만들기</button><button class=\"cc-button\" type=\"button\" onclick=\"setView('archive')\">보관한 작업 찾기</button></div></div></section>\n<div class=\"conn-modal\" id=\"ccModal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ccModalTitle\"><div class=\"conn-card\"><div class=\"conn-card-head\"><b id=\"ccModalTitle\"></b><button type=\"button\" class=\"conn-x\" onclick=\"ccCloseModal()\" aria-label=\"닫기\">×</button></div><form id=\"ccForm\"><div id=\"ccFormFields\"></div><p id=\"ccFormError\" role=\"alert\"></p><div class=\"cc-inline\"><button type=\"submit\" class=\"cc-primary\">저장</button><button type=\"button\" class=\"cc-button\" onclick=\"ccCloseModal()\">취소</button></div></form></div></div>\n";
 /* 지휘소는 기존 dashboard/archive/care/codex API와 저장 흐름을 재사용한다. */
 const CC_DEFAULT_SETTINGS = {
   profile: { name: '김성빈', role: '판매마스터', branch: '광주 어등대리점' },
@@ -10318,13 +10411,42 @@ const CC_DEFAULT_SETTINGS = {
     { id: 'commission', name: '수당 계산기', target: '' },
     { id: 'evwork', name: '전기차 업무센터', target: '' },
   ],
+  calendar: { primary: '', customer: '' },
 };
-const cc = { settings: JSON.parse(JSON.stringify(CC_DEFAULT_SETTINGS)), care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0, popupChecked: false };
+const cc = { settings: JSON.parse(JSON.stringify(CC_DEFAULT_SETTINGS)), care: null, careAt: 0, careLoading: false, calendar: null, calendarAt: 0, calendarLoading: false, calKey: '', closedCats: {}, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0, popupChecked: false };
 /** 지금 고른 작업 도우미 — 화면 표시와 실제 실행이 같은 값 하나만 본다. */
 function ccProvider() { return cc.settings && cc.settings.provider === 'gemini' ? 'gemini' : 'codex'; }
 function ccProviderLabel(provider) { return (provider || ccProvider()) === 'gemini' ? '제미나이' : '코덱스'; }
-const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
-const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', doublepick:'더블픽 안내', mileage:'주행거리 패널티', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
+const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', shari:'shariView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
+const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드 마케팅', shari:'스하리 현황', archive:'작업 보관함', tools:'내 도구 모음', doublepick:'더블픽 안내', mileage:'주행거리 패널티', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
+// 도구가 늘어도 복잡하지 않게 5개 카테고리로 묶는다. 하위 항목은 서랍·모바일 메뉴에서도 그대로 보인다.
+const CC_CATS = [
+  { id:'office', icon:'home', label:'오피스 홈', view:'home' },
+  { id:'sales', icon:'briefcase', label:'영업·견적실', items:[
+    { view:'single', icon:'file', label:'단일 안내' },
+    { view:'compare', icon:'scale', label:'차종 비교' },
+    { view:'reply', icon:'mail', label:'답문의' },
+    { view:'doublepick', icon:'coin', label:'더블픽 안내' },
+    { view:'mileage', icon:'road', label:'주행거리 패널티' },
+    { tool:'forecast', icon:'car', label:'예측물량 조회' },
+    { tool:'commission', icon:'coin', label:'수당 계산기' },
+  ]},
+  { id:'care', icon:'users', label:'고객·안부실', items:[
+    { view:'care', icon:'users', label:'고객·안부' },
+    { view:'leads', icon:'userplus', label:'가망고객' },
+    { tool:'customers', icon:'window', label:'고객관리센터 실행' },
+  ]},
+  { id:'marketing', icon:'megaphone', label:'마케팅실', items:[
+    { view:'marketing', icon:'threads', label:'스레드 마케팅' },
+    { view:'shari', icon:'heart', label:'스하리 현황' },
+  ]},
+  { id:'dev', icon:'terminal', label:'개발·PC실', items:[
+    { view:'codex', icon:'terminal', label:'PC 작업 (코덱스·제미니)' },
+    { tool:'evwork', icon:'bolt', label:'전기차 업무센터 실행' },
+    { view:'archive', icon:'archive', label:'작업 보관함' },
+    { view:'chat', icon:'chat', label:'라라 채팅' },
+  ]},
+];
 const CC_STAGES = { new:'새 문의', consulting:'상담 중', quote:'견적 안내', won:'계약 완료' };
 const CC_ICONS = {
   home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
@@ -10347,6 +10469,15 @@ const CC_ICONS = {
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.8h4.3a2.2 2.2 0 0 1 0 4.4H9.5"/>',
   road:'<path d="M7 3 4 21M17 3l3 18M12 4v3M12 10v3M12 16v4"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
+  megaphone:'<path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1Zm13-2a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/>',
+  bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>',
+  car:'<path d="M5 16h14l1-5-2-5H6L4 11Zm0 0v3M19 16v3M7 16a2 2 0 1 0 4 0M13 16a2 2 0 1 0 4 0"/>',
+  userplus:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M19 8v6M16 11h6"/>',
+  window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/>',
 };
 function ccIcon(name) { return '<svg class="cc-icon" viewBox="0 0 24 24" aria-hidden="true">'+(CC_ICONS[name] || CC_ICONS.file)+'</svg>'; }
 function ccEl(id) { return document.getElementById(id); }
@@ -10366,6 +10497,10 @@ function ccApplyLayout() {
   ccEl('ccPageTitle').textContent = CC_LABELS[view];
   ccEl('docViewTitle').textContent = CC_LABELS[view];
   document.querySelectorAll('[data-cc-view]').forEach(btn => { const active=btn.dataset.ccView === view || (btn.dataset.ccView==='tools' && ['single','compare','reply'].includes(view)); btn.classList.toggle('active',active); if(active) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current'); });
+  // 5개 카테고리 가운데 지금 화면이 속한 곳을 표시하고, 지워진(접힌) 상태를 반영한다
+  const activeCat = CC_CATS.find(cat => (cat.view && cat.view === view) || (cat.items || []).some(it => it.view === view));
+  document.querySelectorAll('[data-cc-cat]').forEach(catEl => { catEl.classList.toggle('has-active', !!activeCat && catEl.dataset.ccCat === activeCat.id); });
+  document.querySelectorAll('[data-cc-cat-toggle]').forEach(head => { const id = head.dataset.ccCatToggle; const closed = !!cc.closedCats[id]; head.setAttribute('aria-expanded', String(!closed)); const box = ccEl('ccCat-' + id); if (box) box.classList.toggle('is-collapsed', closed); });
   document.body.classList.toggle('chat-closed',cc.chatClosed);
   ccEl('ccDockToggle').textContent = cc.chatClosed ? '라라 비서 열기' : '비서 접기';
   ccEl('ccDockToggle').setAttribute('aria-expanded',String(!cc.chatClosed));
@@ -10387,7 +10522,7 @@ function ccRender() {
   ccEl('ccPipeline').innerHTML=Object.entries(CC_STAGES).map(([k,label])=>'<div class="cc-stage"><b>'+(doc ? leads.filter(l=>(l.stage || 'new')===k).length : '—')+'</b><span>'+label+'</span></div>').join('');
   const items=arch.doc?.items || [];
   ccEl('ccRecent').innerHTML=items.length ? items.slice(0,3).map(it=>'<button class="cc-recent-row" type="button" data-cc-archive="'+ccEscape(it.id)+'"><span class="cc-file-icon">'+ccIcon(/이미지|사진|\.(png|jpg)/i.test(it.title+' '+it.body)?'image':'file')+'</span><span class="cc-file-info"><b>'+ccEscape(it.title || '보관한 작업')+'</b><small>'+ccEscape(archWhen(it.updated_at || it.created_at))+'</small></span><span aria-hidden="true">↗</span></button>').join('') : '<div class="cc-empty">'+(arch.doc ? '아직 보관한 작업이 없어요.<br>라라의 답변에서 보관을 눌러 첫 작업을 남겨 보세요.' : '작업 보관함을 불러오고 있어요.')+'</div>';
-  ccRenderCare(); ccRenderLeads(); ccRenderPc();
+  ccRenderCare(); ccRenderLeads(); ccRenderPc(); ccRenderOfficeStatus();
   if (cc.settings) ccRenderSettings();
 }
 
@@ -10415,6 +10550,7 @@ function ccRenderCare() {
   const plans=(data.plans || []).filter(p=>p.day===data.today);
   // 계획별 목록은 잘릴 수 있다. 고객 수는 서버가 전체 명단에서 중복 제거해 집계한다.
   ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>'+(data.todayCustomerCount ?? '—')+'<small>명</small></strong><span>오늘 안부 대상</span></div><div class="cc-metric"><strong>'+plans.length+'<small>건</small></strong><span>오늘 안부 계획</span></div></div><p>발송 가능 '+(data.todayReadyCustomerCount ?? '확인 필요')+'명 · 대상자와 문구를 확인해 주세요.</p>';
+  ccRenderOfficeStatus();
 }
 async function ccLoadCare() {
   if(cc.careLoading) return;
@@ -10474,6 +10610,7 @@ function ccRenderSettings() {
   // 실행 단추는 선택한 도우미의 설치·실행 가능 여부로만 막는다(partial-codex.js 의 cxRenderStatus 와 같은 규칙).
   const runBtn=ccEl('cxRunBtn'); if(runBtn) runBtn.disabled=!!(cx.slots && cx.slots.codex && cx.slots.codex.job && cx.slots.codex.job.state==='running') || !(cx.status && cx.status.provider===provider && cx.status.installed && cx.status.runnable !== false);
   ccEl('ccPcProviderNote').textContent=note;
+  ccRenderOfficeStatus();
 }
 async function ccSaveSettings(patch) {
   const r=await laraApi('/api/local/command-settings',{method:'PUT',body:patch});
@@ -10486,6 +10623,7 @@ async function ccLoadSettings() {
     const before=ccProvider();
     cc.settings=r.data.settings;
     ccRender();
+    ccSyncCalendarKey();
     if (before !== ccProvider() && typeof cxProviderChanged === 'function') cxProviderChanged(ccProvider());
   } else {
     // 설정을 못 읽어도 기본값(코덱스)으로 화면은 그대로 쓸 수 있게 둔다.
@@ -10553,7 +10691,197 @@ function ccDeleteLead(id) {
   const lead=dash.doc?.leads.find(l=>l.id===id);
   if(lead && window.confirm((lead.handle || '선택한 고객')+'을 가망고객 목록에서 삭제할까요?')) dashAct('del-lead',id);
 }
-function ccRefresh() { dashLoad(false); archLoad(false); ccLoadCare(); ccLoadSettings(); cxRefresh(false); }
+function ccToggleCat(id) {
+  cc.closedCats[id] = !cc.closedCats[id];
+  ccApplyLayout();
+}
+
+/** 오피스 일러스트 이름표의 상태 배지 — 가진 자료만으로 사실대로 적는다. */
+function ccRenderOfficeStatus() {
+  if (!ccEl('ccPinLayul')) return;
+  const set = (id, text, state) => { const el = ccEl(id); if (!el) return; el.textContent = text; if (el.dataset) el.dataset.state = state || 'ready'; };
+  const care = cc.care;
+  if (care && care.ok) {
+    const n = Number(care.todayCustomerCount) || 0;
+    set('ccPinLayul', n ? `오늘 안부 ${n}명` : '오늘 안부 없음', n ? 'busy' : 'ready');
+  } else set('ccPinLayul', '고객·안부', 'ready');
+  set('ccPinLael', '스레드 소통', 'ready');
+  let carText = '영업·견적';
+  try { if (typeof cars !== 'undefined' && Array.isArray(cars) && cars.length) carText = `견적 차종 ${cars.length}대`; } catch {}
+  set('ccPinLabom', carText, 'ready');
+  let pcText = 'PC 개발';
+  let pcState = 'ready';
+  try {
+    const cxObj = typeof cx !== 'undefined' ? cx : null;
+    const slots = cxObj && cxObj.slots ? cxObj.slots : {};
+    const running = ['codex', 'gemini'].some(p => slots[p] && slots[p].job && slots[p].job.state === 'running');
+    const st = cxObj && cxObj.status ? cxObj.status : null;
+    if (running) { pcText = '작업 중'; pcState = 'busy'; }
+    else if (st) { const label = ccProviderLabel(st.provider || ccProvider()); pcText = st.installed ? label + ' 준비됨' : label + ' 설치 필요'; pcState = st.installed ? 'ready' : 'warn'; }
+  } catch {}
+  set('ccPinLao', pcText, pcState);
+  set('ccPinBoss', '지휘 중', 'ready');
+}
+
+/* ── 📅 구글 캘린더 일정 카드 (서버 /api/calendar 가 읽은 .ics 를 보여 준다) ── */
+function calEventHtml(e) {
+  const time = e.allDay ? '종일' : (e.time || (e.endTime && e.endTime !== e.startTime ? `${e.startTime}–${e.endTime}` : (e.startTime || '')));
+  const src = e.source === 'customer' ? '고객관리' : '기본';
+  return '<div class="cc-cal-event" data-source="' + ccEscape(e.source || '') + '"><span class="cc-cal-time">' + ccEscape(time) + '</span><div class="cc-cal-info"><b>' + ccEscape(e.summary || '(제목 없음)') + '</b>' + (e.location ? '<small>' + ccEscape(e.location) + '</small>' : '') + '</div><span class="cc-cal-src">' + ccEscape(src) + '</span></div>';
+}
+function calEmptyText(text) { return '<div class="cc-cal-none">' + ccEscape(text) + '</div>'; }
+function ccRenderCalendar() {
+  const body = ccEl('calendarBody');
+  if (!body) return;
+  const status = ccEl('calStatus');
+  const feed = cc.calendar;
+  if (!feed) { body.innerHTML = '<div class="cc-cal-loading">일정을 불러오고 있어요…</div>'; return; }
+  if (!feed.configured) {
+    if (status) { status.textContent = '연결 전'; if (status.dataset) status.dataset.state = 'off'; }
+    body.innerHTML = '<div class="cc-cal-empty"><b>아직 캘린더가 연결되지 않았어요.</b><p>기본 캘린더와 성빈 고객관리 Google Calendar의 비공개 iCal(.ics) 주소를 넣으면 오늘과 이번 주 일정을 여기서 바로 보여 드려요.</p><button class="cc-primary" type="button" onclick="calOpenSettings()">캘린더 연결 설정</button></div>';
+    return;
+  }
+  if (feed.ok === false) {
+    if (status) { status.textContent = '불러오기 실패'; if (status.dataset) status.dataset.state = 'warn'; }
+    body.innerHTML = '<div class="cc-cal-empty"><b>일정을 불러오지 못했어요.</b><p>' + ccEscape(feed.error || '잠시 후 다시 시도해 주세요.') + '</p><button class="cc-button" type="button" onclick="calLoad(true)">다시 시도</button></div>';
+    return;
+  }
+  const days = feed.days || [];
+  const today = days[0] || { label: '오늘', events: [] };
+  const week = days.slice(1);
+  const errs = (feed.sources || []).filter(s => s && !s.ok);
+  if (status) { status.textContent = errs.length ? '일부 연결 오류' : '연결됨'; if (status.dataset) status.dataset.state = errs.length ? 'warn' : 'ok'; }
+  const todayHtml = today.events && today.events.length ? today.events.map(calEventHtml).join('') : calEmptyText('오늘은 일정이 없어요.');
+  const weekDays = week.filter(d => d.events && d.events.length);
+  const weekHtml = weekDays.length ? weekDays.map(d => '<div class="cc-cal-day"><div class="cc-cal-dayhead"><b>' + ccEscape(d.label) + '</b><span>' + ccEscape(d.shortDate || '') + '</span></div>' + d.events.map(calEventHtml).join('') + '</div>').join('') : calEmptyText('이번 주 예정된 일정이 없어요.');
+  const updated = feed.updatedAt ? new Date(feed.updatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
+  body.innerHTML = '<div class="cc-cal-grid"><div class="cc-cal-col cc-cal-today"><div class="cc-cal-dayhead"><b>오늘</b><span>' + ccEscape(feed.todayLabel || '') + '</span></div>' + todayHtml + '</div><div class="cc-cal-col"><div class="cc-cal-dayhead"><b>이번 주</b><span>오늘부터 7일</span></div>' + weekHtml + '</div></div>'
+    + (errs.length ? '<p class="cc-cal-warn">일부 캘린더를 불러오지 못했어요: ' + errs.map(e => ccEscape(e.label + ' (' + e.error + ')')).join(', ') + '</p>' : '')
+    + '<div class="cc-cal-foot"><span>마지막 확인 ' + ccEscape(updated) + '</span><button class="cc-text-button" type="button" onclick="calLoad(true)">새로고침</button></div>';
+}
+async function calLoad(force) {
+  if (cc.calendarLoading) return;
+  cc.calendarLoading = true;
+  if (!cc.calendar) ccRenderCalendar();
+  let r = null;
+  try { r = await laraApi('/api/calendar' + (force ? '?refresh=1' : '')); } catch { r = null; }
+  cc.calendarLoading = false;
+  if (r && r.ok && r.data) { cc.calendar = r.data; cc.calendarAt = Date.now(); }
+  else { cc.calendar = { ok: false, configured: true, error: '로컬 서버의 캘린더 응답을 받지 못했어요.' }; }
+  ccRenderCalendar();
+}
+function ccSyncCalendarKey() {
+  const cal = (cc.settings && cc.settings.calendar) || { primary: '', customer: '' };
+  const key = (cal.primary || '') + '|' + (cal.customer || '');
+  if (key === cc.calKey) return;
+  cc.calKey = key;
+  cc.calendar = null;
+  calLoad(false);
+}
+function calOpenSettings() {
+  if (!cc.settings) return showToast('설정을 불러온 후 다시 시도해 주세요.');
+  const cal = cc.settings.calendar || { primary: '', customer: '' };
+  const fields = '<p class="cc-cal-help">Google Calendar → 설정 → 내 캘린더 → 캘린더 통합 → <b>비공개 주소의 iCal 형식</b>을 복사해 붙여넣으세요.</p>'
+    + ccField('기본 캘린더 (.ics 주소)', 'primary', cal.primary, 'type="url" maxlength="1000" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"')
+    + ccField('성빈 고객관리 (.ics 주소)', 'customer', cal.customer, 'type="url" maxlength="1000" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"');
+  ccOpenModal('캘린더 연결 설정', fields, async form => {
+    const primary = String(form.get('primary') || '').trim();
+    const customer = String(form.get('customer') || '').trim();
+    for (const [v, label] of [[primary, '기본 캘린더'], [customer, '성빈 고객관리']]) {
+      if (v && !/^https:\/\/calendar\.google\.com\//.test(v)) throw new Error(label + ' 주소는 Google Calendar 비공개 iCal 주소(https://calendar.google.com/.../basic.ics)를 넣어 주세요.');
+    }
+    await ccSaveSettings({ calendar: { primary, customer } });
+    cc.calKey = '';
+    cc.calendar = null;
+    ccRenderCalendar();
+    await calLoad(true);
+  });
+}
+
+/* ── 📣 스하리 현황 (오늘의 스레드 소통 루틴 체크 · 이 PC 브라우저에만 저장) ── */
+const CC_SHARI_STEPS = [
+  { id: 'morning', label: '오전 스하리', hint: '좋아요 10 · 맞팔 위주' },
+  { id: 'lunch', label: '낮 12:30 스하리', hint: '좋아요 10' },
+  { id: 'evening', label: '오후 17:30 스하리', hint: '좋아요 10' },
+  { id: 'reply', label: '답글·문의 확인', hint: '새 답글·차량 문의·DM' },
+  { id: 'set', label: '맞팔·리포스트 세트', hint: '일반 실사용자 위주' },
+];
+const CC_SHARI_KEY = 'raratalk.shari.v1';
+function shariDateStr(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function shariLoadAll() { try { if (typeof localStorage === 'undefined') return {}; const raw = JSON.parse(localStorage.getItem(CC_SHARI_KEY) || '{}'); return raw && typeof raw === 'object' ? raw : {}; } catch { return {}; } }
+function shariSaveAll(all) { try { if (typeof localStorage === 'undefined') return false; localStorage.setItem(CC_SHARI_KEY, JSON.stringify(all)); return true; } catch { return false; } }
+function shariBlank() { return { checks: {}, likes: '', follows: '', reposts: '', memo: '' }; }
+function shariRenderHistory() {
+  const hist = ccEl('shariHistory');
+  if (!hist) return;
+  const all = shariLoadAll();
+  const dates = [];
+  for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); dates.push(shariDateStr(d)); }
+  const rows = dates.filter(dt => all[dt]).map(dt => {
+    const s = all[dt];
+    const done = CC_SHARI_STEPS.filter(st => s.checks && s.checks[st.id]).length;
+    return '<div class="cc-shari-day"><b>' + ccEscape(dt) + '</b><span>' + done + '/' + CC_SHARI_STEPS.length + ' 체크 · 좋아요 ' + ccEscape(s.likes || '0') + ' · 팔로우 ' + ccEscape(s.follows || '0') + ' · 리포스트 ' + ccEscape(s.reposts || '0') + '</span>' + (s.memo ? '<p>' + ccEscape(s.memo) + '</p>' : '') + '</div>';
+  });
+  hist.innerHTML = rows.length ? rows.join('') : '<div class="cc-empty">최근 7일 기록이 없어요. 오늘 스하리를 체크해 보세요.</div>';
+}
+function shariRender() {
+  const box = ccEl('shariChecklist');
+  if (!box) return;
+  const all = shariLoadAll();
+  const date = shariDateStr();
+  const today = all[date] || shariBlank();
+  const tag = ccEl('shariTodayTag');
+  if (tag) tag.textContent = date + ' (' + ['일', '월', '화', '수', '목', '금', '토'][new Date().getDay()] + ')';
+  box.innerHTML = CC_SHARI_STEPS.map(step => '<label class="cc-shari-step"><input type="checkbox" data-shari-check="' + step.id + '"' + (today.checks && today.checks[step.id] ? ' checked' : '') + '><span><b>' + ccEscape(step.label) + '</b><small>' + ccEscape(step.hint) + '</small></span></label>').join('');
+  const setVal = (id, v) => { const el = ccEl(id); if (el) el.value = v == null ? '' : String(v); };
+  setVal('shariLikes', today.likes); setVal('shariFollows', today.follows); setVal('shariReposts', today.reposts); setVal('shariMemo', today.memo);
+  const saved = ccEl('shariSavedAt');
+  if (saved) saved.textContent = today.savedAt ? '저장됨 · ' + today.savedAt : '';
+  shariRenderHistory();
+}
+function shariSave() {
+  const all = shariLoadAll();
+  const date = shariDateStr();
+  const prev = all[date] || shariBlank();
+  const checks = { ...(prev.checks || {}) };
+  document.querySelectorAll('[data-shari-check]').forEach(cb => { checks[cb.dataset.shariCheck] = !!cb.checked; });
+  const val = id => { const el = ccEl(id); return el ? String(el.value || '').trim() : ''; };
+  all[date] = { checks, likes: val('shariLikes'), follows: val('shariFollows'), reposts: val('shariReposts'), memo: val('shariMemo'), savedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) };
+  shariSaveAll(all);
+  const saved = ccEl('shariSavedAt');
+  if (saved) saved.textContent = '저장됨 · ' + all[date].savedAt;
+  shariRenderHistory();
+  showToast('오늘 스하리 기록을 저장했어요.');
+}
+function shariToggleStep(id, checked) {
+  const all = shariLoadAll();
+  const date = shariDateStr();
+  const cur = all[date] || shariBlank();
+  cur.checks = cur.checks || {};
+  cur.checks[id] = !!checked;
+  all[date] = cur;
+  shariSaveAll(all);
+  shariRenderHistory();
+}
+function shariClearToday() {
+  if (!window.confirm('오늘 스하리 기록을 지울까요?')) return;
+  const all = shariLoadAll();
+  delete all[shariDateStr()];
+  shariSaveAll(all);
+  shariRender();
+}
+
+function ccRefresh() { dashLoad(false); archLoad(false); ccLoadCare(); ccLoadSettings(); calLoad(true); cxRefresh(false); }
+function ccNavHtml() {
+  const btns = CC_CATS.map(cat => {
+    if (cat.view) return '<button type="button" class="cc-nav-home" data-cc-view="' + cat.view + '" onclick="setView(\'' + cat.view + '\')" data-icon="' + cat.icon + '">' + cat.label + '</button>';
+    const items = (cat.items || []).map(it => it.view
+      ? '<button type="button" class="cc-cat-item" data-cc-view="' + it.view + '" onclick="setView(\'' + it.view + '\')" data-icon="' + it.icon + '">' + it.label + '</button>'
+      : '<button type="button" class="cc-cat-item" data-cc-tool="' + it.tool + '" data-icon="' + it.icon + '">' + it.label + '</button>').join('');
+    return '<div class="cc-cat" data-cc-cat="' + cat.id + '"><button type="button" class="cc-cat-head" data-cc-cat-toggle="' + cat.id + '" onclick="ccToggleCat(\'' + cat.id + '\')" aria-expanded="true" data-icon="' + cat.icon + '">' + cat.label + '<i class="cc-cat-caret" aria-hidden="true"></i></button><div class="cc-cat-items" id="ccCat-' + cat.id + '">' + items + '</div></div>';
+  }).join('');
+  return '<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav cc-cat-nav" aria-label="주 메뉴">' + btns + '</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.<div class="cc-side-tools"><button type="button" class="cc-text-button" onclick="setView(\'tools\')">도구 연결 설정 →</button></div></div>';
+}
 function ccInstall() {
   document.body.classList.add('command-center');
   const fragment=document.createElement('div'); fragment.innerHTML=CC_TEMPLATE;
@@ -10563,7 +10891,7 @@ function ccInstall() {
   document.body.append(fragment.querySelector('#ccModal'));
   ccEl('ccDutyMount').append(ccEl('dashBar'));
   ccEl('ccArchiveMount').append(ccEl('archBar'));
-  ccEl('sbScroll').innerHTML='<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav" aria-label="주 메뉴">'+Object.entries(CC_LABELS).filter(([key])=>!['single','compare','reply'].includes(key)).map(([key,label])=>'<button type="button" data-cc-view="'+key+'" onclick="setView(\''+key+'\')" data-icon="'+({home:'home',chat:'chat',care:'users',leads:'users',marketing:'threads',archive:'archive',tools:'tools',codex:'terminal',doublepick:'coin',mileage:'road'})[key]+'">'+label+'</button>').join('')+'</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.</div>';
+  ccEl('sbScroll').innerHTML=ccNavHtml();
   document.querySelector('.sb-brand').innerHTML='<b>라라톡</b><span>판매마스터의 업무 공간</span>';
   ccEl('sbAva').innerHTML=ccIcon('home');
   document.querySelector('.sb-owner').innerHTML='<span class="cc-profile-avatar">'+ccIcon('users')+'</span><button class="cc-profile-button" type="button" onclick="ccOpenSettings()" aria-label="프로필 수정"><b id="ccProfileName">김성빈 판매마스터</b><small id="ccProfileBranch">광주 어등대리점</small></button>';
@@ -10574,7 +10902,7 @@ function ccInstall() {
   ccEl('chatComposer').insertAdjacentHTML('beforeend','<div class="cc-chat-quick" aria-label="빠른 액션"><button type="button" onclick="setView(\'care\')" data-icon="users">고객·안부</button><button type="button" onclick="setView(\'single\')" data-icon="file">견적 안내</button><button type="button" onclick="setView(\'archive\')" data-icon="archive">작업 보관함</button><button type="button" onclick="setView(\'tools\')" data-icon="tools">내 도구</button></div>');
   ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar cc-dual-bar"><div class="cx-provider-tabs" role="tablist" aria-label="PC 작업 도우미"><button type="button" class="cx-provider-tab active" id="cxTabCodex" role="tab" aria-selected="true" onclick="cxShowProvider(\'codex\')">코덱스 <span class="cx-tab-state" id="cxTabCodexState">확인 중</span></button><button type="button" class="cx-provider-tab" id="cxTabGemini" role="tab" aria-selected="false" onclick="cxShowProvider(\'gemini\')">제미나이 <span class="cx-tab-state" id="cxTabGeminiState">확인 중</span></button></div><label class="cc-field cc-default-provider">기본 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
   const oldApply=window.layoutApply; window.layoutApply=function(){oldApply(); ccApplyLayout();};
-  const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); cxRefresh(false); } ccApplyLayout(); };
+  const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); if(Date.now()-cc.calendarAt>60000) calLoad(false); cxRefresh(false); } if(v==='shari') shariRender(); ccApplyLayout(); };
   const oldDashBody=window.dashRenderBody; window.dashRenderBody=function(){ oldDashBody(); const memo=ccEl('dashBody').querySelector('.dash-sec:nth-child(4)'); if(memo) ccEl('ccMemoMount').replaceChildren(memo); ccRender(); };
   const oldDashHead=window.dashRenderHead; window.dashRenderHead=function(){oldDashHead();ccRender();};
   ccEl('ccMemoMount').addEventListener('click',e=>{const btn=e.target.closest('[data-act]'); if(btn) dashAct(btn.dataset.act,btn.dataset.id);});
@@ -10587,7 +10915,8 @@ function ccInstall() {
   ccEl('ccModal').addEventListener('click',e=>{if(e.target===ccEl('ccModal')) ccCloseModal();});
   ccEl('ccModal').addEventListener('keydown',e=>{ if(e.key!=='Tab') return; const fields=[...ccEl('ccModal').querySelectorAll('button,input,textarea,select')].filter(el=>!el.disabled); const first=fields[0],last=fields.at(-1); if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();} });
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && ccEl('ccModal').classList.contains('open')) ccCloseModal();});
-  lara.es?.addEventListener('command-settings',e=>{try{const before=ccProvider();cc.settings=JSON.parse(e.data);ccRenderSettings();if(before!==ccProvider() && typeof cxProviderChanged==='function') cxProviderChanged(ccProvider());}catch{}});
+  lara.es?.addEventListener('command-settings',e=>{try{const before=ccProvider();cc.settings=JSON.parse(e.data);ccRenderSettings();ccSyncCalendarKey();if(before!==ccProvider() && typeof cxProviderChanged==='function') cxProviderChanged(ccProvider());}catch{}});
+  ccEl('shariView')?.addEventListener('change',e=>{ const cb=e.target.closest ? e.target.closest('[data-shari-check]') : null; if(cb) shariToggleStep(cb.dataset.shariCheck, cb.checked); });
   ccEl('ccCareAlert')?.addEventListener('click',()=>{ if(typeof window.careOpenPopup==='function') window.careOpenPopup('top'); });
   ccHydrateIcons();
   currentView=CC_LABELS[currentView]?currentView:'home';
@@ -10596,6 +10925,8 @@ function ccInstall() {
   ccLoadCare(); cxEvents(); cxRefresh(false);
   if(currentView==='care') careEnter();
   if(currentView==='codex') cxEnter();
+  if(currentView==='shari') shariRender();
+  ccRenderCalendar();
   cc.day=dashToday();
   setInterval(()=>{ if(document.hidden) return; if(cc.day!==dashToday()){cc.day=dashToday();ccRefresh();} else if(currentView==='home' && Date.now()-cc.careAt>60000) ccLoadCare(); },30000);
   // 장식용 이모지만 플랫 SVG로 교체한다. 고객 대화·문서·입력 내용은 보존한다.

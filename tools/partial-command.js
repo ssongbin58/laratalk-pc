@@ -9,13 +9,42 @@ const CC_DEFAULT_SETTINGS = {
     { id: 'commission', name: '수당 계산기', target: '' },
     { id: 'evwork', name: '전기차 업무센터', target: '' },
   ],
+  calendar: { primary: '', customer: '' },
 };
-const cc = { settings: JSON.parse(JSON.stringify(CC_DEFAULT_SETTINGS)), care: null, careAt: 0, careLoading: false, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0, popupChecked: false };
+const cc = { settings: JSON.parse(JSON.stringify(CC_DEFAULT_SETTINGS)), care: null, careAt: 0, careLoading: false, calendar: null, calendarAt: 0, calendarLoading: false, calKey: '', closedCats: {}, modalReturn: null, chatClosed: window.innerWidth <= 720, day: '', refreshAt: 0, popupChecked: false };
 /** 지금 고른 작업 도우미 — 화면 표시와 실제 실행이 같은 값 하나만 본다. */
 function ccProvider() { return cc.settings && cc.settings.provider === 'gemini' ? 'gemini' : 'codex'; }
 function ccProviderLabel(provider) { return (provider || ccProvider()) === 'gemini' ? '제미나이' : '코덱스'; }
-const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
-const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드·마케팅', archive:'작업 보관함', tools:'내 도구 모음', doublepick:'더블픽 안내', mileage:'주행거리 패널티', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
+const CC_VIEWS = { home:'commandView', leads:'leadsView', marketing:'marketingView', shari:'shariView', archive:'archiveView', tools:'toolsView', chat:'chatHomeView' };
+const CC_LABELS = { home:'지휘소', chat:'라라 채팅', care:'고객·안부', leads:'가망고객', marketing:'스레드 마케팅', shari:'스하리 현황', archive:'작업 보관함', tools:'내 도구 모음', doublepick:'더블픽 안내', mileage:'주행거리 패널티', codex:'PC 작업', single:'단일 안내', compare:'차종 비교', reply:'답문의' };
+// 도구가 늘어도 복잡하지 않게 5개 카테고리로 묶는다. 하위 항목은 서랍·모바일 메뉴에서도 그대로 보인다.
+const CC_CATS = [
+  { id:'office', icon:'home', label:'오피스 홈', view:'home' },
+  { id:'sales', icon:'briefcase', label:'영업·견적실', items:[
+    { view:'single', icon:'file', label:'단일 안내' },
+    { view:'compare', icon:'scale', label:'차종 비교' },
+    { view:'reply', icon:'mail', label:'답문의' },
+    { view:'doublepick', icon:'coin', label:'더블픽 안내' },
+    { view:'mileage', icon:'road', label:'주행거리 패널티' },
+    { tool:'forecast', icon:'car', label:'예측물량 조회' },
+    { tool:'commission', icon:'coin', label:'수당 계산기' },
+  ]},
+  { id:'care', icon:'users', label:'고객·안부실', items:[
+    { view:'care', icon:'users', label:'고객·안부' },
+    { view:'leads', icon:'userplus', label:'가망고객' },
+    { tool:'customers', icon:'window', label:'고객관리센터 실행' },
+  ]},
+  { id:'marketing', icon:'megaphone', label:'마케팅실', items:[
+    { view:'marketing', icon:'threads', label:'스레드 마케팅' },
+    { view:'shari', icon:'heart', label:'스하리 현황' },
+  ]},
+  { id:'dev', icon:'terminal', label:'개발·PC실', items:[
+    { view:'codex', icon:'terminal', label:'PC 작업 (코덱스·제미니)' },
+    { tool:'evwork', icon:'bolt', label:'전기차 업무센터 실행' },
+    { view:'archive', icon:'archive', label:'작업 보관함' },
+    { view:'chat', icon:'chat', label:'라라 채팅' },
+  ]},
+];
 const CC_STAGES = { new:'새 문의', consulting:'상담 중', quote:'견적 안내', won:'계약 완료' };
 const CC_ICONS = {
   home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
@@ -38,6 +67,15 @@ const CC_ICONS = {
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.8h4.3a2.2 2.2 0 0 1 0 4.4H9.5"/>',
   road:'<path d="M7 3 4 21M17 3l3 18M12 4v3M12 10v3M12 16v4"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
+  megaphone:'<path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1Zm13-2a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/>',
+  bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>',
+  car:'<path d="M5 16h14l1-5-2-5H6L4 11Zm0 0v3M19 16v3M7 16a2 2 0 1 0 4 0M13 16a2 2 0 1 0 4 0"/>',
+  userplus:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M19 8v6M16 11h6"/>',
+  window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/>',
 };
 function ccIcon(name) { return '<svg class="cc-icon" viewBox="0 0 24 24" aria-hidden="true">'+(CC_ICONS[name] || CC_ICONS.file)+'</svg>'; }
 function ccEl(id) { return document.getElementById(id); }
@@ -57,6 +95,10 @@ function ccApplyLayout() {
   ccEl('ccPageTitle').textContent = CC_LABELS[view];
   ccEl('docViewTitle').textContent = CC_LABELS[view];
   document.querySelectorAll('[data-cc-view]').forEach(btn => { const active=btn.dataset.ccView === view || (btn.dataset.ccView==='tools' && ['single','compare','reply'].includes(view)); btn.classList.toggle('active',active); if(active) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current'); });
+  // 5개 카테고리 가운데 지금 화면이 속한 곳을 표시하고, 지워진(접힌) 상태를 반영한다
+  const activeCat = CC_CATS.find(cat => (cat.view && cat.view === view) || (cat.items || []).some(it => it.view === view));
+  document.querySelectorAll('[data-cc-cat]').forEach(catEl => { catEl.classList.toggle('has-active', !!activeCat && catEl.dataset.ccCat === activeCat.id); });
+  document.querySelectorAll('[data-cc-cat-toggle]').forEach(head => { const id = head.dataset.ccCatToggle; const closed = !!cc.closedCats[id]; head.setAttribute('aria-expanded', String(!closed)); const box = ccEl('ccCat-' + id); if (box) box.classList.toggle('is-collapsed', closed); });
   document.body.classList.toggle('chat-closed',cc.chatClosed);
   ccEl('ccDockToggle').textContent = cc.chatClosed ? '라라 비서 열기' : '비서 접기';
   ccEl('ccDockToggle').setAttribute('aria-expanded',String(!cc.chatClosed));
@@ -78,7 +120,7 @@ function ccRender() {
   ccEl('ccPipeline').innerHTML=Object.entries(CC_STAGES).map(([k,label])=>'<div class="cc-stage"><b>'+(doc ? leads.filter(l=>(l.stage || 'new')===k).length : '—')+'</b><span>'+label+'</span></div>').join('');
   const items=arch.doc?.items || [];
   ccEl('ccRecent').innerHTML=items.length ? items.slice(0,3).map(it=>'<button class="cc-recent-row" type="button" data-cc-archive="'+ccEscape(it.id)+'"><span class="cc-file-icon">'+ccIcon(/이미지|사진|\.(png|jpg)/i.test(it.title+' '+it.body)?'image':'file')+'</span><span class="cc-file-info"><b>'+ccEscape(it.title || '보관한 작업')+'</b><small>'+ccEscape(archWhen(it.updated_at || it.created_at))+'</small></span><span aria-hidden="true">↗</span></button>').join('') : '<div class="cc-empty">'+(arch.doc ? '아직 보관한 작업이 없어요.<br>라라의 답변에서 보관을 눌러 첫 작업을 남겨 보세요.' : '작업 보관함을 불러오고 있어요.')+'</div>';
-  ccRenderCare(); ccRenderLeads(); ccRenderPc();
+  ccRenderCare(); ccRenderLeads(); ccRenderPc(); ccRenderOfficeStatus();
   if (cc.settings) ccRenderSettings();
 }
 
@@ -106,6 +148,7 @@ function ccRenderCare() {
   const plans=(data.plans || []).filter(p=>p.day===data.today);
   // 계획별 목록은 잘릴 수 있다. 고객 수는 서버가 전체 명단에서 중복 제거해 집계한다.
   ccEl('ccBrief').innerHTML='<div class="cc-metrics"><div class="cc-metric"><strong>'+(data.todayCustomerCount ?? '—')+'<small>명</small></strong><span>오늘 안부 대상</span></div><div class="cc-metric"><strong>'+plans.length+'<small>건</small></strong><span>오늘 안부 계획</span></div></div><p>발송 가능 '+(data.todayReadyCustomerCount ?? '확인 필요')+'명 · 대상자와 문구를 확인해 주세요.</p>';
+  ccRenderOfficeStatus();
 }
 async function ccLoadCare() {
   if(cc.careLoading) return;
@@ -165,6 +208,7 @@ function ccRenderSettings() {
   // 실행 단추는 선택한 도우미의 설치·실행 가능 여부로만 막는다(partial-codex.js 의 cxRenderStatus 와 같은 규칙).
   const runBtn=ccEl('cxRunBtn'); if(runBtn) runBtn.disabled=!!(cx.slots && cx.slots.codex && cx.slots.codex.job && cx.slots.codex.job.state==='running') || !(cx.status && cx.status.provider===provider && cx.status.installed && cx.status.runnable !== false);
   ccEl('ccPcProviderNote').textContent=note;
+  ccRenderOfficeStatus();
 }
 async function ccSaveSettings(patch) {
   const r=await laraApi('/api/local/command-settings',{method:'PUT',body:patch});
@@ -177,6 +221,7 @@ async function ccLoadSettings() {
     const before=ccProvider();
     cc.settings=r.data.settings;
     ccRender();
+    ccSyncCalendarKey();
     if (before !== ccProvider() && typeof cxProviderChanged === 'function') cxProviderChanged(ccProvider());
   } else {
     // 설정을 못 읽어도 기본값(코덱스)으로 화면은 그대로 쓸 수 있게 둔다.
@@ -244,7 +289,197 @@ function ccDeleteLead(id) {
   const lead=dash.doc?.leads.find(l=>l.id===id);
   if(lead && window.confirm((lead.handle || '선택한 고객')+'을 가망고객 목록에서 삭제할까요?')) dashAct('del-lead',id);
 }
-function ccRefresh() { dashLoad(false); archLoad(false); ccLoadCare(); ccLoadSettings(); cxRefresh(false); }
+function ccToggleCat(id) {
+  cc.closedCats[id] = !cc.closedCats[id];
+  ccApplyLayout();
+}
+
+/** 오피스 일러스트 이름표의 상태 배지 — 가진 자료만으로 사실대로 적는다. */
+function ccRenderOfficeStatus() {
+  if (!ccEl('ccPinLayul')) return;
+  const set = (id, text, state) => { const el = ccEl(id); if (!el) return; el.textContent = text; if (el.dataset) el.dataset.state = state || 'ready'; };
+  const care = cc.care;
+  if (care && care.ok) {
+    const n = Number(care.todayCustomerCount) || 0;
+    set('ccPinLayul', n ? `오늘 안부 ${n}명` : '오늘 안부 없음', n ? 'busy' : 'ready');
+  } else set('ccPinLayul', '고객·안부', 'ready');
+  set('ccPinLael', '스레드 소통', 'ready');
+  let carText = '영업·견적';
+  try { if (typeof cars !== 'undefined' && Array.isArray(cars) && cars.length) carText = `견적 차종 ${cars.length}대`; } catch {}
+  set('ccPinLabom', carText, 'ready');
+  let pcText = 'PC 개발';
+  let pcState = 'ready';
+  try {
+    const cxObj = typeof cx !== 'undefined' ? cx : null;
+    const slots = cxObj && cxObj.slots ? cxObj.slots : {};
+    const running = ['codex', 'gemini'].some(p => slots[p] && slots[p].job && slots[p].job.state === 'running');
+    const st = cxObj && cxObj.status ? cxObj.status : null;
+    if (running) { pcText = '작업 중'; pcState = 'busy'; }
+    else if (st) { const label = ccProviderLabel(st.provider || ccProvider()); pcText = st.installed ? label + ' 준비됨' : label + ' 설치 필요'; pcState = st.installed ? 'ready' : 'warn'; }
+  } catch {}
+  set('ccPinLao', pcText, pcState);
+  set('ccPinBoss', '지휘 중', 'ready');
+}
+
+/* ── 📅 구글 캘린더 일정 카드 (서버 /api/calendar 가 읽은 .ics 를 보여 준다) ── */
+function calEventHtml(e) {
+  const time = e.allDay ? '종일' : (e.time || (e.endTime && e.endTime !== e.startTime ? `${e.startTime}–${e.endTime}` : (e.startTime || '')));
+  const src = e.source === 'customer' ? '고객관리' : '기본';
+  return '<div class="cc-cal-event" data-source="' + ccEscape(e.source || '') + '"><span class="cc-cal-time">' + ccEscape(time) + '</span><div class="cc-cal-info"><b>' + ccEscape(e.summary || '(제목 없음)') + '</b>' + (e.location ? '<small>' + ccEscape(e.location) + '</small>' : '') + '</div><span class="cc-cal-src">' + ccEscape(src) + '</span></div>';
+}
+function calEmptyText(text) { return '<div class="cc-cal-none">' + ccEscape(text) + '</div>'; }
+function ccRenderCalendar() {
+  const body = ccEl('calendarBody');
+  if (!body) return;
+  const status = ccEl('calStatus');
+  const feed = cc.calendar;
+  if (!feed) { body.innerHTML = '<div class="cc-cal-loading">일정을 불러오고 있어요…</div>'; return; }
+  if (!feed.configured) {
+    if (status) { status.textContent = '연결 전'; if (status.dataset) status.dataset.state = 'off'; }
+    body.innerHTML = '<div class="cc-cal-empty"><b>아직 캘린더가 연결되지 않았어요.</b><p>기본 캘린더와 성빈 고객관리 Google Calendar의 비공개 iCal(.ics) 주소를 넣으면 오늘과 이번 주 일정을 여기서 바로 보여 드려요.</p><button class="cc-primary" type="button" onclick="calOpenSettings()">캘린더 연결 설정</button></div>';
+    return;
+  }
+  if (feed.ok === false) {
+    if (status) { status.textContent = '불러오기 실패'; if (status.dataset) status.dataset.state = 'warn'; }
+    body.innerHTML = '<div class="cc-cal-empty"><b>일정을 불러오지 못했어요.</b><p>' + ccEscape(feed.error || '잠시 후 다시 시도해 주세요.') + '</p><button class="cc-button" type="button" onclick="calLoad(true)">다시 시도</button></div>';
+    return;
+  }
+  const days = feed.days || [];
+  const today = days[0] || { label: '오늘', events: [] };
+  const week = days.slice(1);
+  const errs = (feed.sources || []).filter(s => s && !s.ok);
+  if (status) { status.textContent = errs.length ? '일부 연결 오류' : '연결됨'; if (status.dataset) status.dataset.state = errs.length ? 'warn' : 'ok'; }
+  const todayHtml = today.events && today.events.length ? today.events.map(calEventHtml).join('') : calEmptyText('오늘은 일정이 없어요.');
+  const weekDays = week.filter(d => d.events && d.events.length);
+  const weekHtml = weekDays.length ? weekDays.map(d => '<div class="cc-cal-day"><div class="cc-cal-dayhead"><b>' + ccEscape(d.label) + '</b><span>' + ccEscape(d.shortDate || '') + '</span></div>' + d.events.map(calEventHtml).join('') + '</div>').join('') : calEmptyText('이번 주 예정된 일정이 없어요.');
+  const updated = feed.updatedAt ? new Date(feed.updatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
+  body.innerHTML = '<div class="cc-cal-grid"><div class="cc-cal-col cc-cal-today"><div class="cc-cal-dayhead"><b>오늘</b><span>' + ccEscape(feed.todayLabel || '') + '</span></div>' + todayHtml + '</div><div class="cc-cal-col"><div class="cc-cal-dayhead"><b>이번 주</b><span>오늘부터 7일</span></div>' + weekHtml + '</div></div>'
+    + (errs.length ? '<p class="cc-cal-warn">일부 캘린더를 불러오지 못했어요: ' + errs.map(e => ccEscape(e.label + ' (' + e.error + ')')).join(', ') + '</p>' : '')
+    + '<div class="cc-cal-foot"><span>마지막 확인 ' + ccEscape(updated) + '</span><button class="cc-text-button" type="button" onclick="calLoad(true)">새로고침</button></div>';
+}
+async function calLoad(force) {
+  if (cc.calendarLoading) return;
+  cc.calendarLoading = true;
+  if (!cc.calendar) ccRenderCalendar();
+  let r = null;
+  try { r = await laraApi('/api/calendar' + (force ? '?refresh=1' : '')); } catch { r = null; }
+  cc.calendarLoading = false;
+  if (r && r.ok && r.data) { cc.calendar = r.data; cc.calendarAt = Date.now(); }
+  else { cc.calendar = { ok: false, configured: true, error: '로컬 서버의 캘린더 응답을 받지 못했어요.' }; }
+  ccRenderCalendar();
+}
+function ccSyncCalendarKey() {
+  const cal = (cc.settings && cc.settings.calendar) || { primary: '', customer: '' };
+  const key = (cal.primary || '') + '|' + (cal.customer || '');
+  if (key === cc.calKey) return;
+  cc.calKey = key;
+  cc.calendar = null;
+  calLoad(false);
+}
+function calOpenSettings() {
+  if (!cc.settings) return showToast('설정을 불러온 후 다시 시도해 주세요.');
+  const cal = cc.settings.calendar || { primary: '', customer: '' };
+  const fields = '<p class="cc-cal-help">Google Calendar → 설정 → 내 캘린더 → 캘린더 통합 → <b>비공개 주소의 iCal 형식</b>을 복사해 붙여넣으세요.</p>'
+    + ccField('기본 캘린더 (.ics 주소)', 'primary', cal.primary, 'type="url" maxlength="1000" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"')
+    + ccField('성빈 고객관리 (.ics 주소)', 'customer', cal.customer, 'type="url" maxlength="1000" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"');
+  ccOpenModal('캘린더 연결 설정', fields, async form => {
+    const primary = String(form.get('primary') || '').trim();
+    const customer = String(form.get('customer') || '').trim();
+    for (const [v, label] of [[primary, '기본 캘린더'], [customer, '성빈 고객관리']]) {
+      if (v && !/^https:\/\/calendar\.google\.com\//.test(v)) throw new Error(label + ' 주소는 Google Calendar 비공개 iCal 주소(https://calendar.google.com/.../basic.ics)를 넣어 주세요.');
+    }
+    await ccSaveSettings({ calendar: { primary, customer } });
+    cc.calKey = '';
+    cc.calendar = null;
+    ccRenderCalendar();
+    await calLoad(true);
+  });
+}
+
+/* ── 📣 스하리 현황 (오늘의 스레드 소통 루틴 체크 · 이 PC 브라우저에만 저장) ── */
+const CC_SHARI_STEPS = [
+  { id: 'morning', label: '오전 스하리', hint: '좋아요 10 · 맞팔 위주' },
+  { id: 'lunch', label: '낮 12:30 스하리', hint: '좋아요 10' },
+  { id: 'evening', label: '오후 17:30 스하리', hint: '좋아요 10' },
+  { id: 'reply', label: '답글·문의 확인', hint: '새 답글·차량 문의·DM' },
+  { id: 'set', label: '맞팔·리포스트 세트', hint: '일반 실사용자 위주' },
+];
+const CC_SHARI_KEY = 'raratalk.shari.v1';
+function shariDateStr(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function shariLoadAll() { try { if (typeof localStorage === 'undefined') return {}; const raw = JSON.parse(localStorage.getItem(CC_SHARI_KEY) || '{}'); return raw && typeof raw === 'object' ? raw : {}; } catch { return {}; } }
+function shariSaveAll(all) { try { if (typeof localStorage === 'undefined') return false; localStorage.setItem(CC_SHARI_KEY, JSON.stringify(all)); return true; } catch { return false; } }
+function shariBlank() { return { checks: {}, likes: '', follows: '', reposts: '', memo: '' }; }
+function shariRenderHistory() {
+  const hist = ccEl('shariHistory');
+  if (!hist) return;
+  const all = shariLoadAll();
+  const dates = [];
+  for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); dates.push(shariDateStr(d)); }
+  const rows = dates.filter(dt => all[dt]).map(dt => {
+    const s = all[dt];
+    const done = CC_SHARI_STEPS.filter(st => s.checks && s.checks[st.id]).length;
+    return '<div class="cc-shari-day"><b>' + ccEscape(dt) + '</b><span>' + done + '/' + CC_SHARI_STEPS.length + ' 체크 · 좋아요 ' + ccEscape(s.likes || '0') + ' · 팔로우 ' + ccEscape(s.follows || '0') + ' · 리포스트 ' + ccEscape(s.reposts || '0') + '</span>' + (s.memo ? '<p>' + ccEscape(s.memo) + '</p>' : '') + '</div>';
+  });
+  hist.innerHTML = rows.length ? rows.join('') : '<div class="cc-empty">최근 7일 기록이 없어요. 오늘 스하리를 체크해 보세요.</div>';
+}
+function shariRender() {
+  const box = ccEl('shariChecklist');
+  if (!box) return;
+  const all = shariLoadAll();
+  const date = shariDateStr();
+  const today = all[date] || shariBlank();
+  const tag = ccEl('shariTodayTag');
+  if (tag) tag.textContent = date + ' (' + ['일', '월', '화', '수', '목', '금', '토'][new Date().getDay()] + ')';
+  box.innerHTML = CC_SHARI_STEPS.map(step => '<label class="cc-shari-step"><input type="checkbox" data-shari-check="' + step.id + '"' + (today.checks && today.checks[step.id] ? ' checked' : '') + '><span><b>' + ccEscape(step.label) + '</b><small>' + ccEscape(step.hint) + '</small></span></label>').join('');
+  const setVal = (id, v) => { const el = ccEl(id); if (el) el.value = v == null ? '' : String(v); };
+  setVal('shariLikes', today.likes); setVal('shariFollows', today.follows); setVal('shariReposts', today.reposts); setVal('shariMemo', today.memo);
+  const saved = ccEl('shariSavedAt');
+  if (saved) saved.textContent = today.savedAt ? '저장됨 · ' + today.savedAt : '';
+  shariRenderHistory();
+}
+function shariSave() {
+  const all = shariLoadAll();
+  const date = shariDateStr();
+  const prev = all[date] || shariBlank();
+  const checks = { ...(prev.checks || {}) };
+  document.querySelectorAll('[data-shari-check]').forEach(cb => { checks[cb.dataset.shariCheck] = !!cb.checked; });
+  const val = id => { const el = ccEl(id); return el ? String(el.value || '').trim() : ''; };
+  all[date] = { checks, likes: val('shariLikes'), follows: val('shariFollows'), reposts: val('shariReposts'), memo: val('shariMemo'), savedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) };
+  shariSaveAll(all);
+  const saved = ccEl('shariSavedAt');
+  if (saved) saved.textContent = '저장됨 · ' + all[date].savedAt;
+  shariRenderHistory();
+  showToast('오늘 스하리 기록을 저장했어요.');
+}
+function shariToggleStep(id, checked) {
+  const all = shariLoadAll();
+  const date = shariDateStr();
+  const cur = all[date] || shariBlank();
+  cur.checks = cur.checks || {};
+  cur.checks[id] = !!checked;
+  all[date] = cur;
+  shariSaveAll(all);
+  shariRenderHistory();
+}
+function shariClearToday() {
+  if (!window.confirm('오늘 스하리 기록을 지울까요?')) return;
+  const all = shariLoadAll();
+  delete all[shariDateStr()];
+  shariSaveAll(all);
+  shariRender();
+}
+
+function ccRefresh() { dashLoad(false); archLoad(false); ccLoadCare(); ccLoadSettings(); calLoad(true); cxRefresh(false); }
+function ccNavHtml() {
+  const btns = CC_CATS.map(cat => {
+    if (cat.view) return '<button type="button" class="cc-nav-home" data-cc-view="' + cat.view + '" onclick="setView(\'' + cat.view + '\')" data-icon="' + cat.icon + '">' + cat.label + '</button>';
+    const items = (cat.items || []).map(it => it.view
+      ? '<button type="button" class="cc-cat-item" data-cc-view="' + it.view + '" onclick="setView(\'' + it.view + '\')" data-icon="' + it.icon + '">' + it.label + '</button>'
+      : '<button type="button" class="cc-cat-item" data-cc-tool="' + it.tool + '" data-icon="' + it.icon + '">' + it.label + '</button>').join('');
+    return '<div class="cc-cat" data-cc-cat="' + cat.id + '"><button type="button" class="cc-cat-head" data-cc-cat-toggle="' + cat.id + '" onclick="ccToggleCat(\'' + cat.id + '\')" aria-expanded="true" data-icon="' + cat.icon + '">' + cat.label + '<i class="cc-cat-caret" aria-hidden="true"></i></button><div class="cc-cat-items" id="ccCat-' + cat.id + '">' + items + '</div></div>';
+  }).join('');
+  return '<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav cc-cat-nav" aria-label="주 메뉴">' + btns + '</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.<div class="cc-side-tools"><button type="button" class="cc-text-button" onclick="setView(\'tools\')">도구 연결 설정 →</button></div></div>';
+}
 function ccInstall() {
   document.body.classList.add('command-center');
   const fragment=document.createElement('div'); fragment.innerHTML=CC_TEMPLATE;
@@ -254,7 +489,7 @@ function ccInstall() {
   document.body.append(fragment.querySelector('#ccModal'));
   ccEl('ccDutyMount').append(ccEl('dashBar'));
   ccEl('ccArchiveMount').append(ccEl('archBar'));
-  ccEl('sbScroll').innerHTML='<div class="cc-nav-label">나의 업무 공간</div><nav class="cc-nav" aria-label="주 메뉴">'+Object.entries(CC_LABELS).filter(([key])=>!['single','compare','reply'].includes(key)).map(([key,label])=>'<button type="button" data-cc-view="'+key+'" onclick="setView(\''+key+'\')" data-icon="'+({home:'home',chat:'chat',care:'users',leads:'users',marketing:'threads',archive:'archive',tools:'tools',codex:'terminal',doublepick:'coin',mileage:'road'})[key]+'">'+label+'</button>').join('')+'</nav><div class="cc-sidebar-note"><b>라라와 함께하는 하루</b>고객에게 더 가까이,<br>일하는 하루는 더 가볍게.</div>';
+  ccEl('sbScroll').innerHTML=ccNavHtml();
   document.querySelector('.sb-brand').innerHTML='<b>라라톡</b><span>판매마스터의 업무 공간</span>';
   ccEl('sbAva').innerHTML=ccIcon('home');
   document.querySelector('.sb-owner').innerHTML='<span class="cc-profile-avatar">'+ccIcon('users')+'</span><button class="cc-profile-button" type="button" onclick="ccOpenSettings()" aria-label="프로필 수정"><b id="ccProfileName">김성빈 판매마스터</b><small id="ccProfileBranch">광주 어등대리점</small></button>';
@@ -265,7 +500,7 @@ function ccInstall() {
   ccEl('chatComposer').insertAdjacentHTML('beforeend','<div class="cc-chat-quick" aria-label="빠른 액션"><button type="button" onclick="setView(\'care\')" data-icon="users">고객·안부</button><button type="button" onclick="setView(\'single\')" data-icon="file">견적 안내</button><button type="button" onclick="setView(\'archive\')" data-icon="archive">작업 보관함</button><button type="button" onclick="setView(\'tools\')" data-icon="tools">내 도구</button></div>');
   ccEl('codexView').insertAdjacentHTML('afterbegin','<div class="cc-provider-bar cc-dual-bar"><div class="cx-provider-tabs" role="tablist" aria-label="PC 작업 도우미"><button type="button" class="cx-provider-tab active" id="cxTabCodex" role="tab" aria-selected="true" onclick="cxShowProvider(\'codex\')">코덱스 <span class="cx-tab-state" id="cxTabCodexState">확인 중</span></button><button type="button" class="cx-provider-tab" id="cxTabGemini" role="tab" aria-selected="false" onclick="cxShowProvider(\'gemini\')">제미나이 <span class="cx-tab-state" id="cxTabGeminiState">확인 중</span></button></div><label class="cc-field cc-default-provider">기본 도우미<select id="ccPcProvider" onchange="ccSelectProvider(this.value)"><option value="codex">코덱스 (Codex)</option><option value="gemini">제미나이 (Gemini)</option></select></label><p class="cc-muted" id="ccPcProviderNote"></p></div>');
   const oldApply=window.layoutApply; window.layoutApply=function(){oldApply(); ccApplyLayout();};
-  const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); cxRefresh(false); } ccApplyLayout(); };
+  const oldSetView=window.setView; window.setView=function(v) { oldSetView(v); if(v==='chat') ccToggleChat(true); if(window.innerWidth<1000) { laraLayout.sideOpen=false; document.body.classList.remove('side-open'); ccEl('sideScrim').classList.remove('on'); } if(v==='home') { if(Date.now()-cc.careAt>60000) ccLoadCare(); if(Date.now()-cc.calendarAt>60000) calLoad(false); cxRefresh(false); } if(v==='shari') shariRender(); ccApplyLayout(); };
   const oldDashBody=window.dashRenderBody; window.dashRenderBody=function(){ oldDashBody(); const memo=ccEl('dashBody').querySelector('.dash-sec:nth-child(4)'); if(memo) ccEl('ccMemoMount').replaceChildren(memo); ccRender(); };
   const oldDashHead=window.dashRenderHead; window.dashRenderHead=function(){oldDashHead();ccRender();};
   ccEl('ccMemoMount').addEventListener('click',e=>{const btn=e.target.closest('[data-act]'); if(btn) dashAct(btn.dataset.act,btn.dataset.id);});
@@ -278,7 +513,8 @@ function ccInstall() {
   ccEl('ccModal').addEventListener('click',e=>{if(e.target===ccEl('ccModal')) ccCloseModal();});
   ccEl('ccModal').addEventListener('keydown',e=>{ if(e.key!=='Tab') return; const fields=[...ccEl('ccModal').querySelectorAll('button,input,textarea,select')].filter(el=>!el.disabled); const first=fields[0],last=fields.at(-1); if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();} });
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && ccEl('ccModal').classList.contains('open')) ccCloseModal();});
-  lara.es?.addEventListener('command-settings',e=>{try{const before=ccProvider();cc.settings=JSON.parse(e.data);ccRenderSettings();if(before!==ccProvider() && typeof cxProviderChanged==='function') cxProviderChanged(ccProvider());}catch{}});
+  lara.es?.addEventListener('command-settings',e=>{try{const before=ccProvider();cc.settings=JSON.parse(e.data);ccRenderSettings();ccSyncCalendarKey();if(before!==ccProvider() && typeof cxProviderChanged==='function') cxProviderChanged(ccProvider());}catch{}});
+  ccEl('shariView')?.addEventListener('change',e=>{ const cb=e.target.closest ? e.target.closest('[data-shari-check]') : null; if(cb) shariToggleStep(cb.dataset.shariCheck, cb.checked); });
   ccEl('ccCareAlert')?.addEventListener('click',()=>{ if(typeof window.careOpenPopup==='function') window.careOpenPopup('top'); });
   ccHydrateIcons();
   currentView=CC_LABELS[currentView]?currentView:'home';
@@ -287,6 +523,8 @@ function ccInstall() {
   ccLoadCare(); cxEvents(); cxRefresh(false);
   if(currentView==='care') careEnter();
   if(currentView==='codex') cxEnter();
+  if(currentView==='shari') shariRender();
+  ccRenderCalendar();
   cc.day=dashToday();
   setInterval(()=>{ if(document.hidden) return; if(cc.day!==dashToday()){cc.day=dashToday();ccRefresh();} else if(currentView==='home' && Date.now()-cc.careAt>60000) ccLoadCare(); },30000);
   // 장식용 이모지만 플랫 SVG로 교체한다. 고객 대화·문서·입력 내용은 보존한다.
