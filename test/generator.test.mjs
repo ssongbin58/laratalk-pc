@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const BASE = fs.readFileSync(new URL('../tools/estimate-base.html', import.meta.url), 'utf8');
+const BASE = fs.readFileSync(new URL('../tools/estimate-base.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const BUILT = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const COMMAND_JS = fs.readFileSync(new URL('../tools/partial-command.js', import.meta.url), 'utf8');
 const CHAT_JS = fs.readFileSync(new URL('../tools/partial-chat.js', import.meta.url), 'utf8');

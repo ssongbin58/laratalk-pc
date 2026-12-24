@@ -89,11 +89,15 @@ test('캘린더 주소: Google Calendar 비공개 iCal https 주소만 허용한
   assert.equal(sanitizeSettings({ calendar: { primary: 'bad' } }).calendar.primary, '');
 });
 
-test('오늘(KST) 기준 8일 창: 12/22 08:40 → 12/22~12/29', () => {
+test('KST 현재 달과 앞뒤 한 달: 12/22 → 11/1~1/31', () => {
   const w = calendarWindow(NOW);
   assert.equal(w.today, '2026-12-22');
   assert.equal(w.todayLabel, '12월 22일 화요일');
-  assert.deepEqual(w.days, ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29']);
+  assert.equal(w.month,'2026-12');
+  assert.equal(w.firstDate,'2026-11-01');
+  assert.equal(w.lastDate,'2027-01-31');
+  assert.equal(w.days.length,92);
+  assert.equal(w.endMs-w.startMs,92*86400000);
   // UTC 로는 12/21 23:40 이지만 KST 오늘은 12/22 다
   assert.equal(calendarWindow(new Date('2026-12-21T15:30:00Z')).today, '2026-12-22');
 });
@@ -106,8 +110,8 @@ test('iCal 파싱: TZID·UTC·종일·줄 접기·RRULE/EXDATE 를 KST 일정으
   assert.ok(titles.includes('수목 종일 일정'));
   assert.ok(titles.includes('화목 정기 소통'));
   assert.ok(titles.includes('접힌 제목이어지는 줄'));
-  assert.ok(!titles.includes('지난 일정'), '창 밖 지난 일정은 뺀다');
-  assert.ok(!titles.includes('먼 일정'), '창 밖 먼 일정은 뺀다');
+  assert.ok(titles.includes('지난 일정'), '이번 달 초 일정도 포함한다');
+  assert.ok(titles.includes('먼 일정'), '다음 달 일정도 포함한다');
 
   const normal = evs.find((e) => e.uid === 'single-1@google.com');
   assert.equal(normal.date, '2026-12-22');
@@ -128,7 +132,7 @@ test('iCal 파싱: TZID·UTC·종일·줄 접기·RRULE/EXDATE 를 KST 일정으
 
   // 12/1(화)부터 화·목 반복: 12/22(화)·12/29(화)만 남고, 12/24(목)은 EXDATE 로 빠진다
   const weekly = evs.filter((e) => e.uid === 'weekly-4@google.com').map((e) => e.date).sort();
-  assert.deepEqual(weekly, ['2026-12-22', '2026-12-29']);
+  assert.deepEqual(weekly, ['2026-12-01','2026-12-03','2026-12-08','2026-12-10','2026-12-15','2026-12-17','2026-12-22','2026-12-29','2026-12-31']);
   assert.equal(evs.filter((e) => e.uid === 'weekly-4@google.com')[0].startTime, '12:00');
 });
 
@@ -141,11 +145,12 @@ test('iCal 반복: DAILY·MONTHLY 도 창 안의 날짜만 펼친다', () => {
   ].join('\r\n');
   const evs = parseIcs(ics, { now: NOW });
   // 12/10 + 2일 간격 → 12/22(짝수 오프셋 6→12/22), 12/24, 12/26, 12/28
-  assert.deepEqual(evs.filter((e) => e.uid === 'd1').map((e) => e.date).sort(), ['2026-12-22', '2026-12-24', '2026-12-26', '2026-12-28']);
-  assert.deepEqual(evs.filter((e) => e.uid === 'm1').map((e) => e.date).sort(), ['2026-12-24']);
+  const expected=calendarWindow(NOW).days.filter(d=>d>='2026-12-10' && (Date.parse(d)-Date.parse('2026-12-10'))/86400000%2===0);
+  assert.deepEqual(evs.filter((e) => e.uid === 'd1').map((e) => e.date).sort(), expected);
+  assert.deepEqual(evs.filter((e) => e.uid === 'm1').map((e) => e.date).sort(), ['2026-11-24','2026-12-24','2027-01-24']);
 });
 
-test('오늘·이번 주 묶음: 오늘 일정과 7일 일정을 나누고 캘린더별 오류를 따로 남긴다', () => {
+test('월간 묶음: 오늘·내일 표시와 여러 날 일정·캘린더별 오류를 유지한다', () => {
   const feed = buildFeed({
     now: NOW,
     sources: [
@@ -156,13 +161,15 @@ test('오늘·이번 주 묶음: 오늘 일정과 7일 일정을 나누고 캘�
   assert.equal(feed.ok, true);
   assert.equal(feed.configured, true);
   assert.equal(feed.today, '2026-12-22');
-  assert.equal(feed.days.length, 8);
-  assert.equal(feed.days[0].label, '오늘');
-  assert.equal(feed.days[1].label, '내일');
+  assert.equal(feed.days.length, 92);
+  const on=date=>feed.days.find(d=>d.date===date);
+  assert.equal(on('2026-12-22').label, '오늘');
+  assert.equal(on('2026-12-22').isToday, true);
+  assert.equal(on('2026-12-23').label, '내일');
   assert.ok(feed.todayEvents.some((e) => e.summary === '정진석님 투싼 전시차 배정 잡기'));
-  assert.ok(feed.days[1].events.some((e) => e.summary === '수목 종일 일정' && e.time === '종일'));
-  assert.ok(feed.days[2].events.some((e) => e.summary === '수목 종일 일정'), '종일 일정은 둘째 날에도 보인다');
-  assert.ok(feed.days[7].events.some((e) => e.summary === '화목 정기 소통'));
+  assert.ok(on('2026-12-23').events.some((e) => e.summary === '수목 종일 일정' && e.time === '종일'));
+  assert.ok(on('2026-12-24').events.some((e) => e.summary === '수목 종일 일정'), '종일 일정은 둘째 날에도 보인다');
+  assert.ok(on('2026-12-29').events.some((e) => e.summary === '화목 정기 소통'));
   const status = Object.fromEntries(feed.sources.map((s) => [s.key, s]));
   assert.equal(status.primary.ok, true);
   assert.equal(status.customer.ok, false);
@@ -171,6 +178,31 @@ test('오늘·이번 주 묶음: 오늘 일정과 7일 일정을 나누고 캘�
   const empty = buildFeed({ now: NOW, sources: [], configured: false });
   assert.equal(empty.configured, false);
   assert.equal(empty.todayEvents.length, 0);
+});
+
+test('월 경계·윤년·밤샘·종료 없는 일정·반복 일정의 조회 범위를 보존한다', () => {
+  const w=calendarWindow(NOW,'2028-02');
+  assert.equal(w.days.length,91);
+  assert.ok(w.days.includes('2028-02-29'));
+  assert.equal(w.today,'2026-12-22','조회 월과 실제 오늘은 별개');
+  const ics=[
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT','UID:overnight','DTSTART;TZID=Asia/Seoul:20261031T230000','DTEND;TZID=Asia/Seoul:20261101T010000','SUMMARY:밤샘','END:VEVENT',
+    'BEGIN:VEVENT','UID:point','DTSTART;TZID=Asia/Seoul:20261101T000000','SUMMARY:시작만','END:VEVENT',
+    'BEGIN:VEVENT','UID:end','DTSTART;TZID=Asia/Seoul:20270131T230000','DTEND;TZID=Asia/Seoul:20270201T000000','SUMMARY:마지막','END:VEVENT',
+    'BEGIN:VEVENT','UID:outside','DTSTART;TZID=Asia/Seoul:20270201T000000','SUMMARY:범위 밖','END:VEVENT',
+    'BEGIN:VEVENT','UID:long','DTSTART;VALUE=DATE:20261025','DURATION:P10D','RRULE:FREQ=MONTHLY','SUMMARY:월간 연속','END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const feed=buildFeed({now:NOW,sources:[{key:'primary',label:'기본',ics}]});
+  const on=d=>feed.days.find(day=>day.date===d).events;
+  assert.ok(on('2026-11-01').some(e=>e.uid==='overnight'));
+  assert.ok(on('2026-11-01').some(e=>e.uid==='point'));
+  assert.ok(on('2026-11-01').some(e=>e.uid==='long'));
+  assert.ok(on('2027-01-31').some(e=>e.uid==='end'));
+  assert.ok(!feed.days.some(d=>d.events.some(e=>e.uid==='outside')));
+  const later=buildFeed({now:NOW,month:'2027-02',sources:[{key:'primary',label:'기본',ics}]});
+  assert.ok(!later.days.find(d=>d.date==='2027-02-01').events.some(e=>e.uid==='end'),'자정 종료는 다음 날에서 제외');
 });
 
 test('fetchCalendar: 설정된 .ics 주소를 읽고 실패해도 다른 캘린더는 보여 준다', async () => {
@@ -240,6 +272,17 @@ test('/api/calendar: 설정 전에는 configured:false, 잘못된 주소는 거�
     assert.equal(before.data.ok, true);
     assert.equal(before.data.configured, false);
     assert.equal(before.data.todayEvents.length, 0);
+    assert.equal(before.data.month,calendarWindow().month);
+    const feb=await getJson('/api/calendar?month=2028-02');
+    assert.equal(feb.data.firstDate,'2028-01-01');
+    assert.equal(feb.data.lastDate,'2028-03-31');
+    assert.ok(feb.data.days.some(d=>d.date==='2028-02-29'));
+    const jan=await getJson('/api/calendar?month=2027-01');
+    assert.equal(jan.data.firstDate,'2026-12-01');
+    assert.equal(jan.data.lastDate,'2027-02-28');
+    for(const month of ['2026-13','2026-00','bad','2026-1','']) {
+      assert.equal((await getJson('/api/calendar?month='+month)).status,400);
+    }
 
     const bad = await getJson('/api/local/command-settings', { method: 'PUT', headers: H, body: JSON.stringify({ calendar: { primary: 'https://evil.com/a.ics' } }) });
     assert.equal(bad.status, 400);

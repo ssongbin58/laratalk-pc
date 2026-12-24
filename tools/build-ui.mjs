@@ -13,7 +13,7 @@ const APP = path.resolve(HERE, '..');
 // Keep the estimate source in this project so a fresh checkout builds offline.
 const SRC = path.join(HERE, 'estimate-base.html');
 
-const src = fs.readFileSync(SRC, 'utf8');
+const src = fs.readFileSync(SRC, 'utf8').replace(/\r\n/g, '\n');
 const readPartial = (name) => fs.readFileSync(path.join(HERE, name), 'utf8');
 
 function between(text, startMark, endMark) {

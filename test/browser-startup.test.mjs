@@ -32,7 +32,7 @@ async function fixture(t) {
   const port = reservation.address().port;
   await new Promise((resolve) => reservation.close(resolve));
   const env = {
-    ...process.env, LARATALK_HOME: home, LARATALK_PORT: String(port), LARATALK_NO_BROWSER: '',
+    ...process.env, LARATALK_HOME: home, LARATALK_PORT: String(port), LARATALK_NO_BROWSER: '', LARATALK_LAUNCHED: '',
     RARATALK_BROWSER: '',
     NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`,
   };

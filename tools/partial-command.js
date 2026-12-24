@@ -328,41 +328,77 @@ function calEventHtml(e) {
   return '<div class="cc-cal-event" data-source="' + ccEscape(e.source || '') + '"><span class="cc-cal-time">' + ccEscape(time) + '</span><div class="cc-cal-info"><b>' + ccEscape(e.summary || '(제목 없음)') + '</b>' + (e.location ? '<small>' + ccEscape(e.location) + '</small>' : '') + '</div><span class="cc-cal-src">' + ccEscape(src) + '</span></div>';
 }
 function calEmptyText(text) { return '<div class="cc-cal-none">' + ccEscape(text) + '</div>'; }
+function calToday() { return new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+function calMonth() { return cc.calMonth || (cc.calMonth = calToday().slice(0,7)); }
+function calMoveMonth(delta) {
+  const [y,m] = calMonth().split('-').map(Number);
+  const date = new Date(Date.UTC(y,m-1+delta,1));
+  cc.calMonth = date.toISOString().slice(0,7);
+  calLoad(false);
+}
+function calGoToday() { cc.calMonth=calToday().slice(0,7); calLoad(false); }
+function calCloseDay() {
+  const modal=ccEl('calDayModal');
+  if(modal) modal.remove();
+  cc.calReturn?.focus();
+}
+function calOpenDay(date) {
+  if(cc.calendarLoading) return showToast('일정을 불러온 후 날짜를 선택해 주세요.');
+  if(cc.calendar?.ok===false) return showToast('캘린더를 새로고침한 후 다시 확인해 주세요.');
+  const day=(cc.calendar?.days || []).find(d=>d.date===date);
+  const events=day?.events || [];
+  cc.calReturn=document.activeElement;
+  ccEl('calDayModal')?.remove();
+  const modal=document.createElement('div');
+  modal.id='calDayModal'; modal.className='conn-modal open';
+  modal.setAttribute('role','dialog'); modal.setAttribute('aria-modal','true'); modal.setAttribute('aria-labelledby','calDayTitle');
+  modal.innerHTML='<div class="conn-card cc-cal-modal"><div class="conn-card-head"><b id="calDayTitle">'+ccEscape(date)+' 일정 · '+events.length+'건</b><button class="conn-x" type="button" onclick="calCloseDay()" aria-label="닫기">×</button></div><div class="cc-cal-day-events">'+(events.length ? events.map(calEventHtml).join('') : calEmptyText(cc.calendarLoading ? '일정을 불러오고 있어요.' : '이 날짜에는 일정이 없어요.'))+'</div></div>';
+  modal.addEventListener('click',e=>{if(e.target===modal) calCloseDay();});
+  modal.addEventListener('keydown',e=>{if(e.key==='Escape') calCloseDay(); if(e.key==='Tab') {e.preventDefault(); modal.querySelector('button').focus();}});
+  document.body.appendChild(modal); modal.querySelector('button').focus();
+}
 function ccRenderCalendar() {
   const body = ccEl('calendarBody');
   if (!body) return;
   const status = ccEl('calStatus');
   const feed = cc.calendar;
-  if (!feed) { body.innerHTML = '<div class="cc-cal-loading">일정을 불러오고 있어요…</div>'; return; }
-  if (!feed.configured) {
+  let notice='';
+  if (!feed || cc.calendarLoading) notice='<p class="cc-cal-loading" role="status">일정을 불러오고 있어요…</p>';
+  if (feed && !feed.configured) {
     if (status) { status.textContent = '연결 전'; if (status.dataset) status.dataset.state = 'off'; }
-    body.innerHTML = '<div class="cc-cal-empty"><b>아직 캘린더가 연결되지 않았어요.</b><p>기본 캘린더와 성빈 고객관리 Google Calendar의 비공개 iCal(.ics) 주소를 넣으면 오늘과 이번 주 일정을 여기서 바로 보여 드려요.</p><button class="cc-primary" type="button" onclick="calOpenSettings()">캘린더 연결 설정</button></div>';
-    return;
+    notice = '<div class="cc-cal-empty"><b>아직 캘린더가 연결되지 않았어요.</b><p>기본 캘린더와 고객관리 Google Calendar의 비공개 iCal(.ics) 주소를 연결해 월별 일정을 확인하세요.</p><button class="cc-primary" type="button" onclick="calOpenSettings()">캘린더 연결 설정</button></div>';
   }
-  if (feed.ok === false) {
+  if (feed?.ok === false) {
     if (status) { status.textContent = '불러오기 실패'; if (status.dataset) status.dataset.state = 'warn'; }
-    body.innerHTML = '<div class="cc-cal-empty"><b>일정을 불러오지 못했어요.</b><p>' + ccEscape(feed.error || '잠시 후 다시 시도해 주세요.') + '</p><button class="cc-button" type="button" onclick="calLoad(true)">다시 시도</button></div>';
-    return;
+    notice = '<div class="cc-cal-empty"><b>일정을 불러오지 못했어요.</b><p>' + ccEscape(feed.error || '잠시 후 다시 시도해 주세요.') + '</p><button class="cc-button" type="button" onclick="calLoad(true)">다시 시도</button></div>';
   }
-  const days = feed.days || [];
-  const today = days[0] || { label: '오늘', events: [] };
-  const week = days.slice(1);
-  const errs = (feed.sources || []).filter(s => s && !s.ok);
-  if (status) { status.textContent = errs.length ? '일부 연결 오류' : '연결됨'; if (status.dataset) status.dataset.state = errs.length ? 'warn' : 'ok'; }
-  const todayHtml = today.events && today.events.length ? today.events.map(calEventHtml).join('') : calEmptyText('오늘은 일정이 없어요.');
-  const weekDays = week.filter(d => d.events && d.events.length);
-  const weekHtml = weekDays.length ? weekDays.map(d => '<div class="cc-cal-day"><div class="cc-cal-dayhead"><b>' + ccEscape(d.label) + '</b><span>' + ccEscape(d.shortDate || '') + '</span></div>' + d.events.map(calEventHtml).join('') + '</div>').join('') : calEmptyText('이번 주 예정된 일정이 없어요.');
-  const updated = feed.updatedAt ? new Date(feed.updatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
-  body.innerHTML = '<div class="cc-cal-grid"><div class="cc-cal-col cc-cal-today"><div class="cc-cal-dayhead"><b>오늘</b><span>' + ccEscape(feed.todayLabel || '') + '</span></div>' + todayHtml + '</div><div class="cc-cal-col"><div class="cc-cal-dayhead"><b>이번 주</b><span>오늘부터 7일</span></div>' + weekHtml + '</div></div>'
+  const month=calMonth(), today=calToday();
+  const days = feed?.month===month ? feed.days || [] : [];
+  const errs = (feed?.sources || []).filter(s => s && !s.ok);
+  if (status && feed?.ok && feed.configured) { status.textContent = errs.length ? '일부 연결 오류' : '연결됨'; if (status.dataset) status.dataset.state = errs.length ? 'warn' : 'ok'; }
+  const [y,m]=month.split('-').map(Number);
+  const first=new Date(Date.UTC(y,m-1,1));
+  const start=first.getTime()-first.getUTCDay()*86400000;
+  const cells=Math.ceil((first.getUTCDay()+new Date(Date.UTC(y,m,0)).getUTCDate())/7)*7;
+  const byDate=new Map(days.map(d=>[d.date,d.events || []]));
+  let grid='';
+  for(let i=0;i<cells;i++) {
+    const date=new Date(start+i*86400000).toISOString().slice(0,10), events=byDate.get(date) || [];
+    const isToday=date===today;
+    grid+='<button type="button" class="cc-cal-cell'+(date.slice(0,7)!==month?' is-outside':'')+(isToday?' is-today':'')+'" data-cal-date="'+date+'" onclick="calOpenDay(this.dataset.calDate)" aria-label="'+date+' 일정 '+events.length+'건"'+(isToday?' aria-current="date"':'')+'><span class="cc-cal-date">'+Number(date.slice(8))+'</span>'+(events.length?'<span class="cc-cal-badge">'+events.length+'건</span>':'')+'<span class="cc-cal-titles">'+events.slice(0,2).map(e=>'<span data-source="'+ccEscape(e.source)+'">'+ccEscape(e.summary || '(제목 없음)')+'</span>').join('')+'</span></button>';
+  }
+  const updated = feed?.updatedAt ? new Date(feed.updatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
+  body.innerHTML = '<div class="cc-cal-toolbar"><b id="calMonthLabel" aria-live="polite">'+y+'년 '+m+'월</b><div class="cc-cal-actions"><button class="cc-button" type="button" onclick="calMoveMonth(-1)" aria-label="이전달">‹</button><button class="cc-button" type="button" onclick="calGoToday()">오늘</button><button class="cc-button" type="button" onclick="calMoveMonth(1)" aria-label="다음달">›</button></div></div>'+notice+'<div class="cc-cal-weekdays" aria-hidden="true">'+['일','월','화','수','목','금','토'].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="cc-cal-month" aria-label="'+y+'년 '+m+'월 달력" aria-busy="'+!!cc.calendarLoading+'">'+grid+'</div>'
     + (errs.length ? '<p class="cc-cal-warn">일부 캘린더를 불러오지 못했어요: ' + errs.map(e => ccEscape(e.label + ' (' + e.error + ')')).join(', ') + '</p>' : '')
     + '<div class="cc-cal-foot"><span>마지막 확인 ' + ccEscape(updated) + '</span><button class="cc-text-button" type="button" onclick="calLoad(true)">새로고침</button></div>';
 }
 async function calLoad(force) {
-  if (cc.calendarLoading) return;
+  const seq=cc.calSeq=(cc.calSeq || 0)+1, month=calMonth();
   cc.calendarLoading = true;
-  if (!cc.calendar) ccRenderCalendar();
+  ccRenderCalendar();
   let r = null;
-  try { r = await laraApi('/api/calendar' + (force ? '?refresh=1' : '')); } catch { r = null; }
+  try { r = await laraApi('/api/calendar?month='+encodeURIComponent(month) + (force ? '&refresh=1' : '')); } catch { r = null; }
+  if(seq!==cc.calSeq) return;
   cc.calendarLoading = false;
   if (r && r.ok && r.data) { cc.calendar = r.data; cc.calendarAt = Date.now(); }
   else { cc.calendar = { ok: false, configured: true, error: '로컬 서버의 캘린더 응답을 받지 못했어요.' }; }

@@ -1091,16 +1091,21 @@ async function handleApi(req, res, urlObj) {
     broadcast('command-settings', settings);
     return sendJson(res, 200, { ok: true, settings });
   }
-  // 구글 캘린더 비공개 iCal(.ics) 2개를 서버에서 읽어 오늘(KST)·이번 주 일정을 돌려준다.
+  // 조회 월과 앞뒤 한 달 전체(KST). month=YYYY-MM 생략 시 현재 달.
   //   GET /api/calendar            (60초 캐시)
   //   GET /api/calendar?refresh=1  (바로 다시 읽기)
   if (p === '/api/calendar' && method === 'GET') {
+    const now = new Date();
+    const month = urlObj.searchParams.get('month') ?? undefined;
+    let window;
+    try { window = calendar.calendarWindow(now, month); }
+    catch { return sendJson(res, 400, { ok: false, error: 'month는 YYYY-MM 형식이어야 합니다.' }); }
     const settings = commandCenter.sanitizeSettings(store.readJson(path.join(paths.home, 'command-settings.json')) || {});
     const cal = settings.calendar || { primary: '', customer: '' };
-    const key = `${cal.primary}|${cal.customer}`;
+    const key = `${cal.primary}|${cal.customer}|${window.month}|${window.today}`;
     const force = urlObj.searchParams.get('refresh') === '1';
     if (force || !calendarCache.feed || calendarCache.key !== key || Date.now() - calendarCache.at > 60000) {
-      const feed = await calendar.fetchCalendar(cal, { now: new Date() });
+      const feed = await calendar.fetchCalendar(cal, { now, month: window.month });
       calendarCache = { key, at: Date.now(), feed };
     }
     return sendJson(res, 200, calendarCache.feed);

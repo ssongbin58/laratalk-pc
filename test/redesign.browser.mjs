@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startMockPickle } from './mock-pickle.mjs';
+import { buildFeed, calendarWindow } from '../lib/calendar.mjs';
 
 const PW_PATH = process.env.PLAYWRIGHT_CORE || 'playwright-core';
 const pwMod = await import(PW_PATH);
@@ -20,13 +21,26 @@ if (!chromium) throw new Error('playwright-core 를 불러오지 못했습니다
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '..');
 const ART = path.join(HERE, 'artifacts');
-const EXE = process.env.CHROMIUM_PATH || '/workspace/.toolchain/browsers/chromium_headless_shell-1148/chrome-linux/headless_shell';
+const EXE = process.env.CHROMIUM_PATH || (process.platform === 'win32'
+  ? ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(file => fs.existsSync(file))
+  : '/workspace/.toolchain/browsers/chromium_headless_shell-1148/chrome-linux/headless_shell');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let pass = 0, fail = 0;
 function check(name, ok, detail) {
   if (ok) { pass++; console.log('  ✓ ' + name); }
   else { fail++; console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); }
+}
+
+async function mockCalendar(page) {
+  await page.route('**/api/calendar**',async route=>{
+    const month=new URL(route.request().url()).searchParams.get('month') || calendarWindow().month;
+    const date=month.replace('-','')+'15';
+    const primary=['BEGIN:VCALENDAR',...['첫 일정 <script>','두 번째 일정'].flatMap((summary,i)=>['BEGIN:VEVENT','UID:p'+i,'DTSTART;TZID=Asia/Seoul:'+date+'T'+String(i+9).padStart(2,'0')+'0000','SUMMARY:'+summary,'END:VEVENT']),'END:VCALENDAR'].join('\r\n');
+    const customer=['BEGIN:VCALENDAR','BEGIN:VEVENT','UID:c1','DTSTART;VALUE=DATE:'+date,'SUMMARY:고객 상담','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const feed=buildFeed({month,sources:[{key:'primary',label:'기본',ics:primary},{key:'customer',label:'고객관리',ics:customer}]});
+    await route.fulfill({json:feed});
+  });
 }
 
 async function startApp({ home, port, baseUrl, extraEnv }) {
@@ -37,6 +51,7 @@ async function startApp({ home, port, baseUrl, extraEnv }) {
     env: {
       ...process.env, LARATALK_HOME: home, LARATALK_PORT: String(port), LARATALK_BASE_URL: baseUrl,
       LARATALK_NO_BROWSER: '1', LARATALK_VERBOSE: '1', ...(extraEnv || {}),
+      RARATALK_CUSTOMER_DB: path.join(home,'test-customer.db'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -84,7 +99,13 @@ function writeFakeFiles(root) {
   const geminiHome = path.join(root, 'gemini-home');
   fs.mkdirSync(path.join(geminiHome, '.gemini'), { recursive: true });
   fs.writeFileSync(path.join(geminiHome, '.gemini', 'oauth_creds.json'), JSON.stringify({ access_token: 'test' }), 'utf8');
-  return { codex, gemini, work, codexHome, geminiHome };
+  function launcher(file) {
+    if(process.platform !== 'win32') return file;
+    fs.renameSync(file,file+'.cjs');
+    fs.writeFileSync(file+'.cmd',`@echo off\r\n"${process.execPath}" "%~dp0\\${path.basename(file)}.cjs" %*\r\n`,'utf8');
+    return file+'.cmd';
+  }
+  return { codex:launcher(codex), gemini:launcher(gemini), work, codexHome, geminiHome };
 }
 
 async function main() {
@@ -101,6 +122,7 @@ async function main() {
   });
   const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await mockCalendar(page);
   const errors = [];
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
@@ -123,6 +145,101 @@ async function main() {
     check('PC 개발 비서에 코덱스·제미나이 상태 줄이 따로 있다', (await page.locator('#ccPcCodexText').innerText()).includes('코덱스') && (await page.locator('#ccPcGeminiText').innerText()).includes('제미나이'));
     check('처음에는 뒤로 단추가 숨는다', await page.locator('#navBackBtn').isHidden());
     await page.screenshot({ path: path.join(ART, 'redesign-01-home-1440.png') });
+
+    console.log('\n[1-2] 월간 달력 · 날짜 팝업 · 월 이동');
+    await page.waitForFunction(()=>!!cc.calendar?.month && !cc.calendarLoading);
+    const currentMonth=calendarWindow().month;
+    const day15='[data-cal-date="'+currentMonth+'-15"]';
+    check('일~토 7열 달력', await page.locator('.cc-cal-month').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===7));
+    check('오늘 날짜 강조', await page.locator('[data-cal-date="'+calendarWindow().today+'"]').getAttribute('aria-current')==='date');
+    check('날짜 칸에는 전체 개수와 짧은 제목 두 줄만 표시', await page.locator(day15+' .cc-cal-badge').innerText()==='3건' && await page.locator(day15+' .cc-cal-titles>span').count()===2);
+    await page.click(day15);
+    check('날짜 팝업에는 시간·제목·기본/고객관리 전체 목록', await page.locator('#calDayModal .cc-cal-event').count()===3 && (await page.locator('#calDayModal').innerText()).includes('09:00') && (await page.locator('#calDayModal').innerText()).includes('고객관리'));
+    check('일정 제목의 HTML 문자는 텍스트로 표시', (await page.locator('#calDayModal').innerText()).includes('<script>') && await page.locator('#calDayModal script').count()===0);
+    await page.keyboard.press('Escape');
+    check('Escape로 닫고 선택 날짜로 포커스 복귀', await page.locator('#calDayModal').count()===0 && await page.locator(day15).evaluate(el=>el===document.activeElement));
+    await page.click('#calendarBody [aria-label="다음달"]');
+    await page.waitForFunction(month=>!cc.calendarLoading && cc.calendar.month!==month,currentMonth);
+    check('다음달 이동 시 서버 월 조회를 갱신', await page.evaluate(()=>cc.calendar.month===cc.calMonth));
+    await page.click('#calendarBody [aria-label="이전달"]');
+    await page.waitForFunction(month=>!cc.calendarLoading && cc.calendar.month===month,currentMonth);
+    await page.click('[data-cal-date="'+currentMonth+'-02"]');
+    check('일정이 없는 날짜도 팝업 안내 표시', (await page.locator('#calDayModal').innerText()).includes('일정이 없어요'));
+    await page.click('#calDayModal .conn-x');
+    await page.evaluate(()=>{ cc.calMonth='2026-12'; return calLoad(false); });
+    await page.click('#calendarBody [aria-label="다음달"]');
+    await page.waitForFunction(()=>!cc.calendarLoading && cc.calendar.month==='2027-01');
+    check('12월 → 다음 해 1월 이동', (await page.locator('#calMonthLabel').innerText())==='2027년 1월');
+    await page.locator('#calendarBody button',{hasText:'오늘',exact:true}).click();
+    await page.waitForFunction(month=>!cc.calendarLoading && cc.calendar.month===month,currentMonth);
+    check('오늘 버튼으로 현재 달 복귀', await page.evaluate(month=>cc.calMonth===month,currentMonth));
+    await page.evaluate(()=>ccToggleChat(false));
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>document.querySelector('.sidebar').getBoundingClientRect().right<=1);
+    await page.locator('#calendarCard').screenshot({path:path.join(ART,'calendar-month-390.png')});
+    await page.click(day15);
+    check('390px 날짜 팝업 전체 목록과 가로 넘침 없음',await page.locator('#calDayModal .cc-cal-event').count()===3 && await page.locator('#calDayModal .conn-card').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.locator('#calDayModal').screenshot({path:path.join(ART,'calendar-day-390.png')});
+    await page.click('#calDayModal .conn-x');
+    await page.setViewportSize({width:1440,height:900});
+    await page.evaluate(()=>ccToggleChat(true));
+
+    console.log('\n[1-3] 안부 전체 선택·해제 · 수정 문구 복사 · 순차 문자 열기');
+    await page.evaluate(()=>{
+      window.__careOriginal=care.data; window.__smsLinks=[]; window.__copies=[];
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copies.push(text);}}});
+      document.addEventListener('click',e=>{const a=e.target.closest('a[href^="sms:"]'); if(a){e.preventDefault();window.__smsLinks.push(a.href);}});
+      const recipients=[{id:901,name:'테스트 하나',alias:'하나',phone:'01011112222',ready:true},{id:902,name:'번호 없음',phone:'',ready:false},{id:903,name:'테스트 둘',alias:'둘',phone:'01033334444',ready:false,reason:'확인 필요'}];
+      care.data={ok:true,today:calToday(),manager:'담당자',plans:[{day:calToday(),recipients},{day:calToday(),recipients:[recipients[0]]}]};
+      care.byId=Object.fromEntries(recipients.map(r=>[r.id,r]));
+      care.progressDay=''; careOpenPopup('button');
+    });
+    check('여러 계획에 중복된 고객은 한 번만 표시', await page.locator('#carePopup [data-care-check]').count()===3);
+    await page.fill('#carePopup [data-care-msg="901"]','직접 수정한 안부 문구');
+    await page.click('[data-care="popup-clear-all"]');
+    check('전체 해제로 선택 0명, 순차 버튼 비활성', await page.locator('#carePopup [data-care-check]:checked').count()===0 && await page.locator('#carePopupNext').getAttribute('aria-disabled')==='true');
+    await page.click('[data-care="popup-select-all"]');
+    check('전체 선택은 수동 선택과 같은 상태에 반영', await page.locator('#carePopup [data-care-check]:checked').count()===3 && await page.evaluate(()=>Object.values(care.checked).every(Boolean)));
+    check('전체 선택·해제 후 직접 수정한 문구 유지', await page.locator('#carePopup [data-care-msg="901"]').inputValue()==='직접 수정한 안부 문구');
+    await page.click('#carePopupSms'); await sleep(80);
+    check('첫 대상 문자와 수정한 문구를 복사', await page.evaluate(()=>window.__smsLinks.length===1 && window.__smsLinks[0].startsWith('sms:01011112222?body=') && window.__copies[0]==='직접 수정한 안부 문구'));
+    check('진행 상태 1/2 완료와 번호 없음 제외 표시', (await page.locator('#carePopupProgress').innerText()).includes('1/2 완료') && (await page.locator('#carePopupProgress').innerText()).includes('번호 없음 1명 제외'));
+    await page.click('[data-care="popup-close"]');
+    await page.evaluate(()=>careOpenPopup('button'));
+    check('팝업을 다시 열어도 진행과 문구 유지', (await page.locator('#carePopupProgress').innerText()).includes('1/2 완료') && await page.locator('#carePopup [data-care-msg="901"]').inputValue()==='직접 수정한 안부 문구');
+    await page.click('#carePopupNext'); await sleep(80);
+    check('다음 선택 고객을 순서대로 열고 완료 후 비활성', await page.evaluate(()=>window.__smsLinks.length===2 && window.__smsLinks[1].startsWith('sms:01033334444')) && (await page.locator('#carePopupProgress').innerText()).includes('2/2 완료') && await page.locator('#carePopupNext').getAttribute('aria-disabled')==='true');
+    await page.setViewportSize({width:390,height:844});
+    check('390px 안부 팝업 선택·진행 버튼 가로 넘침 없음',await page.locator('#carePopup .conn-card').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    check('390px에서도 순차 발송 버튼이 팝업 안에 보인다',await page.locator('#carePopupNext').evaluate(el=>{const r=el.getBoundingClientRect(), card=el.closest('.conn-card').getBoundingClientRect();return r.bottom<=card.bottom && r.top>=card.top;}));
+    await page.locator('#carePopup').screenshot({path:path.join(ART,'care-sequence-390.png')});
+    await page.click('[data-care="popup-finish"]');
+    check('완료는 순차 진행 패널을 닫고 고객별 열었음 표시는 유지', !await page.locator('#carePopupSequence').isVisible() && (await page.locator('[data-care-status="901"]').innerText()).includes('✓ 문자 앱 열었음'));
+    await page.evaluate(()=>{
+      care.clicked={}; care.skipped={}; care.sequenceActive=false;
+      care.data.plans[0].recipients.push({id:904,name:'마지막 고객',phone:'01055556666',ready:false});
+      careRenderPopup();
+    });
+    await page.click('[data-care="popup-clear-all"]');
+    await page.locator('[data-care-check="901"]').check();
+    check('개별 선택 시 하단 카운트 실시간 갱신', (await page.locator('#carePopupCount').innerText())==='선택 1명 / 오늘 4명');
+    const singleBefore=await page.evaluate(()=>window.__smsLinks.length);
+    await page.click('#carePopupSms'); await sleep(80);
+    check('한 명 선택 시 바로 문자 앱을 열고 순차 패널은 숨김', await page.evaluate(n=>window.__smsLinks.length===n+1 && window.__smsLinks.at(-1).startsWith('sms:01011112222?body='),singleBefore) && !await page.locator('#carePopupSequence').isVisible());
+    await page.click('[data-care="popup-select-all"]');
+    await page.click('#carePopupSms'); await sleep(80);
+    check('여러 명 선택 후 문자 앱 열기는 다음 미처리 고객을 표시', await page.locator('#carePopupSequence').isVisible() && (await page.locator('#carePopupProgress').innerText()).includes('다음 3/3 마지막 고객 열기'));
+    const skipBefore=await page.evaluate(()=>window.__smsLinks.length);
+    await page.click('#carePopupSkip');
+    check('건너뛰기는 문자 앱을 열지 않고 고객별 상태와 진행 바에 반영', await page.evaluate(n=>window.__smsLinks.length===n && !care.clicked[904],skipBefore) && (await page.locator('[data-care-status="904"]').innerText()).includes('건너뜀') && (await page.locator('#carePopupProgress').innerText()).includes('건너뜀 1명') && await page.locator('#carePopupNext').getAttribute('aria-disabled')==='true');
+    await page.locator('[data-care-check="904"]').uncheck();
+    await page.locator('[data-care-check="904"]').check();
+    await page.fill('[data-care-msg="904"]','건너뛴 뒤 수정한 문구');
+    await page.click('#carePopupNext'); await sleep(80);
+    check('건너뛴 고객을 다시 선택하면 수정한 문구로 1:1 열기 재개', await page.evaluate(()=>window.__smsLinks.at(-1)==='sms:01055556666?body='+encodeURIComponent('건너뛴 뒤 수정한 문구')));
+    await page.click('[data-care="popup-close"]');
+    await page.setViewportSize({width:1440,height:900});
+    await page.evaluate(()=>{care.data=window.__careOriginal; care.checked={};care.clicked={};care.skipped={};care.sequenceActive=false;care.progressDay='';});
 
     console.log('\n[2] 단일 안내 — 단계별 카드 · 혜택/특장 프리셋 자유편집');
     await page.click('#commandView .cc-team-sales .cc-button:has-text("단일 안내 만들기")');
@@ -354,6 +471,7 @@ async function main() {
           body: document.body.scrollWidth, vis: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         }));
         check(`${label} ${w}px · ${v}: 가로 넘침 없음`, ov.sw <= ov.cw + 1, JSON.stringify(ov));
+        if(v==='home') check(`${label} 달력 7열 유지`,await page.locator('.cc-cal-month').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length===7 && el.scrollWidth<=el.clientWidth+1));
         await page.screenshot({ path: path.join(ART, `redesign-${label}-${w}-${v}.png`) });
       }
     }

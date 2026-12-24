@@ -1163,6 +1163,8 @@ test('고객관리센터: 오늘의 안부 명단·개인 문구·고객 검색�
   const pad = (n) => String(n).padStart(2, '0');
   const dayOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const planDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+  // 이전 달에 29~31일이 없어도 출고일이 다음 달로 넘치지 않게 한다.
+  planDay.setDate(Math.min(planDay.getDate(), 28));
   const delivery = new Date(planDay.getFullYear(), planDay.getMonth() - 1, planDay.getDate());
   seed.prepare('INSERT INTO customers(name,phone,vehicle_model,delivery_date,message_consent) VALUES(?,?,?,?,?)').run(
     '홍길동', '010-1111-2222', '그랜저', dayOf(delivery), '동의');
@@ -1396,10 +1398,10 @@ test('PC 작업(제미나이): 도우미를 바꾸면 gemini CLI 로 실행·로
     assert.equal(st.data.exec.approvalMode, true);
     assert.equal(st.data.exec.skipTrust, true);
 
-    // 다른 도우미의 상태는 그대로 분리돼 있다(코덱스는 미설치).
+    // 실제 PC에 코덱스가 설치돼 있어도 제미나이 대역의 경로가 섞이지 않는다.
     const codex = await getJson(app.base, '/api/codex/status?refresh=1');
     assert.equal(codex.data.provider, 'codex');
-    assert.equal(codex.data.installed, false);
+    assert.notEqual(codex.data.path, fake);
 
     const ran = await getJson(app.base, '/api/codex/run', {
       method: 'POST',

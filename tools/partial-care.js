@@ -26,6 +26,9 @@ const care = {
   edits: {}, // 고객 id → 직접 고친 문구
   checked: {}, // 오늘 팝업 체크 상태 (고객 id → true/false)
   clicked: {}, // 팝업에서 문자 앱으로 연 고객 id
+  skipped: {}, // 순차 열기에서 건너뛴 고객 id (다시 선택하면 재시도)
+  sequenceActive: false,
+  progressDay: '',
   popupOpen: false,
   byId: {}, // 고객 id → 오늘 명단의 고객
 };
@@ -206,6 +209,7 @@ async function careLoad(manual = false) {
     const r = await laraApi(careApiQuery());
     if (r.ok && r.data && r.data.ok) {
       care.data = r.data;
+      careSyncPopupDay();
       care.at = Date.now();
     } else {
       const data = (r.data && typeof r.data === 'object') ? r.data : {};
@@ -230,6 +234,7 @@ async function careLoad(manual = false) {
   }
   careRender();
   careRenderBadge();
+  if (care.popupOpen) careRenderPopup();
   if (manual && care.data && care.data.ok) careToast('안부 명단을 새로 불러왔어요');
   if (care.data && care.data.ok) careAutoOpenIfNeeded();
 }
@@ -478,9 +483,18 @@ function careEnsurePopup() {
     '<div class="conn-card-head"><b id="carePopupTitle">오늘의 안부 확인</b><button type="button" class="conn-x" data-care="popup-close" aria-label="닫기">×</button></div>' +
     '<p class="care-popup-sub" id="carePopupSub"></p>' +
     '<div class="care-popup-tones" id="carePopupTones" role="group" aria-label="안부 문구 프리셋"></div>' +
+    '<div class="care-popup-select" role="group" aria-label="오늘 대상 선택"><button type="button" class="care-mini" id="carePopupSelectAll" data-care="popup-select-all">전체 선택</button><button type="button" class="care-mini" id="carePopupClearAll" data-care="popup-clear-all">전체 해제</button></div>' +
     '<div class="care-popup-list" id="carePopupList"></div>' +
+    '<div class="care-popup-sequence" id="carePopupSequence" hidden>' +
+    '<p class="care-popup-progress" id="carePopupProgress" role="status" aria-live="polite"></p>' +
+    '<progress id="carePopupMeter" aria-label="문자 앱 순차 열기 진행"></progress>' +
+    '<div class="care-popup-sequence-actions">' +
+    '<a class="btn-primary" id="carePopupNext" href="#" data-care="popup-next">다음 사람 열기</a>' +
+    '<button type="button" class="btn-secondary" id="carePopupSkip" data-care="popup-skip">건너뛰기</button>' +
+    '<button type="button" class="btn-secondary" data-care="popup-finish">완료</button>' +
+    '</div><small>실제 전송은 문자 앱에서 확인하세요. 건너뛴 고객은 다시 선택하면 순서에 포함됩니다.</small></div>' +
     '<div class="care-popup-foot">' +
-    '<span class="care-popup-count" id="carePopupCount"></span>' +
+    '<span class="care-popup-count" id="carePopupCount" role="status" aria-live="polite"></span>' +
     '<span class="care-spacer"></span>' +
     '<button type="button" class="btn-primary" data-care="popup-copy">📋 한 번에 복사</button>' +
     '<a class="btn-secondary" id="carePopupSms" href="#" data-care="popup-sms" title="안드로이드 폰 문자 앱으로 엽니다(PC에서는 휴대폰과 연결·Google 메시지로 열립니다)">📱 문자 앱 열기</a>' +
@@ -532,7 +546,8 @@ function careRenderPopup() {
             '<div class="care-pop-main">' +
             '<div class="care-pop-top"><b>' + careEsc(r.name || '이름 없음') + '</b>' +
             '<span class="care-who">' + careEsc(carePhone(r.phone)) + '</span>' +
-            (careVeh(r) ? '<span class="care-veh">' + careEsc(careVeh(r)) + '</span>' : '') + tag + '</div>' +
+            (careVeh(r) ? '<span class="care-veh">' + careEsc(careVeh(r)) + '</span>' : '') + tag +
+            '<span class="care-tag care-pop-status" data-care-status="' + careEsc(r.id) + '"></span></div>' +
             '<textarea class="care-pop-msg" data-care-msg="' + careEsc(r.id) + '" rows="2" spellcheck="false" aria-label="' + careEsc(r.name || '고객') + ' 안부 문구">' + careEsc(msg) + '</textarea>' +
             '</div>' +
             (sms ? '<a class="care-mini care-pop-sms" href="' + careEsc(sms) + '" data-care-sms="' + careEsc(r.id) + '" title="이 고객에게 문자 앱으로 열기">📱</a>' : '') +
@@ -545,23 +560,53 @@ function careRenderPopup() {
   careSyncPopupFoot();
 }
 
-/** 체크 수와 [문자 앱 열기] 링크(아직 열지 않은 체크 대상의 첫 사람)를 맞춘다. */
+/** 개별 열기와 순차 열기는 동일한 선택·문구·진행 상태를 사용한다. */
+function carePopupQueue() {
+  const checked = careTodayTargets().filter(careIsChecked);
+  const sendable = checked.filter((r) => careSmsHref(r.phone, ''));
+  const opened = sendable.filter((r) => care.clicked[String(r.id)]).length;
+  const skipped = sendable.filter((r) => !care.clicked[String(r.id)] && care.skipped[String(r.id)]).length;
+  const next = sendable.find((r) => !care.clicked[String(r.id)] && !care.skipped[String(r.id)]) || null;
+  return { checked, sendable, opened, skipped, next };
+}
+
 function careSyncPopupFoot() {
   const targets = careTodayTargets();
-  const checked = targets.filter((r) => careIsChecked(r));
+  const { checked, sendable, opened, skipped, next } = carePopupQueue();
   const count = careEl('carePopupCount');
   if (count) count.textContent = '선택 ' + checked.length + '명 / 오늘 ' + targets.length + '명';
-  const link = careEl('carePopupSms');
-  if (link) {
-    const next = checked.find((r) => !care.clicked[String(r.id)]) || null;
+  const selectAll = careEl('carePopupSelectAll');
+  if (selectAll) selectAll.disabled = !targets.length;
+  const clearAll = careEl('carePopupClearAll');
+  if (clearAll) clearAll.disabled = !checked.length;
+  const sequence = careEl('carePopupSequence');
+  if (sequence) sequence.hidden = !care.sequenceActive;
+  const sms = careEl('carePopupSms');
+  if (sms) sms.hidden = care.sequenceActive;
+  const progress = careEl('carePopupProgress');
+  if (progress) {
+    progress.textContent = '문자 앱 열기 ' + opened + '/' + sendable.length + ' 완료' +
+      (skipped ? ' · 건너뜀 ' + skipped + '명' : '') +
+      (checked.length > sendable.length ? ' · 번호 없음 ' + (checked.length - sendable.length) + '명 제외' : '') +
+      (next ? ' · 다음 ' + (sendable.indexOf(next) + 1) + '/' + sendable.length + ' ' + (next.name || '고객') + ' 열기' : ' · 순차 열기 종료');
+  }
+  const meter = careEl('carePopupMeter');
+  if (meter) { meter.max = sendable.length || 1; meter.value = opened + skipped; }
+  const skip = careEl('carePopupSkip');
+  if (skip) skip.disabled = !next;
+  for (const id of ['carePopupSms','carePopupNext']) {
+    const link=careEl(id);
+    if(!link) continue;
     if (next) {
       link.href = careSmsHref(next.phone, carePopupMessage(next));
       link.classList.remove('disabled');
       link.setAttribute('aria-disabled', 'false');
     } else {
       link.href = '#';
-      link.classList.toggle('disabled', !checked.length);
+      link.classList.add('disabled');
+      link.setAttribute('aria-disabled','true');
     }
+    link.setAttribute('tabindex', next ? '0' : '-1');
   }
   // 각 줄의 📱 링크 문구도 고친 문구를 따라가게 한다.
   const pop = careEl('carePopup');
@@ -569,6 +614,11 @@ function careSyncPopupFoot() {
     for (const r of targets) {
       const a = pop.querySelector('[data-care-sms="' + String(r.id).replace(/"/g, '\\"') + '"]');
       if (a) a.href = careSmsHref(r.phone, carePopupMessage(r));
+      const status = pop.querySelector('[data-care-status="' + String(r.id).replace(/"/g, '\\"') + '"]');
+      if (status) {
+        status.textContent = care.clicked[String(r.id)] ? '✓ 문자 앱 열었음' : care.skipped[String(r.id)] ? '↷ 건너뜀' : '';
+        status.hidden = !status.textContent;
+      }
     }
   }
   const edit = careEl('careEditBtn');
@@ -595,6 +645,7 @@ function careOpenPopup(source) {
     careToast(care.data.error || '고객관리센터 DB를 읽지 못했어요');
     return;
   }
+  careSyncPopupDay();
   const targets = careTodayTargets();
   if (!targets.length) {
     careToast('오늘 예정된 안부 대상자가 없어요');
@@ -663,26 +714,65 @@ function carePopupCopy() {
   careMarkDone();
 }
 
+function careSyncPopupDay() {
+  const day = String(care.data?.today || '');
+  if (day && care.progressDay !== day) {
+    care.progressDay = day;
+    care.checked = {};
+    care.clicked = {};
+    care.skipped = {};
+    care.sequenceActive = false;
+  }
+}
+function carePopupSelectAll(selected) {
+  for (const r of careTodayTargets()) {
+    care.checked[String(r.id)] = selected;
+    if (selected) delete care.skipped[String(r.id)];
+  }
+  if (!selected) care.sequenceActive = false;
+  const pop=careEl('carePopup');
+  if(pop) pop.querySelectorAll('[data-care-check]').forEach(box=>{ box.checked=selected; });
+  careSyncPopupFoot();
+}
+function carePrepareSms(r,link) {
+  const message=carePopupMessage(r);
+  link.href=careSmsHref(r.phone,message);
+  // 복사는 클릭 안에서 시작하고 sms: 기본 동작은 같은 사용자 클릭으로 실행한다.
+  careCopyText(message,(r.name || '고객')+' 님 문구를 복사했어요');
+  care.clicked[String(r.id)]=true;
+  delete care.skipped[String(r.id)];
+  careMarkDone();
+  setTimeout(careSyncPopupFoot,0);
+}
 function carePopupSmsClick(e) {
-  const targets = careTodayTargets().filter((r) => careIsChecked(r));
-  if (!targets.length) {
+  const { checked, next } = carePopupQueue();
+  if (!checked.length) {
     e.preventDefault();
     careToast('대상자를 먼저 체크해 주세요');
     return;
   }
-  const next = targets.find((r) => !care.clicked[String(r.id)]);
   if (!next) {
     e.preventDefault();
-    careToast('체크한 대상을 모두 문자 앱으로 열었어요');
+    careToast('문자 앱으로 열 수 있는 다음 대상이 없어요. 전화번호와 진행 상태를 확인해 주세요.');
     return;
   }
-  care.clicked[String(next.id)] = true;
-  careMarkDone();
-  careToast((next.name || '고객') + ' 님 문자 앱으로 열어요');
-  // 클릭 이벤트 안에서 링크 주소를 지금 고른 고객으로 맞춘 뒤 기본 동작(sms:)으로 넘긴다.
-  const link = careEl('carePopupSms');
-  if (link) link.href = careSmsHref(next.phone, carePopupMessage(next));
-  setTimeout(careSyncPopupFoot, 0);
+  if (checked.length > 1) care.sequenceActive = true;
+  const link=e.target.closest('[data-care]');
+  if(link) carePrepareSms(next,link);
+}
+
+function carePopupSkip() {
+  const { next } = carePopupQueue();
+  if (next) care.skipped[String(next.id)] = true;
+  careSyncPopupFoot();
+}
+
+function carePopupFinish() {
+  care.sequenceActive = false;
+  careSyncPopupFoot();
+  const sms = careEl('carePopupSms');
+  if (sms && sms.getAttribute('aria-disabled') !== 'true') sms.focus();
+  else careEl('carePopup')?.querySelector('[data-care="popup-close"]')?.focus();
 }
 
 /* ── 기간 ─────────────────────────────────────────────────────────── */
@@ -815,8 +905,17 @@ document.addEventListener('click', (e) => {
       carePopupCopy();
       return;
     }
-    if (act === 'popup-sms') {
+    if (act === 'popup-select-all' || act === 'popup-clear-all') {
+      e.preventDefault(); carePopupSelectAll(act==='popup-select-all'); return;
+    }
+    if (act === 'popup-sms' || act === 'popup-next') {
       carePopupSmsClick(e);
+      return;
+    }
+    if (act === 'popup-skip' || act === 'popup-finish') {
+      e.preventDefault();
+      if (act === 'popup-skip') carePopupSkip();
+      else carePopupFinish();
       return;
     }
   }
@@ -830,8 +929,8 @@ document.addEventListener('click', (e) => {
   if (smsAny) {
     // 각 줄의 📱 로 바로 열 때도 '열었음'으로 표시해 둔다.
     const id = String(smsAny.dataset.careSms || '');
-    if (id) care.clicked[id] = true;
-    careMarkDone();
+    const r=careTodayTargets().find(r=>String(r.id)===id);
+    if(r) carePrepareSms(r,smsAny);
   }
 });
 
@@ -840,6 +939,7 @@ document.addEventListener('change', (e) => {
   const box = e.target && e.target.closest ? e.target.closest('[data-care-check]') : null;
   if (!box) return;
   care.checked[String(box.dataset.careCheck || '')] = !!box.checked;
+  if (box.checked) delete care.skipped[String(box.dataset.careCheck || '')];
   careSyncPopupFoot();
 });
 

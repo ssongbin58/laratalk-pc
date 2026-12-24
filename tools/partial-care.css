@@ -186,10 +186,11 @@
   .care-body-edit:focus { background: #FFFFFF; box-shadow: 0 0 0 2px #E9CE7F inset; }
 
   .care-popup { z-index: 80; }
-  .care-popup .care-popup-card { max-width: 660px; padding: 18px 20px; }
+  .care-popup .care-popup-card { max-width: 660px; padding: 18px 20px; display:flex; flex-direction:column; }
+  .care-popup-card > :not(.care-popup-list) { flex-shrink:0; }
   .care-popup-sub { margin: 0 0 10px; font-size: 12px; line-height: 1.65; color: var(--muted); }
   .care-popup-tones { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
-  .care-popup-list { max-height: 46vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); padding: 4px 10px; }
+  .care-popup-list { max-height: 46vh; min-height:80px; flex:0 1 auto; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2); padding: 4px 10px; }
   .care-pop-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; align-items: start; padding: 10px 0; border-top: 1px solid #EDE6D4; }
   .care-pop-row:first-child { border-top: 0; }
   .care-pop-check { padding-top: 2px; }
@@ -202,5 +203,13 @@
   .care-pop-sms { text-decoration: none; }
   .care-popup-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .care-popup-count { font-size: 11.5px; font-weight: 700; color: #7A5B10; }
-  .care-popup-foot .btn-primary, .care-popup-foot .btn-secondary { padding: 8px 12px; font-size: 12px; text-decoration: none; }
-  .care-popup-foot a.disabled { opacity: .45; pointer-events: none; }
+  .care-popup-select { display:flex; gap:8px; margin-bottom:10px; }
+  .care-popup-sequence { margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--bg-2); }
+  .care-popup [hidden] { display:none !important; }
+  .care-popup-progress { margin:0 0 6px; font-size:12px; color:var(--text); overflow-wrap:anywhere; }
+  .care-popup-sequence progress { display:block; width:100%; height:8px; accent-color:#F59E0B; margin-bottom:8px; }
+  .care-popup-sequence-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .care-popup-sequence small { display:block; margin-top:7px; font-size:11px; line-height:1.5; color:var(--muted); }
+  .care-pop-status { color:#436435; }
+  .care-popup .btn-primary, .care-popup .btn-secondary { padding: 8px 12px; font-size: 12px; text-decoration: none; }
+  .care-popup a.disabled, .care-popup button:disabled { opacity: .45; pointer-events: none; }
